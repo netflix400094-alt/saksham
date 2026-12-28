@@ -1,0 +1,124 @@
+{
+  "domain": "common",
+  "questions": [
+    {"id": "hr-intro", "topic": "Introduction", "kind": "intro", "lv": [0, 4], "d": 1,
+     "q": "Tell me about yourself.",
+     "kp": ["name and current role / company / years of experience", "education briefly", "two or three key projects with your own contribution and results", "core technical skills relevant to this role", "why you are looking at this role (forward-looking)", "around 90 seconds to 2 minutes, structured, no life story"],
+     "fu": ["Which of those projects are you most proud of, and what exactly did you do in it?"],
+     "ans": "A strong answer is a 90-second pitch: present (current role, years, domain), past (education and the 2-3 most relevant projects with your personal contribution and a measurable outcome), and future (why this role fits). Mention technologies the panel cares about, avoid reading your resume line by line or talking about family and hobbies unless asked."},
+
+    {"id": "hr-why-switch", "topic": "Motivation", "lv": [0, 4], "d": 1,
+     "q": "Why are you looking for a change at this point?",
+     "kp": ["positive, forward-looking reason (growth, domain, impact)", "no badmouthing the current employer or manager", "connect to what this role offers", "honest but diplomatic", "show stability: not running away"],
+     "fu": ["Is salary one of the reasons? Be honest.", "What will you miss about your current company?"],
+     "ans": "Frame it as moving towards something: deeper work in ADAS/robotics/embedded, product ownership, larger scale or learning, and connect it to this role. Never criticise the current employer. If salary is part of it, say it is one factor but not the main one."},
+
+    {"id": "hr-why-us", "topic": "Motivation", "lv": [0, 4], "d": 1,
+     "q": "Why do you want to join our company? What do you know about us?",
+     "kp": ["specific knowledge of the company's products/domain", "link your skills/projects to their work", "growth or mission alignment", "avoid generic praise"],
+     "fu": ["Which of our products or programmes interests you most, and why?"],
+     "ans": "Show research: name their products, customers or programmes in your domain, explain how your experience maps to them, and what you hope to learn or contribute. Specific beats generic."},
+
+    {"id": "hr-ctc", "topic": "Compensation", "lv": [0, 4], "d": 1,
+     "q": "What is your current CTC, and what is your expected CTC?",
+     "kp": ["state current CTC clearly with fixed and variable split", "give an expected range backed by market data and role level", "justify with skills and responsibilities, not personal needs", "stay calm and confident", "mention flexibility within reason"],
+     "fu": ["That's a very high hike. Our budget for this role allows around 30%. Will you consider it?", "If we match your expectation, will you join for sure?"],
+     "ans": "Give the current CTC honestly with the fixed/variable split (companies verify with payslips). For expected, give a researched range for the role and level and justify it by skills and scope. When pushed back, ask about the band and the components (joining bonus, variable, ESOPs, review cycle) instead of instantly accepting or refusing."},
+
+    {"id": "hr-notice", "topic": "Joining", "lv": [0, 4], "d": 1,
+     "q": "What is your notice period? Can you join earlier?",
+     "kp": ["state the official notice period", "mention whether buyout or early release is possible and who pays", "realistic earliest joining date", "do not promise what you can't deliver"],
+     "fu": ["We need someone within 30 days. Will your company release you early?", "Will you take a counter-offer from your current company if they offer more?"],
+     "ans": "State the notice period exactly (e.g. 90 days), then what is possible: early release on handover, a negotiable buyout (and whether you expect them to reimburse it), and a realistic earliest date. Do not overpromise; panels note reliability."},
+
+    {"id": "hr-offers", "topic": "Joining", "lv": [0, 4], "d": 1,
+     "q": "Do you have any other offers in hand right now?",
+     "kp": ["be honest without over-sharing details", "if yes: mention status, not to threaten", "show genuine interest in this role", "do not bluff fake offers"],
+     "fu": ["If both offers are equal in money, which one will you choose and why?"],
+     "ans": "Be truthful: either you are in process with a couple of companies or you have an offer at a stage. Use it to show you are in demand, not as a threat, and say clearly why this role interests you most."},
+
+    {"id": "hr-counter", "topic": "Joining", "lv": [1, 4], "d": 2,
+     "q": "Suppose your current company gives you a counter-offer after you resign. What will you do?",
+     "kp": ["show your decision is based on growth/role, not only money", "consistency with the reason for switching", "commitment to the new role once accepted", "professional handling of the resignation"],
+     "fu": ["What if the counter-offer is 40% more than our offer?"],
+     "ans": "Say that your reasons for moving are about the role and growth, which a counter-offer does not change, and that once you accept you honour it. Interviewers worry about candidates who use offers only to negotiate a raise."},
+
+    {"id": "hr-relocation", "topic": "Joining", "lv": [0, 4], "d": 1,
+     "q": "This role may need you to work from Pune or travel to the customer site in Germany for a few months. Are you open to relocation and travel?",
+     "kp": ["clear, honest answer", "conditions if any (timeline, family)", "show flexibility where possible", "ask about duration and support"],
+     "fu": ["What if the onsite assignment comes in the first three months?"],
+     "ans": "Answer directly. If open, say so and ask about duration and relocation support; if constrained, explain the constraint briefly and what you can do (short trips, later relocation). Vague answers create doubt."},
+
+    {"id": "hr-strength-weak", "topic": "Self-awareness", "lv": [0, 4], "d": 1,
+     "q": "What are your strengths and weaknesses?",
+     "kp": ["strength backed by a concrete example", "real weakness, not a disguised strength", "what you are actively doing to improve it", "relevance to the role"],
+     "fu": ["Give me an example where your weakness actually affected your work."],
+     "ans": "Pick one or two strengths with evidence (e.g. systematic debugging: how you found a brownout boot loop). For weakness choose a genuine but non-fatal one (e.g. over-investing in detail, limited AUTOSAR tool exposure) and show the concrete steps you are taking."},
+
+    {"id": "hr-5years", "topic": "Self-awareness", "lv": [0, 4], "d": 1,
+     "q": "Where do you see yourself in five years?",
+     "kp": ["realistic technical or leadership growth path", "aligned with this company's ladder", "shows commitment and ambition without arrogance"],
+     "fu": ["Do you want to be in management or a technical expert track?"],
+     "ans": "Describe a realistic path tied to the role: becoming the go-to engineer for, say, radar perception or embedded platform, leading a module or a small team, with continued technical depth. Avoid 'in your seat' or 'abroad'."},
+
+    {"id": "hr-gap", "topic": "Self-awareness", "lv": [0, 4], "d": 1,
+     "q": "I see a gap or a short stint in your profile. Can you explain that?",
+     "kp": ["brief honest reason", "what you did productively in that time (projects, learning)", "reassure stability now"],
+     "fu": ["How do I know you won't leave us in one year?"],
+     "ans": "Explain briefly and honestly, then focus on what you did: projects, courses, building hardware or simulation work, and why you are committed now."},
+
+    {"id": "mgr-conflict", "topic": "Teamwork & conflict", "lv": [0, 4], "d": 2,
+     "q": "Tell me about a time you had a disagreement with your manager or a senior colleague on a technical decision. How did you handle it?",
+     "kp": ["STAR: situation, task, action, result", "disagreed respectfully with data/prototypes, not opinions", "listened to the other side", "escalated properly if needed, then committed to the decision", "outcome and learning"],
+     "fu": ["What if you were proven wrong in the end?", "What would you do if your manager insists on a design you believe is unsafe?"],
+     "ans": "Use STAR. Show that you backed your view with data (measurements, a quick prototype, a calculation), listened, aimed for the best outcome rather than winning, and committed once a decision was taken. For safety-critical disagreements, escalate through the proper process and document it."},
+
+    {"id": "mgr-deadline", "topic": "Ownership", "lv": [0, 4], "d": 2,
+     "q": "You are two days from a customer release and you find a bug that could reset the ECU in a rare condition. What do you do?",
+     "kp": ["immediately inform the lead/manager with facts (impact, probability, reproduction)", "assess risk with severity and safety impact", "propose options: fix and re-test, workaround, release with known limitation, delay", "never hide it", "follow change control and regression testing", "document"],
+     "fu": ["Your manager says ship it anyway because the customer deadline is fixed. What now?"],
+     "ans": "Raise it immediately with clear facts: what fails, how often, impact and safety relevance. Propose options with risk and effort: targeted fix with focused regression, a workaround, release with a documented known issue, or a short delay. The decision is taken transparently with stakeholders; hiding a reset issue in automotive software is never acceptable, and safety issues must go through the safety process."},
+
+    {"id": "mgr-failure", "topic": "Ownership", "lv": [0, 4], "d": 2,
+     "q": "Tell me about your biggest technical failure or mistake. What did you learn from it?",
+     "kp": ["real failure with your own responsibility", "what went wrong and why (root cause)", "how you recovered / fixed", "concrete changes in your process afterwards", "no blaming others"],
+     "fu": ["What would you do differently today on day one of that project?"],
+     "ans": "Pick a real one (e.g. choosing a part without checking its supply voltage, or an untested assumption that caused a loop), own it, explain root cause, recovery and the lasting process change (checklists, end-to-end checks, tests before integration)."},
+
+    {"id": "mgr-ownership", "topic": "Ownership", "lv": [0, 4], "d": 2,
+     "q": "Describe a project where you took complete ownership from requirement to delivery.",
+     "kp": ["clear scope and your role", "how you planned (phases, milestones)", "technical challenges and how you solved them", "stakeholder communication", "measurable result", "what you would improve"],
+     "fu": ["What part of it did someone else do, and what part was entirely yours?"],
+     "ans": "Choose one project and walk through requirements, plan, design decisions, the hardest problem, testing/validation, delivery and outcome, with your personal contribution clearly separated from the team's."},
+
+    {"id": "mgr-ambiguity", "topic": "Decision making", "lv": [1, 4], "d": 2,
+     "q": "You are given a vague requirement like 'make the robot safer around people'. How do you turn it into work your team can execute?",
+     "kp": ["clarify with stakeholders: what incidents, what standards", "define measurable requirements (stop distance, speed near humans, detection range)", "analyse hazards (HARA/risk assessment)", "break into tasks with owners and milestones", "prototype and measure, iterate", "communicate progress and trade-offs"],
+     "fu": ["How do you prioritise when everything seems important?"],
+     "ans": "Clarify the real problem with stakeholders and data, convert it into measurable requirements (e.g. detect people at 3 m, max 0.5 m/s within 1 m, stop within X ms), do a quick hazard analysis, split the work into owned tasks with milestones, prototype and measure early, and report progress and trade-offs regularly."},
+
+    {"id": "mgr-estimate", "topic": "Decision making", "lv": [1, 4], "d": 2,
+     "q": "How do you estimate the effort for a new feature, for example adding CAN-FD support to an existing ECU software?",
+     "kp": ["break down into tasks (driver/MCAL, stack configuration, DBC/ARXML updates, application changes, testing)", "identify unknowns and risks, spike/prototype", "use past data and bottom-up estimates", "include testing, reviews, documentation, integration", "give a range with assumptions and buffer", "re-estimate as information improves"],
+     "fu": ["Your estimate is 6 weeks; management wants it in 3. What do you do?"],
+     "ans": "Decompose into work items, estimate each bottom-up using past data, add testing, review and integration time, call out risks and unknowns (and spike them), and present a range with assumptions. When asked to compress, negotiate scope, phasing or resources rather than silently accepting an unrealistic date."},
+
+    {"id": "mgr-mentoring", "topic": "Teamwork & conflict", "lv": [2, 4], "d": 2,
+     "q": "A junior engineer in your team keeps missing deadlines and their code quality is poor. How would you handle it?",
+     "kp": ["talk privately to understand the cause (skills, clarity, personal issues)", "set clear expectations and smaller milestones", "pair programming / reviews / mentoring", "give specific, timely feedback", "track improvement; escalate to manager if no improvement", "protect delivery meanwhile"],
+     "fu": ["What if the junior says the requirements were never clear?"],
+     "ans": "Have a one-to-one to find the root cause, then set clear expectations with smaller deliverables, provide support (reviews, pairing, coding guidelines), give specific feedback quickly and track progress. Escalate with facts if nothing improves, while protecting the team's delivery."},
+
+    {"id": "mgr-why-hire", "topic": "Motivation", "lv": [0, 4], "d": 1,
+     "q": "Why should we hire you over other candidates with similar experience?",
+     "kp": ["unique combination of skills relevant to the role", "proof from projects/results", "attitude: ownership, learning speed", "short and confident, not arrogant"],
+     "fu": [],
+     "ans": "Summarise your differentiators with evidence, e.g. hands-on embedded hardware debugging plus model-based autonomy work (EKF, Stanley, planning in Simulink), showing you can bridge algorithms and real hardware, plus your ownership and learning speed."},
+
+    {"id": "hr-questions-for-us", "topic": "Closing", "kind": "candidate_qs", "lv": [0, 4], "d": 1,
+     "q": "Do you have any questions for me?",
+     "kp": ["ask 1-2 thoughtful questions", "about the team, projects, tech stack, success in the first 6 months, growth", "avoid asking about salary/leave in technical rounds", "never say 'no questions'"],
+     "fu": [],
+     "ans": "Ask something that shows interest and judgement: what the team is working on next, what success looks like in the first six months, the toolchain (e.g. AUTOSAR stack, ROS 2 distro, simulation tools), or how the team does code reviews and testing."}
+  ]
+}

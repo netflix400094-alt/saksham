@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="en-IN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0b0f17">
+  <meta name="color-scheme" content="dark">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Saksham">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <title>Saksham · Mock interviews</title>
+  <meta name="description" content="Realistic Indian-style mock interviews for Embedded, Robotics and ADAS/ARAS roles.">
+  <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
+  <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+  <link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+  <div id="app" class="app">
+    <aside class="sidebar" id="sidebar">
+      <a class="brand" href="#/" data-link>
+        <img class="brand-mark" src="icons/icon-192.png" alt="">
+        <span class="brand-text"><b>Saksham</b><small>Real interviews. Before the real one.</small></span>
+      </a>
+      <nav class="nav" id="nav">
+        <a href="#/" data-link data-nav="home"><i data-icon="home"></i><span>Home</span></a>
+        <a href="#/real" data-link data-nav="real"><i data-icon="briefcase"></i><span>Real interview</span></a>
+        <a href="#/new" data-link data-nav="new"><i data-icon="play"></i><span>Practice a round</span></a>
+        <a href="#/history" data-link data-nav="history"><i data-icon="clock"></i><span>History</span></a>
+        <a href="#/library" data-link data-nav="library"><i data-icon="book"></i><span>Question bank</span></a>
+        <a href="#/profile" data-link data-nav="profile"><i data-icon="user"></i><span>My profile</span></a>
+        <a href="#/settings" data-link data-nav="settings"><i data-icon="settings"></i><span>Settings</span></a>
+        <a class="nav-extra" href="#/install" data-link data-nav="install"><i data-icon="phone2"></i><span>Get the app</span></a>
+      </nav>
+      <div class="sidebar-foot" id="engine-badge"></div>
+    </aside>
+    <main class="main" id="view" tabindex="-1">
+      <noscript><p style="padding:24px">Saksham needs JavaScript turned on.</p></noscript>
+    </main>
+  </div>
+  <div id="toasts" class="toasts" aria-live="polite"></div>
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>

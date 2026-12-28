@@ -1,0 +1,852 @@
+{
+ "domain": "adas",
+ "questions": [
+  {
+   "id": "adas-levels",
+   "topic": "ADAS fundamentals",
+   "lv": [
+    0,
+    2
+   ],
+   "d": 1,
+   "q": "Explain the SAE levels of driving automation. Where do today's ADAS features in Indian cars fall?",
+   "kp": [
+    "L0 no automation (warnings only)",
+    "L1 driver assistance: steering OR speed (ACC or LKA)",
+    "L2 partial: steering AND speed together, driver supervises continuously",
+    "L3 conditional: system drives in its ODD, driver must take over on request",
+    "L4 high: no takeover needed within the ODD (geofenced shuttles, robotaxis)",
+    "L5 full: everywhere",
+    "most Indian cars with ADAS packages are L1/L2 (ACC, LKA, AEB)",
+    "responsibility shifts from driver to system at L3+"
+   ],
+   "fu": [
+    "What is an ODD, and what would the ODD of your campus shuttle be?"
+   ],
+   "ans": "SAE J3016 defines L0 (warnings, momentary intervention like AEB), L1 (steering or speed support), L2 (both together, driver supervises at all times), L3 (system drives within its ODD, driver must respond to takeover requests), L4 (no driver fallback inside the ODD, e.g. geofenced shuttles) and L5 (everywhere). ADAS packages sold in India (ACC, LKA, AEB, BSM) are L1/L2. The ODD defines the conditions (roads, speed, weather, time) the system is designed for."
+  },
+  {
+   "id": "adas-features",
+   "topic": "ADAS fundamentals",
+   "lv": [
+    0,
+    2
+   ],
+   "d": 1,
+   "q": "List the common ADAS features and which sensors each one typically uses.",
+   "kp": [
+    "FCW and AEB: front radar and/or camera",
+    "ACC: front radar (often fused with camera)",
+    "LDW / LKA / lane centring: front camera, EPS actuation",
+    "BSD / LCA / RCTA: rear corner radars",
+    "TSR: front camera",
+    "park assist / APA: ultrasonic sensors and surround cameras",
+    "DMS: interior camera",
+    "HBA (auto high beam): camera"
+   ],
+   "fu": [
+    "Why is radar preferred for ACC even though cameras are cheaper?"
+   ],
+   "ans": "AEB/FCW use a front radar and/or a mono or stereo camera; ACC uses front radar, often fused with the camera for classification; LDW/LKA use the front camera with electric power steering; blind-spot, lane-change assist and rear cross-traffic alert use rear corner radars; TSR and auto high beam use the camera; parking uses ultrasonics and surround-view cameras; driver monitoring uses an IR interior camera. Radar measures range and relative speed directly and works in rain, fog and darkness, which ACC needs."
+  },
+  {
+   "id": "adas-fmcw",
+   "topic": "Radar",
+   "lv": [
+    0,
+    4
+   ],
+   "d": 2,
+   "q": "How does an FMCW automotive radar measure range and relative velocity?",
+   "kp": [
+    "transmits a chirp: frequency ramps linearly over bandwidth B in time Tc",
+    "mixes received echo with transmitted signal to get a beat (IF) frequency",
+    "beat frequency is proportional to range: f_b = 2 R S / c (S = slope)",
+    "range FFT over samples in a chirp",
+    "velocity from phase change across consecutive chirps (Doppler FFT)",
+    "angle from phase differences across multiple receive antennas (MIMO, angle FFT)",
+    "77-81 GHz band"
+   ],
+   "fu": [
+    "What determines range resolution? Compute it for a 1 GHz bandwidth.",
+    "What determines the maximum unambiguous velocity?"
+   ],
+   "ans": "An FMCW radar transmits chirps whose frequency ramps linearly. Mixing the echo with the transmitted chirp gives a beat frequency proportional to range (f_b = 2RS/c), so an FFT over each chirp's samples gives range bins. Across a frame of chirps, the phase of each range bin rotates with the target's radial velocity, so a second FFT gives Doppler. Phase differences across the MIMO virtual array give angle. Range resolution is c/2B (15 cm for 1 GHz); max unambiguous velocity is lambda/(4 Tc)."
+  },
+  {
+   "id": "adas-radar-res",
+   "topic": "Radar",
+   "lv": [
+    1,
+    4
+   ],
+   "d": 2,
+   "q": "Calculate the range resolution of a 77 GHz radar with 4 GHz of sweep bandwidth. Why do corner radars and long-range radars use different chirp settings?",
+   "kp": [
+    "range resolution = c / (2B)",
+    "c / (2 x 4e9) = 3.75 cm",
+    "long-range radar: lower bandwidth, longer range, narrow field of view, high max range",
+    "short/mid-range corner radar: wider bandwidth for fine resolution, wide field of view, shorter range",
+    "trade-offs between max range, resolution, max velocity and frame time"
+   ],
+   "fu": [
+    "Two cars are 10 cm apart in range. Will a radar with 1 GHz bandwidth separate them?"
+   ],
+   "ans": "Range resolution = c/2B = 3e8 / (2 x 4e9) = 3.75 cm. Long-range front radars need 200+ m range and high velocity coverage with a narrow beam, so they use less bandwidth (coarser resolution) and suitable chirp timing; corner radars care about near-field resolution and wide angles, so they use more bandwidth. Every chirp design trades max range, range resolution, max unambiguous velocity and frame rate. With 1 GHz (15 cm resolution), objects 10 cm apart in range merge, unless separated in Doppler or angle."
+  },
+  {
+   "id": "adas-cfar",
+   "topic": "Radar",
+   "lv": [
+    1,
+    4
+   ],
+   "d": 3,
+   "q": "What is CFAR detection in radar processing, and why not use a fixed threshold?",
+   "kp": [
+    "constant false alarm rate detection",
+    "noise and clutter level varies across range/Doppler",
+    "threshold computed locally from training cells around the cell under test, excluding guard cells",
+    "cell averaging (CA-CFAR) and ordered statistic (OS-CFAR)",
+    "OS-CFAR handles multiple close targets/clutter edges better",
+    "fixed threshold gives too many false alarms in clutter or misses weak targets"
+   ],
+   "fu": [
+    "What happens with CA-CFAR when two targets are close together?"
+   ],
+   "ans": "Clutter and noise levels change with range, Doppler and environment, so a fixed threshold either floods detections near clutter or misses weak targets elsewhere. CFAR estimates the local noise from training cells around the cell under test (skipping guard cells) and scales it to keep the false alarm probability constant. CA-CFAR averages the training cells; OS-CFAR uses an ordered statistic, which is more robust when another target sits in the training window (CA-CFAR would raise the threshold and mask the weaker target)."
+  },
+  {
+   "id": "adas-sensors-compare",
+   "topic": "Sensors",
+   "lv": [
+    0,
+    3
+   ],
+   "d": 1,
+   "q": "Compare radar, camera and LiDAR for ADAS: strengths, weaknesses and cost. Why do most Indian programmes start with radar plus camera?",
+   "kp": [
+    "radar: direct range and velocity, all-weather, poor classification and lateral resolution, ghost targets from reflections",
+    "camera: rich classification (lanes, signs, pedestrians), cheap, weak in low light/glare/heavy rain, range estimated",
+    "LiDAR: precise 3D geometry, expensive, degraded in fog/heavy rain/dust",
+    "fusion combines complementary strengths",
+    "cost sensitivity of Indian market: radar + mono camera is the affordable combination"
+   ],
+   "fu": [
+    "Give an example where the radar sees an object but the camera does not, and the reverse."
+   ],
+   "ans": "Radar measures range and radial speed directly and keeps working in rain, fog, dust and darkness, but classifies poorly, has weak lateral resolution and produces ghosts from metal structures. Cameras classify well (lanes, signs, vehicle types, pedestrians) at low cost but estimate depth indirectly and suffer in glare, night and heavy rain. LiDAR gives accurate 3D shape but is costly and affected by fog and dust. Radar + camera fusion is the cost-effective baseline that meets NCAP-type needs, which matters for price-sensitive Indian cars."
+  },
+  {
+   "id": "adas-fusion-arch",
+   "topic": "Sensor fusion",
+   "lv": [
+    1,
+    4
+   ],
+   "d": 2,
+   "q": "Explain low-level (early), feature-level and high-level (track-level / late) sensor fusion. Which one would you choose for a radar-camera ACC system and why?",
+   "kp": [
+    "early/low-level: fuse raw data or detections before tracking, best information, heavy bandwidth and compute, tight sync",
+    "feature-level: fuse extracted features",
+    "late/object/track-level: each sensor tracks objects, a fusion module combines object lists",
+    "late fusion is modular, lower bandwidth, works with supplier smart sensors",
+    "late fusion loses information and needs track-to-track association and correlated-error handling",
+    "for an L2 ACC on production ECUs, object-level fusion of radar and camera object lists is common"
+   ],
+   "fu": [
+    "What problems arise when you fuse two tracks that both used the same prediction model?"
+   ],
+   "ans": "Early fusion combines raw data or detections centrally: the most information, but needs high bandwidth, precise time sync and big compute. Late (object/track-level) fusion takes object lists from smart sensors and combines them: modular and cheap on bandwidth, but information is lost and track-to-track errors are correlated. Production L2 ACC/AEB often uses object-level fusion of radar and camera lists, with radar driving range/velocity and camera driving classification and lateral position. Fusing tracks that share a prediction model double-counts information unless handled (e.g. covariance intersection)."
+  },
+  {
+   "id": "adas-association",
+   "topic": "Sensor fusion",
+   "lv": [
+    1,
+    4
+   ],
+   "d": 2,
+   "q": "How does data association work in multi-object tracking? Compare GNN, JPDA and MHT.",
+   "kp": [
+    "decide which measurement belongs to which track",
+    "gating with Mahalanobis distance using the innovation covariance",
+    "GNN: single best global assignment (Hungarian/auction), cheap, hard decisions",
+    "JPDA: soft probabilistic weighting of all measurements in the gate, good in clutter",
+    "MHT: keeps multiple association hypotheses over time, best but expensive",
+    "unassigned detections start tentative tracks; track confirmation (M of N) and deletion logic"
+   ],
+   "fu": [
+    "How do you confirm and delete tracks so that ghost radar detections don't become tracks?"
+   ],
+   "ans": "Association decides which detection updates which track. First gate: only detections within a Mahalanobis distance threshold of a track's predicted measurement are candidates. GNN finds the single best global assignment with the Hungarian algorithm (cheap, but one wrong hard decision can swap tracks). JPDA weights all gated detections probabilistically, which helps in clutter. MHT keeps several hypotheses and decides later, at high cost. Track management: new tracks are tentative, confirmed after M hits in N scans, and deleted after misses, which suppresses ghost detections."
+  },
+  {
+   "id": "adas-kf-tracking",
+   "topic": "Sensor fusion",
+   "lv": [
+    1,
+    4
+   ],
+   "d": 2,
+   "q": "Which motion models do you use to track vehicles in a Kalman filter: CV, CA, CTRV? What is an IMM filter?",
+   "kp": [
+    "constant velocity: linear, simple, lags during manoeuvres",
+    "constant acceleration: handles speed changes, noisier",
+    "CTRV/CTRA: coordinated turn with yaw rate, nonlinear (EKF/UKF), better for turning vehicles",
+    "process noise tuning reflects how manoeuvring targets are",
+    "IMM runs several models in parallel and mixes them by model probability",
+    "IMM adapts between cruising and manoeuvring behaviour"
+   ],
+   "fu": [
+    "Your tracker lags when the lead car brakes hard. What would you change?"
+   ],
+   "ans": "A constant-velocity model is linear and robust but lags when targets brake or turn; constant acceleration follows speed changes but is noisier; CTRV/CTRA model turning vehicles with yaw rate and need an EKF or UKF. Process noise expresses how much targets can manoeuvre. An Interacting Multiple Model filter runs, say, CV and CTRV filters in parallel, mixes their estimates by mode probability and switches smoothly when a target starts manoeuvring. Lag under hard braking: increase acceleration process noise, use CA or IMM."
+  },
+  {
+   "id": "adas-sync",
+   "topic": "Sensor fusion",
+   "lv": [
+    1,
+    4
+   ],
+   "d": 3,
+   "q": "Sensors in your fusion system have different latencies and sampling rates. How do you handle timing and coordinate frames?",
+   "kp": [
+    "every measurement needs an accurate timestamp from a common time base (PTP/gPTP or CAN time sync)",
+    "transform all measurements into a common vehicle frame using calibrated extrinsics",
+    "compensate ego-motion between measurement time and fusion time",
+    "predict tracks to the measurement time before updating",
+    "out-of-sequence measurements: buffer and reorder, or retrodiction",
+    "latency budget end-to-end affects AEB reaction"
+   ],
+   "fu": [
+    "A camera object arrives 80 ms late compared to the radar. What exactly do you do with it?"
+   ],
+   "ans": "All sensors must be timestamped against a common clock (gPTP over Ethernet or time sync over CAN), and each measurement transformed into the vehicle frame with calibrated extrinsics. The tracker predicts each track to the measurement's timestamp before updating, compensating ego motion between frames. For late data, either buffer a short window and process in time order, or handle out-of-sequence measurements by retrodiction or re-running from a stored state. An 80 ms late camera object is updated at its own timestamp, not as if it were current."
+  },
+  {
+   "id": "adas-ttc",
+   "topic": "AEB & FCW",
+   "lv": [
+    0,
+    3
+   ],
+   "d": 1,
+   "q": "How is time-to-collision calculated? Calculate it: ego at 60 km/h, lead vehicle at 30 km/h, gap 25 metres.",
+   "kp": [
+    "TTC = relative distance / closing speed",
+    "relative speed = 60 - 30 = 30 km/h = 8.33 m/s",
+    "TTC = 25 / 8.33 = 3.0 s",
+    "only meaningful when closing speed > 0",
+    "enhanced TTC considers relative acceleration",
+    "warning and braking thresholds are based on TTC and required deceleration"
+   ],
+   "fu": [
+    "Why can pure TTC be misleading when the lead vehicle is braking hard?"
+   ],
+   "ans": "TTC = gap / closing speed, valid only when the ego is closing in. Closing speed = 30 km/h = 8.33 m/s, so TTC = 25/8.33 = 3.0 s. Simple TTC assumes constant speeds; if the lead car brakes hard the real time to impact is shorter, so systems use enhanced TTC with relative acceleration or the deceleration required to avoid collision (v_rel^2 / 2d)."
+  },
+  {
+   "id": "adas-aeb-design",
+   "topic": "AEB & FCW",
+   "lv": [
+    1,
+    4
+   ],
+   "d": 2,
+   "type": "design",
+   "q": "Design the decision logic of an AEB function. How do you stage warnings and braking, and how do you avoid false braking?",
+   "kp": [
+    "inputs: fused object list (in-path target selection), ego speed, yaw rate, driver inputs",
+    "target selection using predicted ego path (curvature)",
+    "stages: FCW warning (acoustic/visual) around TTC ~2.5 s, then partial braking/brake prefill, then full braking",
+    "thresholds from TTC and required deceleration, speed dependent",
+    "driver override: accelerator kick-down or steering avoids intervention",
+    "false positives (phantom braking) are dangerous: plausibility checks, sensor agreement, confirmed tracks, existence probability",
+    "false negatives vs false positives trade-off; validated with large data and NCAP scenarios (CCRs, CCRm, CCRb, pedestrians)"
+   ],
+   "fu": [
+    "How would you treat a stationary object detected only by radar, like a metal sign above the road?",
+    "What should AEB do if the driver is already braking but too weakly?"
+   ],
+   "ans": "Take the fused objects, predict the ego path from speed and yaw rate, and pick the most relevant in-path target. Compute TTC and required deceleration; stage the response: FCW warning first, then brake prefill and partial braking, then full braking only when a collision is imminent and the driver has not reacted. Respect driver override (strong steering or kick-down), and boost driver braking that is too weak (brake assist). False braking is often worse than a miss, so full braking needs high existence probability, confirmed tracks and camera-radar agreement, especially for stationary radar-only targets like overhead signs."
+  },
+  {
+   "id": "adas-acc",
+   "topic": "ACC",
+   "lv": [
+    0,
+    4
+   ],
+   "d": 2,
+   "q": "Explain how Adaptive Cruise Control works: modes, time gap and the control structure.",
+   "kp": [
+    "speed control mode when no target ahead (cruise at set speed)",
+    "distance/gap control mode following a lead vehicle",
+    "time gap policy: desired distance = d0 + t_gap x v_ego (e.g. 1-2.5 s selectable)",
+    "upper level computes desired acceleration from gap error and relative speed",
+    "lower level converts acceleration to throttle/brake (engine torque, brake pressure)",
+    "comfort limits on acceleration and jerk",
+    "target selection and cut-in/cut-out handling",
+    "stop-and-go needs standstill handling"
+   ],
+   "fu": [
+    "A car cuts in 10 metres ahead at the same speed. How should ACC react, and why not brake hard immediately?",
+    "Why is a constant time gap better than a constant distance policy?"
+   ],
+   "ans": "ACC cruises at the set speed when the lane is free and switches to following when a relevant target is ahead. The desired gap is usually d0 + t_gap x v, giving a constant time gap (1-2.5 s settings), which scales with speed and supports string stability. An upper controller computes the desired acceleration from gap error and relative speed (PI, LQR or MPC) within comfort limits; a lower controller maps it to engine torque and brake pressure. Cut-ins at the same speed get a gentle, comfortable increase of the gap rather than harsh braking, unless TTC says otherwise."
+  },
+  {
+   "id": "adas-lka",
+   "topic": "Lane keeping",
+   "lv": [
+    0,
+    3
+   ],
+   "d": 2,
+   "q": "Explain the LDW / LKA pipeline from camera image to steering torque.",
+   "kp": [
+    "lane marking detection (classical edges/Hough or CNN segmentation)",
+    "fit lane model (clothoid/polynomial: offset, heading, curvature, curvature rate)",
+    "estimate lateral offset and heading relative to the lane",
+    "LDW: warn when crossing time-to-lane-crossing threshold with no indicator",
+    "LKA: lateral controller computes steering angle/torque overlay",
+    "EPS applies torque overlay; driver can override (hands-on detection)",
+    "availability conditions: lane quality, speed range, no indicator"
+   ],
+   "fu": [
+    "How should LKA behave on Indian roads where lane markings are faded or missing?"
+   ],
+   "ans": "The camera detects lane markings, fits a lane model (typically a clothoid giving lateral offset, heading angle, curvature and curvature rate) and tracks it over frames. LDW warns based on time to lane crossing when the indicator is off. LKA computes a corrective steering command with a lateral controller and sends a torque overlay to the EPS, limited so the driver can always override, with hands-off detection. It must degrade gracefully: on faded or missing markings, use road edges or a lead vehicle path, lower confidence, and hand back to the driver with a clear warning."
+  },
+  {
+   "id": "adas-lateral-ctrl",
+   "topic": "Vehicle dynamics & control",
+   "lv": [
+    1,
+    4
+   ],
+   "d": 2,
+   "q": "Compare pure pursuit, Stanley and MPC for lateral control of a vehicle. Which did you use and what problems did you face?",
+   "kp": [
+    "pure pursuit: geometric, lookahead point, smooth, cuts corners, lookahead tuning with speed",
+    "Stanley: heading error + atan(k e / v), front-axle reference, good at low-medium speed",
+    "MPC: optimisation with a vehicle model, handles constraints and preview, more compute",
+    "kinematic models fine at low speed; dynamic bicycle model at higher speed",
+    "units and frames (degrees vs radians), heading wrap",
+    "actuator delay and steering rate limits"
+   ],
+   "fu": [
+    "At higher speeds why does a kinematic-model controller start to fail?"
+   ],
+   "ans": "Pure pursuit steers towards a lookahead point: simple and smooth but cuts corners and needs speed-scaled lookahead. Stanley combines heading error and a cross-track term atan(k e/v) at the front axle; it tracks well at shuttle speeds but needs softening near zero speed. MPC optimises steering over a horizon with a vehicle model, respecting steering angle and rate limits and using path preview, at higher compute cost. At higher speeds tyre slip matters, so a dynamic bicycle model is needed. Common practical bugs: degree/radian mix-ups, heading wrap-around, and actuator delay."
+  },
+  {
+   "id": "adas-bicycle",
+   "topic": "Vehicle dynamics & control",
+   "lv": [
+    0,
+    4
+   ],
+   "d": 2,
+   "q": "Explain the kinematic bicycle model. When is it valid, and what does the dynamic bicycle model add?",
+   "kp": [
+    "collapses each axle into one wheel",
+    "states x, y, heading, speed; inputs steering angle and acceleration",
+    "x_dot = v cos(psi), y_dot = v sin(psi), psi_dot = v tan(delta) / L (rear-axle reference)",
+    "assumes no tyre slip: valid at low speed and low lateral acceleration",
+    "dynamic model adds lateral velocity and yaw rate states with tyre cornering stiffness and slip angles",
+    "understeer/oversteer behaviour, needed above ~5-10 m/s or for high lateral acceleration"
+   ],
+   "fu": [
+    "What is the understeer gradient and how does it show in the steady-state yaw rate?"
+   ],
+   "ans": "The kinematic bicycle model merges the two wheels of each axle and assumes the wheels roll without slip: x_dot = v cos(psi), y_dot = v sin(psi), psi_dot = v tan(delta)/L for a rear-axle reference. It's accurate at low speed and low lateral acceleration (parking, campus shuttles). The dynamic model adds lateral velocity and yaw rate with tyre slip angles and cornering stiffness, capturing understeer/oversteer and needed for highway speeds and controller design there."
+  },
+  {
+   "id": "adas-iso26262",
+   "topic": "Functional safety",
+   "lv": [
+    0,
+    4
+   ],
+   "d": 2,
+   "q": "Walk me through how an ASIL is determined in ISO 26262 for an AEB function.",
+   "kp": [
+    "Hazard Analysis and Risk Assessment (HARA) on the item",
+    "identify malfunctions (e.g. unintended full braking, no braking when needed) and hazardous events in operational situations",
+    "Severity S0-S3, Exposure E0-E4, Controllability C0-C3",
+    "ASIL from the S/E/C table (QM, A-D)",
+    "unintended braking at highway speed: high severity, high exposure, low controllability -> high ASIL (often C/D)",
+    "safety goals derived (e.g. avoid unintended deceleration above X)",
+    "functional and technical safety requirements, safe state"
+   ],
+   "fu": [
+    "What is a safe state for AEB, and what is FTTI?",
+    "What is ASIL decomposition and when is it allowed?"
+   ],
+   "ans": "The item's malfunctions are combined with driving situations in a HARA. Each hazardous event is rated for Severity (S0-S3), Exposure (E0-E4) and Controllability (C0-C3), which map to QM or ASIL A-D. For AEB, unintended full braking on a highway is S3, E4 and hard to control (C2/C3), leading to a high ASIL, while missed braking is often lower because AEB is an additional system on top of the driver. Each hazard gets a safety goal (e.g. prevent unintended deceleration beyond a limit) with a safe state and FTTI, refined into functional and technical safety requirements."
+  },
+  {
+   "id": "adas-sotif",
+   "topic": "Functional safety",
+   "lv": [
+    1,
+    4
+   ],
+   "d": 2,
+   "q": "What is the difference between ISO 26262 and SOTIF (ISO 21448)? Give an ADAS example for each.",
+   "kp": [
+    "ISO 26262: hazards from malfunctions (E/E faults: hardware failures, software bugs)",
+    "SOTIF: hazards from functional insufficiencies with no fault (performance limits, misuse)",
+    "SOTIF example: camera misses a pedestrian in low sun / radar ghost causes phantom braking",
+    "26262 example: a stuck sensor value or a software crash",
+    "SOTIF uses triggering conditions, known/unknown unsafe scenarios, scenario-based validation",
+    "ISO 21434 covers cybersecurity"
+   ],
+   "fu": [
+    "How do you reduce the 'unknown unsafe' area in SOTIF?"
+   ],
+   "ans": "ISO 26262 handles risks from faults: a radar ASIC failure, a corrupted CAN signal, a software bug. SOTIF covers risks when nothing is broken but the intended function is insufficient: a camera blinded by low sun misses a pedestrian, or a radar ghost under a metal bridge triggers phantom braking. SOTIF identifies triggering conditions and moves scenarios from unknown-unsafe to known and then safe, using scenario databases, simulation and fleet data. Cybersecurity is a separate standard, ISO/SAE 21434."
+  },
+  {
+   "id": "adas-ftti",
+   "topic": "Functional safety",
+   "lv": [
+    2,
+    4
+   ],
+   "d": 3,
+   "q": "Explain FTTI, fault detection time and fault reaction time. How do they constrain your software design?",
+   "kp": [
+    "FTTI: fault tolerant time interval, time from fault occurrence until a hazard could occur",
+    "fault detection time + fault reaction time must be less than FTTI",
+    "safety mechanisms (monitoring, plausibility, watchdog) must detect within that window",
+    "reaction moves the system to a safe state (e.g. degrade, hand over, ramp out torque)",
+    "drives task periods, diagnostic intervals and communication timeouts (E2E counters)"
+   ],
+   "fu": [
+    "If FTTI is 200 ms and your monitoring task runs every 100 ms with a 2-of-3 debounce, do you meet it?"
+   ],
+   "ans": "FTTI is how long a fault can persist before it can lead to a hazard. The safety mechanism must detect the fault (detection time) and bring the system into a safe state (reaction time) within FTTI. This sets monitoring rates, debounce counts, communication timeouts and E2E checks. With a 100 ms monitor and 2-of-3 debouncing, detection can take up to about 300 ms, already beyond a 200 ms FTTI, so the monitor must run faster or debounce less."
+  },
+  {
+   "id": "adas-mbd",
+   "topic": "Model-based development",
+   "lv": [
+    0,
+    4
+   ],
+   "d": 2,
+   "q": "Explain model-based development for an ADAS function: MIL, SIL, PIL and HIL. What do you verify at each stage?",
+   "kp": [
+    "MIL: algorithm model in Simulink with plant/scenario models, functional behaviour",
+    "SIL: auto-generated (or hand) code compiled on the host, back-to-back equivalence with the model",
+    "PIL: code runs on the target processor, checks numerics, timing, stack",
+    "HIL: real ECU with simulated sensors/vehicle in real time, I/O, network, faults",
+    "requirements-based tests, coverage (MC/DC), regression",
+    "scenario-based testing (Driving Scenario Designer, RoadRunner, CARLA, IPG, VTD)",
+    "vehicle testing last"
+   ],
+   "fu": [
+    "What is back-to-back testing and why is it needed for generated code?"
+   ],
+   "ans": "In MIL the Simulink/Stateflow model runs against plant and scenario models to verify functionality against requirements. In SIL the generated code runs on the PC and is compared back-to-back with the model to catch code generation or fixed-point issues, with coverage measured. PIL runs the code on the target processor for numerics, execution time and stack. HIL tests the real ECU in real time with simulated sensors, vehicle and network, including fault injection. Then proving ground and road tests. Back-to-back testing proves the code behaves like the validated model."
+  },
+  {
+   "id": "adas-simulink",
+   "topic": "Model-based development",
+   "lv": [
+    0,
+    3
+   ],
+   "d": 2,
+   "q": "What is an algebraic loop in Simulink, how does it show up, and how do you break it?",
+   "kp": [
+    "a signal loop with only direct-feedthrough blocks: output depends on itself in the same time step",
+    "Simulink must solve it iteratively, slows simulation or fails, not allowed for code generation",
+    "errors can be confusing/misleading (may appear as unrelated errors)",
+    "break with a Unit Delay / Memory block (adds one-step delay)",
+    "or restructure the model, use blocks without direct feedthrough (integrators, plant with state)",
+    "atomic subsystems with minimise algebraic loop options"
+   ],
+   "fu": [
+    "What effect does adding a Unit Delay in the control loop have on the closed-loop behaviour?"
+   ],
+   "ans": "An algebraic loop is a feedback loop where every block has direct feedthrough, so a signal depends on itself within the same time step. Simulink tries to solve it iteratively, which is slow, may fail, and is rejected for code generation; in large models the error can even surface as a misleading message from another block. Break it with a Unit Delay or Memory block on the feedback path (representing real computation/actuation delay), or restructure so a stateful block (integrator, discrete plant) sits in the loop. The delay slightly reduces phase margin, which is usually acceptable at a fast step."
+  },
+  {
+   "id": "adas-codegen",
+   "topic": "Model-based development",
+   "lv": [
+    1,
+    4
+   ],
+   "d": 2,
+   "q": "What do you need to take care of when generating production code from Simulink models with Embedded Coder?",
+   "kp": [
+    "fixed-step discrete solver, consistent sample times and rate transitions",
+    "data types: single or fixed-point, avoid doubles on MCUs without FPU",
+    "signal and parameter storage classes (calibration via A2L/XCP)",
+    "modelling guidelines (MAB/JMAAB), model advisor checks",
+    "AUTOSAR component configuration if targeting AUTOSAR",
+    "code efficiency: inlining, function packaging, ROM/RAM",
+    "MISRA compliance and static analysis (Polyspace)",
+    "back-to-back testing SIL/PIL"
+   ],
+   "fu": [
+    "How do you expose parameters so calibration engineers can tune them on the vehicle?"
+   ],
+   "ans": "Use a fixed-step discrete configuration with explicit rate transitions, choose target-friendly data types (single or fixed-point), and set storage classes so calibration parameters appear in the A2L and can be tuned over XCP/CCP. Follow MAB/JMAAB guidelines and Model Advisor checks, configure function packaging and interfaces (or AUTOSAR runnables and ports), check MISRA and run Polyspace on the code, and verify with SIL/PIL back-to-back tests and execution-time measurements."
+  },
+  {
+   "id": "adas-ncap",
+   "topic": "Testing & validation",
+   "lv": [
+    0,
+    4
+   ],
+   "d": 2,
+   "q": "How are AEB systems tested by NCAP programmes? What do Bharat NCAP and Euro NCAP look for?",
+   "kp": [
+    "Car-to-Car Rear scenarios: stationary (CCRs), moving (CCRm), braking (CCRb)",
+    "vulnerable road users: pedestrian (adult/child, crossing, along road), cyclist, motorcyclist scenarios",
+    "speed ranges, overlap percentages, day and night",
+    "scored on speed reduction / collision avoidance",
+    "Euro NCAP includes AEB, LSS (LDW/LKA/ELK), speed assist, driver monitoring in its safety assist rating",
+    "Bharat NCAP (from 2023, based on Global NCAP / AIS-197) focuses on crash protection; ADAS assessment expected to grow"
+   ],
+   "fu": [
+    "Why are night-time pedestrian scenarios especially hard for camera-based AEB?"
+   ],
+   "ans": "NCAP AEB tests use standard scenarios: car-to-car rear stationary, moving and braking targets at various speeds and overlaps, and vulnerable road user scenarios (adult and child pedestrians crossing or walking along, cyclists, motorcyclists), in daylight and at night, scored by collision avoidance or speed reduction. Euro NCAP rates AEB, lane support, speed assist and driver monitoring in its Safety Assist area. Bharat NCAP (since 2023, aligned with Global NCAP under AIS-197) mainly scores crash protection today, with active safety expected to grow. Night pedestrians are hard because of low light and glare for cameras."
+  },
+  {
+   "id": "adas-scenario",
+   "topic": "Testing & validation",
+   "lv": [
+    1,
+    4
+   ],
+   "d": 2,
+   "q": "Why can't ADAS be validated with road kilometres alone? How does scenario-based testing work?",
+   "kp": [
+    "rare critical events need billions of kilometres to observe statistically",
+    "scenario-based testing: logical scenarios with parameter ranges (speed, gap, cut-in distance)",
+    "concrete scenarios sampled from distributions, edge cases emphasised",
+    "simulation (SIL/HIL) for mass testing, proving ground for confirmation, road for unknowns",
+    "formats: OpenSCENARIO/OpenDRIVE",
+    "coverage of ODD; data-driven scenario mining from fleet logs",
+    "pass/fail criteria (KPIs: TTC min, deceleration, false activation rate)"
+   ],
+   "fu": [
+    "Give three scenarios specific to Indian roads that you would add to the test catalogue."
+   ],
+   "ans": "Critical events are so rare that statistical proof by driving would need billions of kilometres. Instead, functional scenarios are turned into logical scenarios with parameter ranges (ego speed, target speed, cut-in gap, curvature, weather) and sampled into concrete test cases, focusing on edge cases. They run massively in simulation (OpenSCENARIO/OpenDRIVE), the critical ones on HIL and proving grounds, and road driving finds unknowns that feed back into the catalogue. Indian additions: two-wheelers filtering between lanes, cattle on highways, wrong-side drivers, unmarked speed breakers, autos cutting in with no indicator."
+  },
+  {
+   "id": "adas-india",
+   "topic": "Indian context",
+   "lv": [
+    0,
+    4
+   ],
+   "d": 2,
+   "q": "What makes ADAS harder on Indian roads than in Europe, and how would you adapt a European ADAS function for India?",
+   "kp": [
+    "mixed traffic: two-wheelers, three-wheelers, pedestrians, animals, handcarts",
+    "faded or missing lane markings, irregular road edges",
+    "aggressive cut-ins and small gaps, lane discipline",
+    "speed breakers and potholes, unmarked",
+    "wrong-side driving, jaywalking",
+    "dust, glare, heavy monsoon rain",
+    "honking/high-beam culture; driver acceptance of warnings",
+    "adaptations: retrain perception on Indian datasets, tune ACC gaps/cut-in handling, reduce nuisance warnings, more robust lane estimation, cost-optimised sensors"
+   ],
+   "fu": [
+    "Indian customers often switch off FCW because of too many warnings. How would you fix that without losing safety?"
+   ],
+   "ans": "Indian traffic is heterogeneous (two- and three-wheelers, pedestrians, cattle), lane discipline is weak with tight cut-ins, markings are often faded, speed breakers and potholes are unmarked, wrong-side driving happens, and dust, glare and monsoon rain degrade sensors. Adapting means retraining perception on Indian data (autos, bikes, animals), tuning ACC for short gaps and frequent cut-ins, robust lane estimation using road edges and other vehicles, and calibrating warnings to cut nuisance alerts, because drivers disable noisy systems. All within tight cost targets."
+  },
+  {
+   "id": "aras-what",
+   "topic": "ARAS (two-wheelers)",
+   "lv": [
+    0,
+    4
+   ],
+   "d": 1,
+   "q": "What is ARAS? How is advanced rider assistance for motorcycles different from ADAS for cars?",
+   "kp": [
+    "Advanced Rider Assistance Systems for two-wheelers",
+    "functions: forward collision warning, ACC for bikes, blind spot detection, emergency brake assist, rear collision warning",
+    "rider stability: automatic hard braking can make the rider fall, so intervention is limited",
+    "lean angle changes sensor field of view and braking capability",
+    "packaging, vibration, weather exposure, cost constraints",
+    "HMI: haptic/visual warnings in mirror or TFT, not just audio (helmet)",
+    "examples: Bosch radar-based ARAS, ABS/cornering ABS and motorcycle stability control as base"
+   ],
+   "fu": [
+    "Why can't you simply port a car AEB algorithm to a motorcycle?"
+   ],
+   "ans": "ARAS brings driver-assist ideas to two-wheelers: forward collision warning, adaptive cruise control, blind-spot detection, rear collision warning and emergency brake assist, typically using a front (and rear) radar on top of ABS/cornering ABS. The big difference is rider dynamics: a bike cannot be braked hard autonomously without risking a fall, especially when leaned over, so interventions are limited and gentle and warnings dominate. Lean angle changes sensor coverage and available friction, packaging and vibration are harsh, costs are tight, and HMI must reach a helmeted rider (mirror lights, TFT, haptics)."
+  },
+  {
+   "id": "aras-lean",
+   "topic": "ARAS (two-wheelers)",
+   "lv": [
+    1,
+    4
+   ],
+   "d": 3,
+   "q": "How does lean angle affect radar-based ARAS on a motorcycle, and how would you compensate for it?",
+   "kp": [
+    "radar mounted on the bike rolls with it, so the sensor frame tilts",
+    "objects appear at shifted elevation/azimuth; ground clutter increases on one side",
+    "transform detections using roll angle from an IMU (6-axis)",
+    "available longitudinal braking reduces when leaned (friction circle)",
+    "warnings/ACC decel limits must depend on lean angle",
+    "target selection must use the curved predicted path from lean and speed"
+   ],
+   "fu": [
+    "How do you estimate the bike's predicted path in a corner?"
+   ],
+   "ans": "The radar rolls with the motorcycle, so in a corner its scan plane tilts: targets shift in angle, ground returns appear on the low side and the field of view along the curve changes. Use an IMU to get roll (lean) and pitch, rotate detections into a level vehicle frame and predict the path from speed and lean (yaw rate approximately g tan(lean)/v). Also, when leaned, most tyre friction is used for cornering (friction circle), so ACC deceleration and braking assist limits must reduce with lean angle."
+  },
+  {
+   "id": "aras-bsd",
+   "topic": "ARAS (two-wheelers)",
+   "lv": [
+    0,
+    3
+   ],
+   "d": 2,
+   "q": "Design a blind-spot detection feature for an Indian electric scooter. What sensors, logic and HMI would you use?",
+   "kp": [
+    "requirements: speed range, zone size, cost target, rider HMI",
+    "rear corner radar(s) or a single rear radar (or camera with vision)",
+    "define the blind-spot zone relative to the scooter",
+    "track approaching vehicles, estimate TTC to the zone",
+    "suppress false alarms from stationary objects, parked vehicles, guardrails",
+    "HMI: LED in mirror, escalation with indicator on",
+    "Indian traffic: dense two-wheeler filtering, low cost, weatherproofing",
+    "validation scenarios and metrics (detection rate, false alarm rate)"
+   ],
+   "fu": [
+    "How would you keep false alarms low in dense city traffic where vehicles are always close?"
+   ],
+   "ans": "Start with requirements: speed range (e.g. above 20 km/h), zone dimensions, cost and HMI. A low-cost rear radar (or two corner radars) tracks vehicles behind and beside the scooter; the logic flags a vehicle inside the zone or closing with a short TTC, and filters stationary objects using ego speed and Doppler. HMI is an LED in the mirror, escalating (flashing, haptic) when the indicator is on. In dense Indian traffic, alert only on closing vehicles or those staying in the zone, suppress below a speed, and validate detection and false alarm rates on Indian data."
+  },
+  {
+   "id": "adas-calib",
+   "topic": "Sensors",
+   "lv": [
+    1,
+    4
+   ],
+   "d": 2,
+   "q": "How are ADAS sensors calibrated at the end of line and in service? What happens if the front radar is misaligned by 2 degrees?",
+   "kp": [
+    "end-of-line static calibration with targets at known positions",
+    "dynamic/online calibration while driving (self-alignment using stationary objects / lane markings)",
+    "service calibration after windscreen replacement or bumper repair",
+    "2 deg misalignment: lateral error = range x tan(2 deg) = about 3.5 m at 100 m",
+    "wrong in-path target selection: false braking for adjacent-lane cars or missed targets",
+    "misalignment detection and feature degradation/DTC"
+   ],
+   "fu": [
+    "How can a radar detect its own misalignment while driving?"
+   ],
+   "ans": "At end of line, cameras and radars are aligned using targets at known positions (static calibration). In use, online calibration corrects small drifts using stationary objects, guardrails or lane markings, and service calibration is required after windscreen or bumper work. A 2 deg radar yaw error shifts a target at 100 m by about 3.5 m laterally: a car in the next lane looks in-path (false braking) or the real lead car looks out of path. The radar monitors the azimuth distribution of stationary objects versus ego speed to detect misalignment, sets a DTC and disables features."
+  },
+  {
+   "id": "adas-can-dbc",
+   "topic": "Vehicle networks",
+   "lv": [
+    0,
+    3
+   ],
+   "d": 1,
+   "q": "What is a DBC file? How do you decode a vehicle speed signal from a raw CAN frame?",
+   "kp": [
+    "database describing CAN messages and signals",
+    "message ID, DLC, transmitter",
+    "signal start bit, length, byte order (Intel/Motorola), signed/unsigned",
+    "physical value = raw x factor + offset, with min/max and unit",
+    "receivers",
+    "tools: CANoe/CANalyzer, Vehicle Network Toolbox, cantools"
+   ],
+   "fu": [
+    "Speed is a 16-bit signal with factor 0.01 and offset 0. The raw value is 0x1F40. What is the speed?"
+   ],
+   "ans": "A DBC file describes each CAN message (ID, length, sender) and its signals: start bit, length, Intel or Motorola byte order, signedness, factor, offset, range, unit and receivers. To decode, extract the raw bits according to start bit, length and byte order, then compute physical = raw x factor + offset. 0x1F40 = 8000, x 0.01 = 80.00 km/h. Tools like CANalyzer, MATLAB Vehicle Network Toolbox or Python cantools do this automatically."
+  },
+  {
+   "id": "adas-l4-arch",
+   "topic": "Autonomy architecture",
+   "lv": [
+    1,
+    4
+   ],
+   "d": 2,
+   "type": "design",
+   "q": "Draw out, verbally, the software architecture of a Level-4 autonomous shuttle: from sensors to actuators. What are the key interfaces?",
+   "kp": [
+    "sensors: radar, camera, LiDAR, GNSS/INS, wheel speed, IMU",
+    "localisation: fusion of GNSS/INS/odometry and map matching, pose with covariance",
+    "perception: detection, tracking, classification, free space; object list interface",
+    "prediction of other agents",
+    "planning: route (mission) planning, behaviour/decision (FSM), local motion planning (Frenet/lattice/optimisation)",
+    "control: lateral and longitudinal controllers tracking the trajectory",
+    "vehicle interface: drive-by-wire steering, brake, throttle via CAN",
+    "safety: monitors, fallback/minimal risk manoeuvre, remote supervision, logging"
+   ],
+   "fu": [
+    "Which interface would you define first between perception and planning, and what fields would it carry?",
+    "What should the shuttle do if localisation confidence drops suddenly?"
+   ],
+   "ans": "Sensors (radars, cameras, LiDAR, GNSS/INS, IMU, wheel speeds) feed localisation (EKF fusing GNSS/INS/odometry, map matching) and perception (detection, multi-object tracking, classification, free space). Prediction estimates other agents' future paths. Planning has three layers: route planning on the road graph, behaviour planning (mission FSM, rules, stops) and local motion planning (e.g. Frenet candidates with collision checks and cost). Control tracks the trajectory with lateral and longitudinal controllers and commands drive-by-wire actuators over CAN. A safety layer monitors health and triggers a minimal-risk manoeuvre, with logging and remote supervision."
+  },
+  {
+   "id": "adas-frenet",
+   "topic": "Autonomy architecture",
+   "lv": [
+    2,
+    4
+   ],
+   "d": 3,
+   "q": "Explain Frenet-frame trajectory planning. How do you generate, check and select candidate trajectories?",
+   "kp": [
+    "Frenet frame: s along the reference path, d lateral offset",
+    "decouples longitudinal and lateral motion",
+    "sample terminal states (lateral offsets, target speeds, horizon times)",
+    "connect with quintic (lateral) / quartic (longitudinal) polynomials for smooth jerk-optimal motion",
+    "convert to Cartesian, check curvature/acceleration limits",
+    "collision check against predicted obstacles (e.g. capsules/footprints over time)",
+    "cost: jerk, deviation from centre, time, speed error, obstacle proximity; pick the lowest-cost feasible",
+    "replan at fixed rate; obstacles must be in the same frame (world vs ego)"
+   ],
+   "fu": [
+    "What goes wrong if obstacles are given in the ego frame but the planner projects them onto a world-frame reference path?"
+   ],
+   "ans": "Planning in the Frenet frame expresses motion as s along a reference path and d lateral offset, decoupling longitudinal and lateral planning. Sample terminal states (offsets like 0 or one lane over, target speeds, durations), connect them with quintic/quartic polynomials that minimise jerk, convert to Cartesian, reject those violating curvature and acceleration limits or colliding with predicted obstacles, then pick the lowest weighted cost (jerk, lateral deviation, speed error, clearance). Replan every cycle. Obstacles must be transformed into the world frame before projection, or avoidance happens in the wrong place."
+  },
+  {
+   "id": "adas-debug-phantom",
+   "topic": "Debugging",
+   "lv": [
+    1,
+    4
+   ],
+   "d": 2,
+   "type": "debug",
+   "q": "Customers report phantom braking under one particular flyover on a highway. How do you investigate and fix it?",
+   "kp": [
+    "collect data: logs/recordings from affected vehicles, reproduce at the location",
+    "suspect radar reflections from the overhead structure classified as stationary in-path object",
+    "check elevation estimate, existence probability, camera confirmation of the object",
+    "check tracker: was a stationary target confirmed too quickly?",
+    "fix: require camera confirmation for stationary targets, elevation-based filtering, map/location-based suppression with care",
+    "re-simulate the recorded data (resimulation/HIL) to verify the fix",
+    "assess SOTIF impact and regression on true positives"
+   ],
+   "fu": [
+    "How do you make sure your fix doesn't stop AEB for a real stalled truck under that flyover?"
+   ],
+   "ans": "Get recordings from affected cars and drive the location with a data logger. The usual cause is radar reflections from the overpass appearing as a strong stationary target in the predicted path, confirmed by the tracker without camera support. Check elevation, RCS, existence probability and the camera's view at that moment. Fixes: require camera confirmation or elevation plausibility before braking on stationary radar-only targets, tune confirmation logic, then re-simulate the recorded data and run regression on real stationary-vehicle cases (a stalled truck under the flyover) so true positives are kept."
+  },
+  {
+   "id": "adas-plan-vs-track",
+   "topic": "Vehicle dynamics & control",
+   "lv": [
+    1,
+    4
+   ],
+   "d": 2,
+   "q": "What is the difference between trajectory planning and trajectory tracking in an ADAS stack? Give me an example of each in a lane-change feature.",
+   "kp": [
+    "planning generates a feasible, comfortable, collision-free path/speed profile",
+    "tracking/control makes the vehicle follow it (steering/throttle/brake)",
+    "planning considers other actors, constraints, cost function",
+    "tracking: Stanley/pure pursuit/MPC, handles disturbances and delays",
+    "different rates: planning ~10 Hz, control ~50-100 Hz",
+    "interfaces: reference trajectory with time, curvature, speed"
+   ],
+   "fu": [
+    "What happens if the planner's trajectory is not dynamically feasible?",
+    "How does actuator delay affect the tracking controller?"
+   ],
+   "ans": "Planning decides what the car should do: for a lane change, a smooth path from the current lane to the target lane with a speed profile that keeps safe gaps, respects comfort limits and is physically feasible. Tracking makes the car actually follow that reference: a lateral controller like Stanley or MPC computes steering, and a longitudinal one handles speed, while rejecting disturbances and actuator delay. Planning usually runs around 10 Hz, control at 50 to 100 Hz, and they meet at a time-stamped reference trajectory."
+  },
+  {
+   "id": "adas-scn-cutin",
+   "topic": "ACC",
+   "lv": [
+    1,
+    4
+   ],
+   "d": 2,
+   "q": "Indian traffic scenario: ACC is following a car at 60 km/h and a two-wheeler cuts in about 5 metres ahead. What should the system do, and what makes this hard?",
+   "kp": [
+    "detect early: lateral motion, track the two-wheeler as a new target",
+    "small radar cross-section, partial occlusion, camera-radar association",
+    "time gap violated: brake within ACC limits (~ -3 to -4 m/s2) or hand over / AEB",
+    "comfort vs safety, driver takeover request",
+    "false positives from two-wheelers filtering through lanes",
+    "testing with Indian scenario databases"
+   ],
+   "fu": [
+    "What deceleration can ACC use, and when does AEB take over?",
+    "How do you avoid braking for every bike that weaves near the lane line?"
+   ],
+   "ans": "The system should pick the two-wheeler as the new target as early as possible from its lateral movement, then brake to rebuild the time gap within ACC's comfort limits, typically up to around 3 to 4 metres per second squared; if that isn't enough it issues a takeover warning and AEB handles an imminent collision. It's hard because two-wheelers have a small radar signature, are often occluded, weave along lane lines, and Indian traffic has many of them, so target selection has to balance late reactions against nuisance braking."
+  },
+  {
+   "id": "adas-sensor-degrade",
+   "topic": "Functional safety",
+   "lv": [
+    1,
+    4
+   ],
+   "d": 2,
+   "q": "Your front camera is blinded by low sun or heavy rain while lane-keeping is active. How should the feature behave, and how do you design for it?",
+   "kp": [
+    "detect degradation: confidence, blockage/blindness detection, plausibility with radar/map",
+    "graceful degradation: reduce function, warn the driver, hand over with enough time",
+    "never silently continue on bad data",
+    "HMI: clear takeover request, escalation",
+    "SOTIF: known unsafe scenarios, validation in rain/glare",
+    "logging for later analysis"
+   ],
+   "fu": [
+    "How much time does the driver need for a takeover?",
+    "Is this an ISO 26262 or a SOTIF topic?"
+   ],
+   "ans": "The camera pipeline must report its own confidence: lane-detection quality, blockage or glare detection, plausibility against radar and the map. When confidence drops, the feature degrades gracefully: it warns the driver, escalates the takeover request and switches off in a controlled way with enough lead time, instead of steering on bad data. That's mainly a SOTIF problem, a performance limitation rather than a hardware fault, so it's handled by identifying such scenarios and validating them in rain and glare."
+  },
+  {
+   "id": "adas-fusion-levels",
+   "topic": "Sensor fusion",
+   "lv": [
+    1,
+    4
+   ],
+   "d": 2,
+   "q": "Early fusion, late fusion and track-level fusion: what are the differences, and which would you choose for a radar plus camera AEB system on a cost-sensitive car?",
+   "kp": [
+    "early/low-level: raw data or detections fused before object formation",
+    "late/object-level: each sensor makes objects, then fused",
+    "track-level: each sensor tracks, tracks fused (track-to-track)",
+    "trade-offs: information kept vs bandwidth/compute, sensor independence",
+    "time sync and calibration needs grow with lower levels",
+    "cost-sensitive: object/track-level fusion on smart sensors is common"
+   ],
+   "fu": [
+    "What does track-to-track fusion need to handle correctly?",
+    "Why might early fusion detect a pedestrian that late fusion misses?"
+   ],
+   "ans": "Early fusion combines raw data or detections before objects are formed, keeping the most information but needing tight calibration, time sync and a lot of compute. Late fusion lets each sensor produce objects and fuses those lists. Track-level fusion fuses each sensor's tracks, which is robust and modular but must handle correlated estimates. For a cost-sensitive radar-camera AEB with smart sensors, object or track-level fusion is the practical choice; early fusion helps with weak targets like pedestrians where neither sensor alone is confident."
+  }
+ ]
+}

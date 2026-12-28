@@ -1,0 +1,910 @@
+{
+ "domain": "robotics",
+ "questions": [
+  {
+   "id": "rob-fk-ik",
+   "topic": "Kinematics",
+   "lv": [
+    0,
+    3
+   ],
+   "d": 1,
+   "q": "What is the difference between forward and inverse kinematics? Why is inverse kinematics harder?",
+   "kp": [
+    "forward kinematics: joint angles to end-effector pose",
+    "inverse kinematics: desired pose to joint angles",
+    "FK has a unique closed-form answer",
+    "IK may have multiple solutions, no solution (outside workspace) or infinitely many (redundant arm)",
+    "IK solved analytically for some geometries, numerically (Jacobian-based) in general",
+    "singularities cause trouble"
+   ],
+   "fu": [
+    "How many IK solutions can a 2-link planar arm have for one reachable point?",
+    "How does a numerical IK solver iterate towards the solution?"
+   ],
+   "ans": "Forward kinematics maps joint values to the end-effector pose through the chain of transforms and always has one answer. Inverse kinematics finds joint values for a desired pose: it is nonlinear, can have several solutions (elbow up/down), none if the pose is unreachable, or infinitely many for redundant arms. Some arms have closed-form solutions; otherwise use iterative methods like Jacobian pseudo-inverse or damped least squares, which can struggle near singularities."
+  },
+  {
+   "id": "rob-dh",
+   "topic": "Kinematics",
+   "lv": [
+    0,
+    3
+   ],
+   "d": 2,
+   "q": "What are Denavit-Hartenberg parameters? Explain the four parameters.",
+   "kp": [
+    "systematic way to attach frames to links of a serial manipulator",
+    "theta: rotation about z (joint angle for revolute)",
+    "d: offset along z (joint variable for prismatic)",
+    "a: link length along x",
+    "alpha: link twist about x",
+    "each link gives one homogeneous transform; product gives the end-effector pose",
+    "standard vs modified DH conventions"
+   ],
+   "fu": [
+    "Which DH parameter is the variable for a prismatic joint?"
+   ],
+   "ans": "DH is a convention that describes each link with four numbers so the transform between consecutive frames is Rot(z, theta) Trans(z, d) Trans(x, a) Rot(x, alpha). theta and d are along/about the joint axis (theta varies for revolute joints, d for prismatic), a is the common-normal link length and alpha the twist between joint axes. Multiplying the link transforms gives forward kinematics. Standard and modified (Craig) DH differ in where frames are attached."
+  },
+  {
+   "id": "rob-jacobian",
+   "topic": "Kinematics",
+   "lv": [
+    1,
+    4
+   ],
+   "d": 2,
+   "q": "What is the manipulator Jacobian, and what is a singularity? What happens to the robot near a singularity?",
+   "kp": [
+    "Jacobian maps joint velocities to end-effector linear/angular velocity",
+    "transpose maps end-effector forces to joint torques",
+    "singularity: Jacobian loses rank (determinant zero for a square Jacobian)",
+    "the arm loses a direction of motion",
+    "near singularity, small Cartesian motion needs very large joint speeds",
+    "e.g. fully stretched arm, wrist axes aligned",
+    "damped least squares / avoiding singular regions"
+   ],
+   "fu": [
+    "How would you handle singularities in a Cartesian velocity controller?"
+   ],
+   "ans": "The Jacobian J(q) relates joint velocities to end-effector twist: v = J q_dot, and its transpose relates end-effector wrenches to joint torques. At a singularity J loses rank: some Cartesian direction cannot be produced, e.g. a fully stretched arm or aligned wrist axes. Near it, inverting J asks for huge joint velocities. Handle it with damped least squares, manipulability checks, path planning that avoids those configurations, or switching to joint-space motion."
+  },
+  {
+   "id": "rob-diffdrive",
+   "topic": "Mobile robots",
+   "lv": [
+    0,
+    3
+   ],
+   "d": 1,
+   "q": "Derive the kinematics of a differential-drive robot. How do you compute odometry from wheel encoders?",
+   "kp": [
+    "v = (vR + vL) / 2",
+    "omega = (vR - vL) / L (wheel separation)",
+    "wheel speed from encoder ticks: distance = ticks / ticks_per_rev * 2*pi*r",
+    "integrate x += v cos(theta) dt, y += v sin(theta) dt, theta += omega dt",
+    "non-holonomic: cannot move sideways",
+    "odometry drifts: wheel slip, wheel radius and track width errors"
+   ],
+   "fu": [
+    "Your robot always drifts to the left over 10 metres when commanded straight. What could cause it?",
+    "How would you calibrate wheel radius and track width?"
+   ],
+   "ans": "With wheel speeds vR and vL and track width L: v = (vR+vL)/2 and omega = (vR-vL)/L. From encoder ticks per period compute each wheel's distance (ticks/CPR x 2 pi r), then integrate the pose: x += d cos(theta + dtheta/2), y += d sin(theta + dtheta/2), theta += dtheta. Odometry drifts because of slip, unequal wheel radii and wrong track width, so it is fused with an IMU or corrected by localisation. Calibrate with a straight run and a measured in-place rotation (UMBmark)."
+  },
+  {
+   "id": "rob-rotations",
+   "topic": "Kinematics",
+   "lv": [
+    0,
+    4
+   ],
+   "d": 2,
+   "q": "Compare Euler angles, rotation matrices and quaternions. What is gimbal lock?",
+   "kp": [
+    "rotation matrix: 3x3 orthonormal, 9 numbers, easy to compose and apply",
+    "Euler angles: 3 numbers, intuitive, order matters, singularities",
+    "gimbal lock: two rotation axes align and one degree of freedom is lost (e.g. pitch = +/-90 deg)",
+    "quaternion: 4 numbers, no gimbal lock, compact, easy interpolation (slerp), must stay normalised",
+    "q and -q represent the same rotation"
+   ],
+   "fu": [
+    "Why do IMU fusion filters usually keep orientation as a quaternion?",
+    "How do you compose two rotations with quaternions?"
+   ],
+   "ans": "Rotation matrices are unambiguous and compose by multiplication but use 9 numbers with orthonormality constraints. Euler angles are compact and human-readable but depend on axis order and hit gimbal lock when the middle rotation reaches +/-90 deg, aligning two axes and losing a degree of freedom. Unit quaternions use 4 numbers, have no singularities, compose by quaternion multiplication, interpolate smoothly and are cheap to renormalise, which is why estimators use them. q and -q are the same rotation."
+  },
+  {
+   "id": "rob-transforms",
+   "topic": "Kinematics",
+   "lv": [
+    0,
+    3
+   ],
+   "d": 1,
+   "q": "A LiDAR is mounted 0.3 m ahead of the robot base, rotated 180 degrees about z. It sees a point at (2, 0) in its frame. Where is the point in the base frame and in the map frame if the robot is at (5, 3) facing 90 degrees?",
+   "kp": [
+    "use homogeneous transforms T_base_lidar and T_map_base",
+    "in base frame: rotate by 180 deg then translate: (0.3 - 2, 0) = (-1.7, 0)",
+    "map frame: rotate by 90 deg and add (5, 3): (5 - 0, 3 - 1.7) = (5, 1.3)",
+    "order of multiplication matters",
+    "this is what the TF tree does in ROS"
+   ],
+   "fu": [
+    "How does the ROS TF tree handle these chains over time?"
+   ],
+   "ans": "Point in lidar frame p = (2, 0). Rotating 180 deg gives (-2, 0); adding the mount offset (0.3, 0) gives (-1.7, 0) in the base frame, i.e. behind the robot. Then with the robot at (5, 3) and heading 90 deg: x = 5 + (-1.7 cos90 - 0 sin90) = 5, y = 3 + (-1.7 sin90 + 0 cos90) = 1.3, so (5, 1.3). In ROS, tf2 chains map->odom->base_link->lidar transforms with timestamps."
+  },
+  {
+   "id": "rob-pid",
+   "topic": "Control",
+   "lv": [
+    0,
+    3
+   ],
+   "d": 1,
+   "q": "Explain the P, I and D terms of a PID controller. How do you tune one on a real robot?",
+   "kp": [
+    "P reacts to present error; too high causes oscillation; steady-state error remains",
+    "I removes steady-state error; too much causes overshoot and windup",
+    "D damps using error rate; amplifies noise, needs filtering",
+    "practical tuning: start P only, increase until oscillation, back off, add D, then I",
+    "Ziegler-Nichols as a starting point",
+    "check with step response: rise time, overshoot, settling, steady-state error"
+   ],
+   "fu": [
+    "What is integral windup and how do you prevent it?",
+    "Why is the derivative usually computed on the measurement instead of the error?"
+   ],
+   "ans": "P gives an action proportional to the current error, I accumulates past error to remove steady-state offset, and D reacts to the rate of change to add damping. Tune practically: with I and D at zero, raise P until it oscillates and back off; add D to reduce overshoot (with a low-pass filter); add a little I to remove offset. Ziegler-Nichols gives a starting point. Judge with step responses for overshoot, settling time and offset."
+  },
+  {
+   "id": "rob-windup",
+   "topic": "Control",
+   "lv": [
+    1,
+    4
+   ],
+   "d": 2,
+   "q": "What is integral windup? How do you implement anti-windup in code?",
+   "kp": [
+    "actuator saturates but the integrator keeps accumulating error",
+    "causes large overshoot and slow recovery",
+    "clamp the integrator to limits",
+    "conditional integration: stop integrating when the output is saturated in the same direction as the error",
+    "back-calculation: feed back the difference between saturated and unsaturated output",
+    "reset integrator on mode changes"
+   ],
+   "fu": [
+    "Write the update step of a discrete PID with clamping anti-windup."
+   ],
+   "ans": "When the actuator saturates (motor at full PWM), the error persists and the integral keeps growing; when the error finally reverses, the huge integral holds the output saturated, causing big overshoot. Fixes: clamp the integral term, stop integrating while the output is saturated and the error would push it further (conditional integration), or back-calculation that bleeds the integrator by Kb*(u_sat - u). Reset or pre-load the integrator when switching modes."
+  },
+  {
+   "id": "rob-cascade",
+   "topic": "Control",
+   "lv": [
+    1,
+    4
+   ],
+   "d": 2,
+   "q": "Why do motor drives and robot joints use cascaded control loops (position, velocity, current)? How do you choose their bandwidths?",
+   "kp": [
+    "inner loops handle fast dynamics and disturbances (current/torque)",
+    "outer loop sees a simpler, faster inner system",
+    "inner loop bandwidth much higher than outer (about 5-10x)",
+    "tune from the innermost loop outwards",
+    "limits applied at each level (current, velocity)",
+    "feedforward of velocity/acceleration improves tracking"
+   ],
+   "fu": [
+    "What does velocity or torque feedforward add on top of the loops?"
+   ],
+   "ans": "Each loop handles a part of the dynamics: the current loop controls torque fast and rejects supply and back-EMF disturbances, the velocity loop handles inertia and friction, and the position loop tracks the trajectory. Because each inner loop is much faster (typically 5-10x the bandwidth), the outer loop sees nearly ideal behaviour, which makes tuning easier (innermost first) and allows clean limits on current and speed. Feedforward of planned velocity/acceleration reduces tracking lag."
+  },
+  {
+   "id": "rob-lqr-mpc",
+   "topic": "Control",
+   "lv": [
+    2,
+    4
+   ],
+   "d": 3,
+   "q": "When would you choose LQR or MPC over PID? What is the main practical difference between LQR and MPC?",
+   "kp": [
+    "PID: SISO, model-free tuning, simple",
+    "LQR: optimal state feedback for linear(ised) MIMO systems, weights Q and R, needs full state",
+    "MPC: solves a constrained optimisation over a horizon at every step",
+    "MPC handles constraints (actuator limits, speed, obstacles) explicitly and uses predictions",
+    "MPC costs more computation; needs a good model",
+    "LQR gain is computed offline"
+   ],
+   "fu": [
+    "How do the Q and R matrices change the behaviour of LQR?"
+   ],
+   "ans": "PID suits single loops with modest coupling. LQR gives an optimal linear state-feedback gain for a MIMO linear(ised) model by trading state error (Q) against control effort (R); the gain is computed offline and it needs full state or an observer. MPC repeatedly optimises a sequence of inputs over a prediction horizon with an explicit model and constraints, applying only the first; it handles limits and previews references at higher computational cost. Larger Q means tighter tracking, larger R means gentler control."
+  },
+  {
+   "id": "rob-kf",
+   "topic": "State estimation",
+   "lv": [
+    0,
+    4
+   ],
+   "d": 2,
+   "q": "Explain the Kalman filter: the predict and update steps, and what Q and R mean.",
+   "kp": [
+    "predict: x = F x + B u, P = F P F^T + Q",
+    "update: innovation y = z - H x, S = H P H^T + R, K = P H^T S^-1",
+    "x = x + K y, P = (I - K H) P",
+    "Q: process noise (model uncertainty)",
+    "R: measurement noise",
+    "optimal for linear systems with Gaussian noise",
+    "Kalman gain balances trust between model and sensor"
+   ],
+   "fu": [
+    "If you increase R, what happens to the filter's behaviour?",
+    "What does it mean when the innovation is consistently biased?"
+   ],
+   "ans": "Predict propagates the state and covariance with the motion model: x = Fx + Bu, P = FPF' + Q. Update compares the measurement with the prediction: y = z - Hx, S = HPH' + R, K = PH'S^-1, x = x + Ky, P = (I - KH)P. Q expresses how much we distrust the model, R how noisy the sensor is; the gain K weighs one against the other. Raising R makes the filter trust measurements less: smoother but slower. A biased innovation means a model or sensor bias you should estimate."
+  },
+  {
+   "id": "rob-ekf-ukf",
+   "topic": "State estimation",
+   "lv": [
+    1,
+    4
+   ],
+   "d": 2,
+   "q": "Why do we need EKF or UKF? Compare EKF, UKF and the particle filter.",
+   "kp": [
+    "real motion and sensor models are nonlinear",
+    "EKF linearises with Jacobians around the current estimate",
+    "EKF can diverge with strong nonlinearity or a poor initial estimate",
+    "UKF propagates sigma points through the nonlinear functions, no Jacobians, better accuracy",
+    "particle filter represents arbitrary (multimodal) distributions with samples, needs many particles, costly",
+    "particle filter suits global localisation / kidnapped robot"
+   ],
+   "fu": [
+    "What Jacobians did you need for your EKF, and how did you compute them?",
+    "What is particle depletion and how does resampling help?"
+   ],
+   "ans": "The linear KF assumes linear models; robots have nonlinear motion (heading in sin/cos) and sensors (range-bearing). The EKF linearises with Jacobians at the current estimate: cheap, but it can diverge with strong nonlinearity or a bad initial guess. The UKF propagates deterministic sigma points through the true functions, capturing the mean and covariance more accurately without Jacobians at a bit more cost. Particle filters use weighted samples for any distribution, including multimodal ones, but need many particles and resampling (e.g. AMCL)."
+  },
+  {
+   "id": "rob-fusion-imu",
+   "topic": "State estimation",
+   "lv": [
+    1,
+    4
+   ],
+   "d": 2,
+   "q": "How would you fuse wheel odometry, an IMU and GPS to estimate a mobile robot's pose?",
+   "kp": [
+    "choose the state: x, y, heading (+ velocity, gyro bias)",
+    "predict with odometry/IMU at high rate",
+    "correct with GPS when available (lower rate, absolute)",
+    "IMU gyro gives heading rate; integrate with bias estimation",
+    "handle different rates and timestamps",
+    "convert GPS lat/lon to a local ENU frame",
+    "gate outliers with innovation (Mahalanobis) checks",
+    "robot_localization (ekf_node) in ROS as a ready option"
+   ],
+   "fu": [
+    "GPS jumps by 5 metres near buildings. How does your filter protect itself?"
+   ],
+   "ans": "Use an EKF with state [x, y, yaw, v, gyro bias]. Predict at the IMU/odometry rate using wheel speed and gyro yaw rate, correct with GPS converted to a local ENU frame when a new fix arrives, and possibly with a magnetometer or GPS course for heading. Time-align measurements, tune Q/R from real data, and gate each GPS update with a Mahalanobis distance test so multipath jumps are rejected. In ROS, robot_localization does this with dual EKFs (odom and map)."
+  },
+  {
+   "id": "rob-slam",
+   "topic": "SLAM & localisation",
+   "lv": [
+    0,
+    4
+   ],
+   "d": 2,
+   "q": "What is SLAM? Explain the difference between filter-based SLAM and graph-based SLAM.",
+   "kp": [
+    "building a map while localising in it at the same time (chicken and egg)",
+    "filter-based (EKF-SLAM, FastSLAM): recursive estimate of pose and landmarks",
+    "EKF-SLAM scales poorly: covariance grows quadratically with landmarks",
+    "graph-based: poses as nodes, odometry and loop-closure constraints as edges, solved by nonlinear least squares",
+    "loop closure corrects accumulated drift",
+    "examples: GMapping (particle), Cartographer / SLAM Toolbox / ORB-SLAM (graph)"
+   ],
+   "fu": [
+    "What is loop closure, and what happens if you get a false loop closure?"
+   ],
+   "ans": "SLAM estimates the robot trajectory and the map together, since each needs the other. Filter-based SLAM keeps a recursive estimate: EKF-SLAM tracks poses and landmarks in one covariance that grows quadratically; FastSLAM/GMapping uses particles. Graph SLAM stores poses as nodes and constraints (odometry, scan matches, loop closures) as edges, then optimises the whole graph; it scales better and is used in Cartographer, SLAM Toolbox and ORB-SLAM. Loop closure removes drift, but a false one distorts the map badly, so it needs robust verification."
+  },
+  {
+   "id": "rob-amcl",
+   "topic": "SLAM & localisation",
+   "lv": [
+    1,
+    3
+   ],
+   "d": 2,
+   "q": "How does AMCL localise a robot in a known map? What happens in the kidnapped-robot case?",
+   "kp": [
+    "Monte Carlo localisation: particle filter over poses",
+    "motion update samples particles with the odometry noise model",
+    "sensor update weights particles by matching the laser scan to the map (likelihood field)",
+    "resampling keeps likely particles",
+    "adaptive number of particles (KLD sampling)",
+    "kidnapped robot: particles all wrong; recover by injecting random particles (augmented MCL) or global relocalisation"
+   ],
+   "fu": [
+    "Localisation keeps jumping in a long featureless corridor. Why, and what would you do?"
+   ],
+   "ans": "AMCL is a particle filter over robot poses in a known occupancy map. Each motion update moves particles by odometry plus sampled noise; each sensor update scores particles by how well the scan fits the map (likelihood field); resampling concentrates particles on likely poses, and KLD sampling adapts the particle count. If the robot is kidnapped, the cloud is confidently wrong; augmented MCL injects random particles when the average likelihood drops. Long corridors are ambiguous along their length, so add features or better odometry, tune the models or use other sensors."
+  },
+  {
+   "id": "rob-icp",
+   "topic": "SLAM & localisation",
+   "lv": [
+    1,
+    4
+   ],
+   "d": 3,
+   "q": "Explain how ICP scan matching works and when it fails.",
+   "kp": [
+    "iteratively align a source point cloud to a target",
+    "find correspondences (nearest neighbours)",
+    "compute the rigid transform minimising the distance (SVD for point-to-point)",
+    "apply and repeat until convergence",
+    "needs a good initial guess; converges to local minima otherwise",
+    "fails in featureless/symmetric scenes, dynamic objects, low overlap",
+    "variants: point-to-plane, NDT, GICP"
+   ],
+   "fu": [
+    "How would you speed up ICP for real-time use?"
+   ],
+   "ans": "ICP alternates two steps: match each source point to its nearest target point, then solve for the rigid rotation and translation minimising the summed squared distances (closed form via SVD for point-to-point), apply it and repeat until the change is small. It needs a decent initial guess (from odometry) or it locks into a wrong local minimum, and it struggles with corridors, symmetric scenes, moving objects and little overlap. Point-to-plane, GICP or NDT converge faster; KD-trees and downsampling speed it up."
+  },
+  {
+   "id": "rob-astar",
+   "topic": "Planning",
+   "lv": [
+    0,
+    3
+   ],
+   "d": 1,
+   "q": "Compare Dijkstra and A*. What makes a heuristic admissible, and why does it matter?",
+   "kp": [
+    "both find shortest paths on graphs with non-negative edge costs",
+    "Dijkstra expands by cost-so-far g(n), uniform in all directions",
+    "A* expands by f(n) = g(n) + h(n), focused towards the goal",
+    "admissible heuristic never overestimates the true remaining cost",
+    "admissible h guarantees an optimal path",
+    "consistent heuristic avoids re-expanding nodes",
+    "Euclidean or octile distance on grids"
+   ],
+   "fu": [
+    "What happens if you multiply the heuristic by 2 (weighted A*)?"
+   ],
+   "ans": "Dijkstra explores nodes in order of path cost from the start and finds the optimal path but searches in all directions. A* orders by g + h, where h estimates the remaining cost, so it searches towards the goal. If h never overestimates (admissible), A* still returns the optimal path; with a consistent h each node is expanded once. Euclidean or octile distance are typical on grids. Weighted A* (h x 2) expands fewer nodes but the path can be up to 2x the optimum."
+  },
+  {
+   "id": "rob-rrt",
+   "topic": "Planning",
+   "lv": [
+    1,
+    4
+   ],
+   "d": 2,
+   "q": "Explain RRT and RRT*. When would you choose a sampling-based planner over a grid search like A*?",
+   "kp": [
+    "RRT grows a tree by sampling random configurations and extending the nearest node towards them",
+    "probabilistically complete, fast in high-dimensional spaces",
+    "paths are jerky and not optimal; need smoothing",
+    "RRT* rewires the tree to reduce cost: asymptotically optimal",
+    "sampling planners for high-dimensional configuration spaces (robot arms) where grids explode",
+    "PRM for multi-query"
+   ],
+   "fu": [
+    "What does goal biasing do in RRT?"
+   ],
+   "ans": "RRT samples random configurations, connects each to the nearest tree node with a short collision-free step, and stops when it reaches the goal region. It is fast in high-dimensional spaces and probabilistically complete but gives jerky, non-optimal paths. RRT* also chooses the best parent among nearby nodes and rewires neighbours, converging towards the optimal path. Grid searches explode with dimensions, so manipulators (6-7 DOF) use sampling planners (MoveIt/OMPL); low-dimensional mobile robots often use A* or hybrid A*."
+  },
+  {
+   "id": "rob-hybrid-astar",
+   "topic": "Planning",
+   "lv": [
+    2,
+    4
+   ],
+   "d": 3,
+   "q": "Why can't a car-like robot simply follow an A* grid path? How does Hybrid A* solve this?",
+   "kp": [
+    "car-like robots are non-holonomic with a minimum turning radius",
+    "grid A* paths have sharp turns the vehicle cannot execute",
+    "Hybrid A* searches over continuous (x, y, theta) states using motion primitives (steering arcs, forward/reverse)",
+    "discretised cells only for pruning visited states",
+    "analytic expansion with Reeds-Shepp/Dubins curves to reach the goal exactly",
+    "heuristics: non-holonomic without obstacles and holonomic with obstacles",
+    "used for parking and unstructured environments"
+   ],
+   "fu": [
+    "How would you limit the number of direction changes (cusps) in a parking manoeuvre?"
+   ],
+   "ans": "Grid A* assumes the robot can move between any neighbouring cells and turn instantly, which a car with a minimum turning radius cannot. Hybrid A* expands continuous states with kinematically feasible arcs (several steering angles, forward and reverse), keeping only one state per discretised (x, y, theta) cell. It periodically tries an analytic Reeds-Shepp shot to the exact goal pose and uses the max of a non-holonomic heuristic and an obstacle-aware 2D heuristic. Penalising reverse motion and direction changes in the cost limits cusps."
+  },
+  {
+   "id": "rob-costmap",
+   "topic": "Planning",
+   "lv": [
+    0,
+    3
+   ],
+   "d": 1,
+   "q": "What is a costmap and what is inflation in Nav2/move_base? How do global and local planners differ?",
+   "kp": [
+    "2D grid of traversal costs built from the static map and sensors",
+    "layers: static, obstacle/voxel, inflation",
+    "inflation spreads decreasing cost around obstacles by robot radius",
+    "lets planners treat the robot as a point and keep a safety margin",
+    "global planner computes a full path on the global costmap (A*, Dijkstra, Smac)",
+    "local planner/controller follows it and avoids dynamic obstacles in real time (DWB, TEB, MPPI, Regulated Pure Pursuit)"
+   ],
+   "fu": [
+    "Your robot refuses to pass through a doorway that is clearly wide enough. What do you check?"
+   ],
+   "ans": "A costmap is a grid with costs: lethal cells for obstacles, inscribed cells within the robot radius and decaying costs further out from the inflation layer, so planners can treat the robot as a point while staying away from obstacles. The global planner finds a route on the global costmap; the local controller tracks it at high rate on a rolling local costmap with live sensor data and handles dynamic obstacles. Doorway refusals usually mean inflation radius, footprint or cost scaling set too conservatively, or sensor noise marking obstacles."
+  },
+  {
+   "id": "rob-purepursuit",
+   "topic": "Planning",
+   "lv": [
+    0,
+    4
+   ],
+   "d": 2,
+   "q": "Explain pure pursuit and the Stanley controller for path following. How does lookahead distance affect pure pursuit?",
+   "kp": [
+    "pure pursuit: pick a lookahead point on the path and steer along the arc through it",
+    "curvature = 2 sin(alpha) / Ld",
+    "small lookahead: accurate but oscillates; large: smooth but cuts corners",
+    "lookahead often scaled with speed",
+    "Stanley: steering = heading error + atan(k * cross-track error / v)",
+    "Stanley uses the front axle reference, good at low speed, needs care near v = 0"
+   ],
+   "fu": [
+    "You used Stanley in your project: what happens to the cross-track term at very low speed and how do you handle it?"
+   ],
+   "ans": "Pure pursuit chooses a goal point a lookahead distance Ld ahead on the path and commands the curvature of the circle through it: kappa = 2 sin(alpha)/Ld. A short Ld tracks tightly but oscillates, a long Ld is smooth but cuts corners, so Ld is usually scaled with speed. Stanley steers by the heading error plus atan(k e / v), where e is cross-track error at the front axle; it converges well, but as v approaches 0 the term saturates, so a softening constant is added (atan(k e /(k_s + v)))."
+  },
+  {
+   "id": "rob-ros2-comm",
+   "topic": "ROS 2",
+   "lv": [
+    0,
+    3
+   ],
+   "d": 1,
+   "q": "In ROS 2, when do you use a topic, a service and an action? Give a robot example of each.",
+   "kp": [
+    "topic: continuous publish/subscribe data streams, many-to-many (sensor data, cmd_vel)",
+    "service: request-response for short operations (set a parameter, trigger calibration)",
+    "action: long-running goal with feedback and cancel (navigate to pose, move arm)",
+    "services should not block for long",
+    "actions are built on topics and services"
+   ],
+   "fu": [
+    "Why shouldn't you call a slow service from inside a timer callback?"
+   ],
+   "ans": "Topics are for streams: LiDAR scans, odometry, cmd_vel; publishers and subscribers are decoupled. Services are short request/response calls, like resetting odometry or toggling a mode. Actions are for long tasks that need feedback and cancellation, like NavigateToPose or a MoveIt trajectory. Calling a slow service synchronously inside a callback blocks the executor and can deadlock with the default single-threaded executor."
+  },
+  {
+   "id": "rob-ros2-vs-ros1",
+   "topic": "ROS 2",
+   "lv": [
+    0,
+    3
+   ],
+   "d": 1,
+   "q": "What are the main differences between ROS 1 and ROS 2? What is DDS and why does QoS matter?",
+   "kp": [
+    "ROS 2 has no master: DDS discovery is decentralised",
+    "DDS middleware handles transport and discovery",
+    "QoS: reliability (reliable/best effort), durability (volatile/transient local), history depth, deadline",
+    "QoS mismatch means publisher and subscriber do not connect",
+    "real-time and embedded support (micro-ROS), security (SROS2)",
+    "lifecycle nodes, composition, multiple executors",
+    "better multi-robot and Windows support"
+   ],
+   "fu": [
+    "Your subscriber receives nothing even though the topic exists. What do you check?"
+   ],
+   "ans": "ROS 1 relies on a central roscore and its own TCPROS; ROS 2 uses DDS with decentralised discovery, so there is no single point of failure and it works better across networks and multiple robots. ROS 2 adds QoS profiles, lifecycle (managed) nodes, components, executors with callback groups, security and micro-ROS for MCUs. Incompatible QoS (e.g. a reliable subscriber with a best-effort sensor publisher, or transient-local for maps) silently prevents connections, so check with ros2 topic info --verbose."
+  },
+  {
+   "id": "rob-ros2-exec",
+   "topic": "ROS 2",
+   "lv": [
+    1,
+    4
+   ],
+   "d": 2,
+   "q": "Explain executors and callback groups in ROS 2. How would you avoid a callback blocking the rest of your node?",
+   "kp": [
+    "executor runs callbacks of nodes (single-threaded or multi-threaded)",
+    "single-threaded executor runs one callback at a time",
+    "callback groups: mutually exclusive vs reentrant",
+    "multi-threaded executor + reentrant or separate groups allows parallel callbacks",
+    "avoid blocking calls inside callbacks; use async service calls",
+    "thread safety of shared data when callbacks run in parallel"
+   ],
+   "fu": [
+    "How do you call a service from inside a callback without deadlocking?"
+   ],
+   "ans": "An executor waits for work and runs callbacks. With the single-threaded executor, one slow callback blocks timers and subscriptions. Callback groups control concurrency: callbacks in a mutually exclusive group never overlap, reentrant ones can. Using a MultiThreadedExecutor with separate groups lets, say, a long planning callback run while the control timer keeps going. Don't block in callbacks; use async service calls with futures, and protect shared state with mutexes."
+  },
+  {
+   "id": "rob-lidar",
+   "topic": "Sensors",
+   "lv": [
+    0,
+    3
+   ],
+   "d": 1,
+   "q": "Compare 2D LiDAR, 3D LiDAR, depth cameras and ultrasonic sensors for a warehouse robot.",
+   "kp": [
+    "2D LiDAR: accurate planar ranges, good for localisation/SLAM, misses obstacles above/below the plane",
+    "3D LiDAR: full 3D, expensive, heavy data",
+    "depth camera (stereo/ToF): cheap 3D, short range, affected by sunlight and textureless surfaces",
+    "ultrasonic: cheap, wide beam, low resolution, good for glass/close range",
+    "combine for coverage: 2D LiDAR for SLAM, depth camera for overhangs",
+    "cost, range, field of view, environment"
+   ],
+   "fu": [
+    "Why do LiDARs struggle with glass and black objects?"
+   ],
+   "ans": "A 2D LiDAR gives precise long-range ranges in one plane: excellent for SLAM and AMCL, but blind to table tops, forklift tines and low objects. 3D LiDAR covers everything but costs and computes more. Depth cameras are cheap 3D for close range but struggle with sunlight, reflective or textureless surfaces. Ultrasonics are cheap, see glass and close obstacles, but are coarse. Warehouses typically pair a safety-rated 2D LiDAR with depth cameras for 3D obstacles. Glass transmits and black absorbs the laser, so returns are weak or missing."
+  },
+  {
+   "id": "rob-imu",
+   "topic": "Sensors",
+   "lv": [
+    0,
+    4
+   ],
+   "d": 2,
+   "q": "What errors does a MEMS IMU have, and how do you deal with them?",
+   "kp": [
+    "bias (offset), bias instability / drift with temperature",
+    "white noise (angle/velocity random walk)",
+    "scale-factor and misalignment errors",
+    "integrating gyro bias causes heading drift; double integrating accel bias gives quadratic position drift",
+    "calibrate at startup (stationary) and estimate bias online in the filter",
+    "complementary filter or Kalman filter fused with absolute references (accelerometer gravity, magnetometer, GPS)",
+    "Allan variance to characterise noise"
+   ],
+   "fu": [
+    "Why can't you get position from an IMU alone for more than a few seconds?"
+   ],
+   "ans": "MEMS IMUs have bias that drifts with temperature, random noise, scale-factor and axis-misalignment errors. A gyro bias integrates into heading drift; an accelerometer bias double-integrates into position error growing with t squared, so IMU-only position is useless after seconds. Calibrate the static bias at startup, characterise noise with Allan variance, include bias states in an EKF, and fuse with absolute references: gravity for roll/pitch, magnetometer or GPS for heading and position, wheel odometry for velocity."
+  },
+  {
+   "id": "rob-encoders",
+   "topic": "Sensors",
+   "lv": [
+    0,
+    2
+   ],
+   "d": 1,
+   "q": "How does a quadrature encoder work? How do you find direction and speed from it?",
+   "kp": [
+    "two channels A and B 90 degrees out of phase",
+    "direction from which channel leads",
+    "x4 decoding counts every edge of both channels",
+    "speed: count ticks per fixed time (high speed) or time between ticks (low speed)",
+    "hardware timer encoder mode instead of GPIO interrupts",
+    "index pulse for absolute reference"
+   ],
+   "fu": [
+    "At very low speed the ticks-per-period method gives jumpy speed. Why, and what do you do?"
+   ],
+   "ans": "A quadrature encoder gives two square waves A and B shifted by 90 deg; if A leads B the shaft turns one way, if B leads the other. Counting every edge of both (x4) gives 4x the resolution. Speed is ticks per fixed interval at high speed, or the period between ticks at low speed, because at low speed only 0-1 ticks fall in each interval. MCU timers in encoder mode decode it in hardware without interrupts."
+  },
+  {
+   "id": "rob-motors",
+   "topic": "Actuators",
+   "lv": [
+    0,
+    3
+   ],
+   "d": 1,
+   "q": "Compare brushed DC, BLDC, stepper and servo motors. Which would you choose for a mobile robot's drive wheels and why?",
+   "kp": [
+    "brushed DC: simple H-bridge control, brushes wear",
+    "BLDC: efficient, long life, needs electronic commutation (Hall/FOC)",
+    "stepper: open-loop positioning, holding torque, can lose steps, poor at high speed, inefficient",
+    "servo: closed-loop position, limited rotation (hobby) or industrial servo drives",
+    "drive wheels: geared DC or BLDC with encoders for efficiency and torque",
+    "consider torque-speed curve, gear ratio, efficiency, cost"
+   ],
+   "fu": [
+    "How would you size the motor torque for a 50 kg robot that must climb a 5 degree ramp?"
+   ],
+   "ans": "Brushed DC motors are cheap and easy (PWM + H-bridge) but brushes wear. BLDC motors are efficient and durable but need commutation via Halls or FOC. Steppers position open-loop and hold well but lose steps under overload and are inefficient. Servos combine motor, encoder and controller for position. For drive wheels, a geared brushed DC or BLDC hub motor with encoders is typical. Sizing: wheel force = m g (sin(theta) + Crr cos(theta)) + m a, torque = force x wheel radius, split across driven wheels, plus margin."
+  },
+  {
+   "id": "rob-hbridge",
+   "topic": "Actuators",
+   "lv": [
+    0,
+    3
+   ],
+   "d": 2,
+   "q": "How does an H-bridge drive a DC motor? What is shoot-through and what is dead time?",
+   "kp": [
+    "four switches allow current in both directions through the motor",
+    "diagonal pairs on: forward or reverse",
+    "PWM on the switches controls average voltage/speed",
+    "shoot-through: both switches on one leg conduct, shorting the supply",
+    "dead time: short delay between turning one switch off and the other on",
+    "braking: both low-side on; coasting: all off",
+    "flyback diodes / body diodes handle inductive current"
+   ],
+   "fu": [
+    "What is the difference between fast decay and slow decay?"
+   ],
+   "ans": "An H-bridge has two half-bridge legs; switching a diagonal pair connects the motor one way or the other, and PWM sets the average voltage. If the high and low switches of one leg are on together, the supply is shorted (shoot-through), so drivers insert dead time between one switch turning off and the other turning on. Turning on both low sides brakes the motor, all off lets it coast, and diodes carry the inductive current in between. Slow decay recirculates current through the low sides; fast decay pushes it back to the supply."
+  },
+  {
+   "id": "rob-foc",
+   "topic": "Actuators",
+   "lv": [
+    2,
+    4
+   ],
+   "d": 3,
+   "q": "Explain field-oriented control of a BLDC/PMSM motor at a block level.",
+   "kp": [
+    "measure phase currents",
+    "Clarke transform: abc to alpha-beta",
+    "Park transform with rotor angle: alpha-beta to rotating d-q frame",
+    "control Id (usually 0) and Iq (torque) with PI controllers",
+    "inverse Park, then SVPWM to generate phase voltages",
+    "rotor angle from encoder/Hall or sensorless observer",
+    "gives smooth torque and efficiency; field weakening uses negative Id"
+   ],
+   "fu": [
+    "Why do we regulate Id to zero below base speed?"
+   ],
+   "ans": "FOC measures phase currents, converts them with Clarke (abc to alpha-beta) and Park (into the rotor-aligned d-q frame using the rotor angle), so torque current Iq and flux current Id become DC values controlled by two PI loops. The voltage commands go through inverse Park and space-vector PWM to the inverter. With a surface PMSM, Id = 0 gives maximum torque per amp; negative Id weakens the field for higher speed. Rotor angle comes from an encoder, Halls with interpolation, or a sensorless observer."
+  },
+  {
+   "id": "rob-cpp-virtual",
+   "topic": "C++ for robotics",
+   "lv": [
+    0,
+    3
+   ],
+   "d": 1,
+   "q": "How do virtual functions work internally in C++? Why should a base class have a virtual destructor?",
+   "kp": [
+    "runtime polymorphism through a vtable per class and a vptr per object",
+    "call through base pointer dispatches to the derived override",
+    "small overhead: indirect call, no inlining",
+    "without a virtual destructor, deleting a derived object through a base pointer is undefined behaviour (derived destructor not called)",
+    "pure virtual functions make an abstract interface"
+   ],
+   "fu": [
+    "What is the size impact of adding a virtual function to a class?"
+   ],
+   "ans": "Each polymorphic class has a vtable of function pointers and each object a hidden vptr; a virtual call loads the vptr and calls through the table, choosing the derived override at runtime. Cost: one pointer per object, an indirect call and lost inlining. If the base destructor is not virtual, deleting a derived object through a base pointer is undefined behaviour and usually skips the derived destructor, leaking resources. Pure virtual functions define interfaces such as a Sensor base class."
+  },
+  {
+   "id": "rob-cpp-smartptr",
+   "topic": "C++ for robotics",
+   "lv": [
+    0,
+    4
+   ],
+   "d": 2,
+   "q": "Explain unique_ptr, shared_ptr and weak_ptr. What is RAII?",
+   "kp": [
+    "RAII: resource lifetime tied to object lifetime; released in the destructor",
+    "unique_ptr: sole ownership, movable not copyable, zero overhead",
+    "shared_ptr: reference-counted shared ownership, atomic count overhead",
+    "weak_ptr: non-owning observer, breaks reference cycles",
+    "prefer make_unique / make_shared",
+    "ROS 2 messages often passed as shared_ptr / unique_ptr for zero-copy"
+   ],
+   "fu": [
+    "Give an example of a shared_ptr reference cycle and how weak_ptr fixes it."
+   ],
+   "ans": "RAII ties a resource (memory, file, mutex lock) to an object's lifetime so the destructor releases it, even on exceptions. unique_ptr expresses single ownership with no overhead and can only be moved. shared_ptr shares ownership with an atomic reference count; the object dies when the last one goes. weak_ptr observes without owning and is used to break cycles, e.g. parent and child holding shared_ptrs to each other never freeing. ROS 2 uses unique_ptr messages for intra-process zero-copy."
+  },
+  {
+   "id": "rob-cpp-move",
+   "topic": "C++ for robotics",
+   "lv": [
+    1,
+    4
+   ],
+   "d": 2,
+   "q": "What is move semantics in C++? When does it give a real performance benefit?",
+   "kp": [
+    "rvalue references (T&&) let an object steal resources of a temporary",
+    "move constructor/assignment transfers ownership instead of deep copy",
+    "std::move only casts to an rvalue; the source is left valid but unspecified",
+    "big benefit for heap-owning types: vectors, strings, point clouds",
+    "no benefit for trivially copyable types",
+    "rule of five; noexcept move enables vector reallocation optimisation"
+   ],
+   "fu": [
+    "Why should a move constructor be marked noexcept?"
+   ],
+   "ans": "Move semantics lets an object take over the resources of a temporary or an explicitly std::move'd object instead of deep-copying, e.g. moving a vector just swaps pointers. It helps for types that own heap memory like point clouds, images and strings; for plain structs it is the same as a copy. std::move is just a cast. A noexcept move constructor lets std::vector move elements on reallocation instead of copying them."
+  },
+  {
+   "id": "rob-vision",
+   "topic": "Perception",
+   "lv": [
+    0,
+    3
+   ],
+   "d": 2,
+   "q": "How do you calibrate a camera, and what are intrinsic and extrinsic parameters?",
+   "kp": [
+    "intrinsics: focal lengths fx, fy, principal point cx, cy (camera matrix K), lens distortion coefficients",
+    "extrinsics: rotation and translation of the camera relative to another frame",
+    "calibrate with a checkerboard/ChArUco pattern from many poses (Zhang's method, OpenCV)",
+    "check reprojection error (sub-pixel, e.g. < 0.5 px)",
+    "camera-LiDAR extrinsic calibration for fusion",
+    "pinhole projection u = fx X/Z + cx"
+   ],
+   "fu": [
+    "How would you calibrate the extrinsics between a camera and a LiDAR?"
+   ],
+   "ans": "Intrinsics describe the camera itself: focal lengths, principal point and distortion; extrinsics are the 6-DOF pose of the camera relative to the robot or another sensor. Calibrate intrinsics by capturing a checkerboard or ChArUco board in many orientations and solving Zhang's method (OpenCV calibrateCamera), aiming for sub-pixel reprojection error. Camera-LiDAR extrinsics use a target visible to both (board edges/planes) or targetless optimisation, then are validated by projecting LiDAR points onto the image."
+  },
+  {
+   "id": "rob-design-amr",
+   "topic": "System design",
+   "lv": [
+    1,
+    4
+   ],
+   "d": 2,
+   "type": "design",
+   "q": "Design the software and sensor stack for an autonomous mobile robot that moves shelves in an Indian warehouse.",
+   "kp": [
+    "requirements: payload, speed, aisle width, safety, uptime, cost",
+    "sensors: safety 2D LiDAR(s), depth cameras, wheel encoders, IMU, bumpers, optional floor markers/QR codes",
+    "localisation: map + AMCL/SLAM Toolbox, or QR-code grid for precision",
+    "planning: global planner + local controller, fleet traffic management",
+    "control: differential drive, velocity/current loops",
+    "safety: certified safety controller, speed zones, e-stop, protective fields",
+    "fleet manager integration (WMS), charging, monitoring",
+    "Indian conditions: dust, uneven floors, power cuts, mixed human traffic, cost"
+   ],
+   "fu": [
+    "How do you handle a person suddenly stepping in front of the robot?",
+    "How would you manage 50 robots in the same aisles without deadlocks?"
+   ],
+   "ans": "Clarify payload, speed, floor and aisle constraints, then: safety LiDAR front and rear plus depth cameras for overhangs, encoders and IMU, bumpers and e-stops. Localise on a prebuilt map with AMCL (or a QR-code floor grid for precision docking under shelves). Global planning on a costmap with a fleet traffic manager assigning lanes and reservations; a local controller handles obstacles. A separate safety PLC/controller enforces protective fields and speed limits independently of the main computer. Add charging, health monitoring and WMS integration, designed for dust, uneven floors and frequent power cuts."
+  },
+  {
+   "id": "rob-debug-drift",
+   "topic": "Debugging",
+   "lv": [
+    0,
+    4
+   ],
+   "d": 2,
+   "type": "debug",
+   "q": "Your robot's localisation suddenly jumps by half a metre every few minutes. How do you debug it?",
+   "kp": [
+    "record a bag of sensors, TF and estimates to reproduce offline",
+    "check timestamps and TF latency/synchronisation",
+    "check odometry quality: wheel slip, encoder glitches, IMU bias",
+    "check map vs environment changes (moved racks, people)",
+    "check sensor issues: dropped scans, reflections, wrong extrinsics",
+    "check filter tuning: noise covariances, update thresholds, resampling",
+    "visualise particle cloud / covariance in RViz at the jump moment"
+   ],
+   "fu": [
+    "What would you look for in the TF tree specifically?"
+   ],
+   "ans": "First record a rosbag with raw sensors, TF and the localisation output so the jump can be replayed and inspected in RViz. Then check the likely sources in order: timestamp or TF issues (stale transforms, wrong frame ids), odometry glitches (slip, encoder wrap, IMU bias), scan-to-map mismatches (environment changed, reflective surfaces, wrong LiDAR extrinsics), and filter tuning (too confident odometry, aggressive resampling). Look at the particle spread and innovation right before the jump."
+  },
+  {
+   "id": "rob-ros-action-arm",
+   "topic": "ROS 2",
+   "lv": [
+    0,
+    3
+   ],
+   "d": 1,
+   "q": "You need to move a robot arm from its home pose to a work pose using ROS 2. Would you use a topic, a service or an action? Why?",
+   "kp": [
+    "action: long-running goal with feedback and cancel",
+    "service: short request/response, blocks the caller, no progress",
+    "topic: continuous streaming, no acknowledgement",
+    "action gives result, feedback (progress) and preemption",
+    "MoveIt / FollowJointTrajectory action as the real example",
+    "timeouts and what happens if the goal is cancelled mid-motion"
+   ],
+   "fu": [
+    "What happens if a new goal arrives while the arm is still moving?",
+    "Where would you use a service in the same robot?"
+   ],
+   "ans": "An action. Moving an arm takes seconds, so the caller needs progress feedback, a final result, and the ability to cancel or preempt the goal if something changes; that's exactly what an action provides, and it's how MoveIt and the FollowJointTrajectory controller work. A service would block with no progress and no cancel, and a topic has no acknowledgement. I'd use services for quick queries like getting the current tool frame or switching a mode."
+  },
+  {
+   "id": "rob-tf-debug",
+   "topic": "ROS 2",
+   "lv": [
+    1,
+    4
+   ],
+   "d": 2,
+   "type": "debug",
+   "q": "In RViz the laser scan looks rotated by 90 degrees relative to the map, and the robot localises badly. Everything else seems fine. How do you debug it?",
+   "kp": [
+    "check the TF tree (view_frames / tf2_echo) base_link to laser frame",
+    "static transform publisher values: yaw in radians vs degrees, order of RPY",
+    "URDF joint origin of the sensor",
+    "frame_id in the LaserScan header matches the TF frame",
+    "timestamp/extrapolation issues",
+    "verify physically: put an object in front of the robot and check where it shows"
+   ],
+   "fu": [
+    "How would you prove the TF is the problem and not the localisation?",
+    "What happens with a timestamp mismatch in TF?"
+   ],
+   "ans": "A clean 90-degree error smells like a transform, not the algorithm. I'd print the transform from base_link to the laser frame with tf2_echo and compare it with the mounting; often the static transform has the yaw in degrees instead of radians or the roll-pitch-yaw order wrong, or the URDF joint origin is off. I'd also check the scan's frame_id matches the TF frame. A quick physical test, a box straight in front of the robot, shows immediately whether the scan points the right way."
+  },
+  {
+   "id": "rob-pointcloud",
+   "topic": "Perception",
+   "lv": [
+    1,
+    4
+   ],
+   "d": 2,
+   "q": "Walk me through a point cloud pipeline to detect obstacles for a mobile robot from a 3D LiDAR. What are the steps, and what breaks in a real warehouse?",
+   "kp": [
+    "crop to region of interest, voxel-grid downsampling",
+    "ground removal (RANSAC plane fit or height threshold)",
+    "clustering (Euclidean / DBSCAN) into obstacles",
+    "bounding boxes and tracking over frames",
+    "computational budget, latency",
+    "real issues: reflective/black surfaces, dust, ramps, people, glass"
+   ],
+   "fu": [
+    "How would ground removal fail on a ramp?",
+    "How would you keep the pipeline under 50 ms on an embedded computer?"
+   ],
+   "ans": "Crop the cloud to the area that matters, downsample with a voxel grid, remove the ground with a RANSAC plane fit or a height threshold, cluster what remains with Euclidean clustering, then fit boxes and track them over frames. In a real warehouse, shiny racks and glass give missing or ghost points, black objects return little, ramps break a single-plane ground model, and the whole pipeline must fit the compute budget, so I'd profile each stage and tune voxel size first."
+  },
+  {
+   "id": "rob-sensor-fail",
+   "topic": "System design",
+   "lv": [
+    1,
+    4
+   ],
+   "d": 2,
+   "q": "Your AMR is carrying a load in a busy warehouse and its main safety LiDAR stops publishing. What should the robot do, and how would you design the system for this?",
+   "kp": [
+    "detect the fault: watchdog on topic rate/timestamps",
+    "safe state: controlled stop (not an abrupt stop with load), hold position",
+    "independent safety layer (safety PLC/safety LiDAR fields) not just ROS",
+    "degraded mode: slow speed with remaining sensors only if safety case allows",
+    "alert fleet manager, log data",
+    "functional safety thinking: diagnostics coverage"
+   ],
+   "fu": [
+    "Why not just continue using the depth camera?",
+    "Who decides it's safe to resume?"
+   ],
+   "ans": "First the software must notice: a watchdog on the scan rate and timestamps. Then the robot goes to a safe state: a controlled stop that won't drop the load, brakes on, and an alert to the fleet manager. In a good design safety doesn't rely only on ROS; the certified safety LiDAR and a safety controller cut motion independently. A degraded mode at crawl speed using other sensors is only acceptable if the safety case covers it; otherwise an operator clears and resumes."
+  }
+ ]
+}

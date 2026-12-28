@@ -1,0 +1,684 @@
+{
+ "domain": "coding",
+ "questions": [
+  {
+   "id": "code-countbits",
+   "topic": "Bit manipulation",
+   "type": "code",
+   "lv": [
+    0,
+    3
+   ],
+   "d": 1,
+   "domains": [
+    "embedded",
+    "robotics",
+    "adas"
+   ],
+   "q": "Write a C function that counts the number of set bits in a 32-bit unsigned integer. Then tell me a faster method.",
+   "kp": [
+    "loop with n & 1 and shift, O(32)",
+    "Brian Kernighan: n &= (n - 1) clears the lowest set bit, O(number of set bits)",
+    "lookup table of 256 entries per byte",
+    "compiler builtin __builtin_popcount / hardware POPCNT",
+    "use uint32_t, handle 0"
+   ],
+   "fu": [
+    "What is the complexity of Kernighan's method?",
+    "How would you check if a number is a power of two in one line?"
+   ],
+   "ans": "unsigned count(uint32_t n){ unsigned c = 0; while (n) { n &= n - 1; c++; } return c; } runs once per set bit. Alternatives: a 256-entry byte lookup table or __builtin_popcount. Power of two: n && !(n & (n - 1))."
+  },
+  {
+   "id": "code-reversebits",
+   "topic": "Bit manipulation",
+   "type": "code",
+   "lv": [
+    0,
+    3
+   ],
+   "d": 2,
+   "domains": [
+    "embedded"
+   ],
+   "q": "Write a function to reverse the bits of an 8-bit value, for example 0b00000110 becomes 0b01100000.",
+   "kp": [
+    "loop 8 times: shift result left, OR the LSB of input, shift input right",
+    "or swap nibbles, then bit pairs, then adjacent bits with masks",
+    "lookup table for speed",
+    "use uint8_t and unsigned arithmetic"
+   ],
+   "fu": [
+    "How would you do it for 32 bits in O(log n) steps?"
+   ],
+   "ans": "uint8_t rev(uint8_t b){ uint8_t r = 0; for (int i = 0; i < 8; i++) { r = (r << 1) | (b & 1); b >>= 1; } return r; } Mask approach: b = (b & 0xF0) >> 4 | (b & 0x0F) << 4; b = (b & 0xCC) >> 2 | (b & 0x33) << 2; b = (b & 0xAA) >> 1 | (b & 0x55) << 1;"
+  },
+  {
+   "id": "code-endianswap",
+   "topic": "Bit manipulation",
+   "type": "code",
+   "lv": [
+    0,
+    3
+   ],
+   "d": 1,
+   "domains": [
+    "embedded",
+    "adas"
+   ],
+   "q": "Write a function that converts a 32-bit value from little endian to big endian.",
+   "kp": [
+    "extract each byte with shifts and masks",
+    "((x >> 24) & 0xFF) | ((x >> 8) & 0xFF00) | ((x << 8) & 0xFF0000) | (x << 24)",
+    "use uint32_t",
+    "compiler builtin __builtin_bswap32 / REV instruction on ARM"
+   ],
+   "fu": [
+    "Why must the type be unsigned when right-shifting?"
+   ],
+   "ans": "uint32_t swap32(uint32_t x){ return (x >> 24) | ((x >> 8) & 0x0000FF00u) | ((x << 8) & 0x00FF0000u) | (x << 24); } On ARM the REV instruction (or __builtin_bswap32) does it in one cycle. Use unsigned types so right shifts are logical."
+  },
+  {
+   "id": "code-ringbuf",
+   "topic": "Data structures",
+   "type": "code",
+   "lv": [
+    0,
+    4
+   ],
+   "d": 2,
+   "domains": [
+    "embedded",
+    "robotics"
+   ],
+   "q": "Implement a ring buffer in C with init, put and get functions, to be used between a UART receive ISR and the main loop.",
+   "kp": [
+    "fixed array with head and tail indices",
+    "power-of-two size and mask, or modulo",
+    "full and empty detection (keep one slot empty or a count)",
+    "single producer (ISR) writes head, single consumer (main) writes tail",
+    "volatile indices; index updates must be atomic",
+    "return error / drop on overflow and count overruns"
+   ],
+   "fu": [
+    "Why is no lock needed for a single-producer single-consumer ring buffer?",
+    "What changes if two tasks both write to it?"
+   ],
+   "ans": "Use a uint8_t buf[N] with volatile head and tail. put: next = (head+1) & (N-1); if next == tail return full; buf[head] = byte; head = next. get: if head == tail return empty; byte = buf[tail]; tail = (tail+1) & (N-1). With one producer (ISR) and one consumer (main) each index has one writer, so with atomic index writes no lock is needed. Multiple writers need a critical section."
+  },
+  {
+   "id": "code-linkedlist-rev",
+   "topic": "Data structures",
+   "type": "code",
+   "lv": [
+    0,
+    3
+   ],
+   "d": 1,
+   "domains": [
+    "embedded",
+    "robotics",
+    "adas"
+   ],
+   "q": "Write a function to reverse a singly linked list in C.",
+   "kp": [
+    "iterate with prev, curr, next pointers",
+    "next = curr->next; curr->next = prev; prev = curr; curr = next",
+    "return prev as the new head",
+    "O(n) time, O(1) space",
+    "handle empty and single-node lists"
+   ],
+   "fu": [
+    "How do you detect a loop in a linked list?",
+    "Can you do it recursively, and what is the risk on an MCU?"
+   ],
+   "ans": "struct node *rev(struct node *h){ struct node *prev = NULL, *next; while (h) { next = h->next; h->next = prev; prev = h; h = next; } return prev; } O(n) time, O(1) space. Loop detection: Floyd's slow/fast pointers. Recursion uses O(n) stack, risky on small MCU stacks."
+  },
+  {
+   "id": "code-memmove",
+   "topic": "Library functions",
+   "type": "code",
+   "lv": [
+    1,
+    4
+   ],
+   "d": 2,
+   "domains": [
+    "embedded"
+   ],
+   "q": "Implement memmove. How is it different from memcpy?",
+   "kp": [
+    "memcpy undefined for overlapping regions",
+    "memmove handles overlap",
+    "if dest < src copy forwards, else copy backwards from the end",
+    "use unsigned char pointers",
+    "return dest",
+    "optimisation: word-sized copies when aligned"
+   ],
+   "fu": [
+    "How would you speed it up for large aligned buffers?"
+   ],
+   "ans": "void *my_memmove(void *d, const void *s, size_t n){ unsigned char *dp = d; const unsigned char *sp = s; if (dp < sp) { while (n--) *dp++ = *sp++; } else { dp += n; sp += n; while (n--) *--dp = *--sp; } return d; } memcpy may assume no overlap; memmove must handle it by choosing the copy direction."
+  },
+  {
+   "id": "code-atoi",
+   "topic": "Strings",
+   "type": "code",
+   "lv": [
+    0,
+    3
+   ],
+   "d": 2,
+   "domains": [
+    "embedded",
+    "robotics",
+    "adas"
+   ],
+   "q": "Write your own atoi: convert a string like \"  -1234\" to an integer. Handle edge cases.",
+   "kp": [
+    "skip leading whitespace",
+    "handle optional + / - sign",
+    "accumulate digits: result = result * 10 + (c - '0')",
+    "stop at first non-digit",
+    "overflow detection (clamp to INT_MAX/INT_MIN)",
+    "NULL / empty string"
+   ],
+   "fu": [
+    "How do you detect overflow before it happens?"
+   ],
+   "ans": "Skip spaces, read the sign, then for each digit check if result > (INT_MAX - d) / 10 to detect overflow before multiplying, and accumulate result = result*10 + d. Stop at the first non-digit and apply the sign. Return 0 for NULL or no digits."
+  },
+  {
+   "id": "code-strrev",
+   "topic": "Strings",
+   "type": "code",
+   "lv": [
+    0,
+    2
+   ],
+   "d": 1,
+   "domains": [
+    "embedded",
+    "robotics",
+    "adas"
+   ],
+   "q": "Reverse a string in place in C without using any library function except strlen.",
+   "kp": [
+    "two indices from both ends, swap until they meet",
+    "O(n) time, O(1) space",
+    "string must be writable (not a literal)",
+    "handle NULL / empty"
+   ],
+   "fu": [
+    "Now check whether a string is a palindrome, ignoring case."
+   ],
+   "ans": "void rev(char *s){ if (!s) return; size_t i = 0, j = strlen(s); if (j == 0) return; j--; while (i < j) { char t = s[i]; s[i++] = s[j]; s[j--] = t; } } The string must be a writable array, not a string literal."
+  },
+  {
+   "id": "code-movavg",
+   "topic": "Signal processing",
+   "type": "code",
+   "lv": [
+    0,
+    3
+   ],
+   "d": 2,
+   "domains": [
+    "embedded",
+    "robotics",
+    "adas"
+   ],
+   "q": "Write a moving-average filter of window 8 for ADC samples that runs in constant time per sample.",
+   "kp": [
+    "circular buffer of last N samples",
+    "running sum: sum += new - oldest",
+    "divide by N (shift by 3 for N = 8)",
+    "O(1) per sample",
+    "integer overflow of the sum type",
+    "startup: fewer than N samples",
+    "alternative: exponential moving average y += (x - y) >> k"
+   ],
+   "fu": [
+    "What is the frequency response trade-off of a moving average versus an exponential filter?"
+   ],
+   "ans": "Keep buf[8], idx and a uint32_t sum: sum -= buf[idx]; buf[idx] = x; sum += x; idx = (idx + 1) & 7; return sum >> 3; constant time per sample. Handle start-up with a count. An exponential moving average y += (x - y) >> k needs no buffer but has a longer tail."
+  },
+  {
+   "id": "code-pid",
+   "topic": "Control",
+   "type": "code",
+   "lv": [
+    0,
+    4
+   ],
+   "d": 2,
+   "domains": [
+    "robotics",
+    "adas",
+    "embedded"
+   ],
+   "q": "Write a discrete PID controller update function in C with output limits and anti-windup.",
+   "kp": [
+    "struct with gains, integrator, previous measurement/error, dt, limits",
+    "P = Kp * error",
+    "integrator += Ki * error * dt with clamping",
+    "derivative on measurement to avoid derivative kick, optionally filtered",
+    "output saturation",
+    "anti-windup: stop integrating when saturated or clamp integrator",
+    "reset function"
+   ],
+   "fu": [
+    "Why compute the derivative on the measurement instead of the error?"
+   ],
+   "ans": "float pid_update(pid_t *p, float sp, float meas){ float e = sp - meas; p->integ += p->ki * e * p->dt; p->integ = clamp(p->integ, p->imin, p->imax); float d = -p->kd * (meas - p->prev_meas) / p->dt; p->prev_meas = meas; float u = p->kp * e + p->integ + d; return clamp(u, p->umin, p->umax); } Derivative on measurement avoids a spike when the setpoint steps."
+  },
+  {
+   "id": "code-debounce",
+   "topic": "Embedded logic",
+   "type": "code",
+   "lv": [
+    0,
+    2
+   ],
+   "d": 1,
+   "domains": [
+    "embedded"
+   ],
+   "q": "Write a non-blocking debounce function, called every 5 ms, that returns a press event once per physical press.",
+   "kp": [
+    "counter or shift register of samples",
+    "state changes only after N consistent samples",
+    "edge detection: report event on stable transition to pressed",
+    "no delay() / busy waiting",
+    "static state or struct per button"
+   ],
+   "fu": [
+    "Extend it to detect a long press of 2 seconds."
+   ],
+   "ans": "Keep a uint8_t history; each call: history = (history << 1) | raw; if (history == 0xFF && !stable) { stable = 1; return PRESS; } if (history == 0x00) stable = 0; return NONE. Eight equal samples (40 ms) define a stable state, with no blocking delays."
+  },
+  {
+   "id": "code-binsearch",
+   "topic": "Algorithms",
+   "type": "code",
+   "lv": [
+    0,
+    3
+   ],
+   "d": 1,
+   "domains": [
+    "embedded",
+    "robotics",
+    "adas"
+   ],
+   "q": "Given a sorted lookup table of temperatures versus ADC values, write a binary search and a linear interpolation to convert an ADC reading to temperature.",
+   "kp": [
+    "binary search to find the interval containing the reading",
+    "mid = lo + (hi - lo) / 2 to avoid overflow",
+    "linear interpolation: t = t0 + (adc - a0) * (t1 - t0) / (a1 - a0)",
+    "clamp outside the table range",
+    "O(log n)",
+    "integer vs float arithmetic on MCU"
+   ],
+   "fu": [
+    "What if the table is in descending order (NTC thermistor)?"
+   ],
+   "ans": "Binary search for i such that adc[i] <= x < adc[i+1] using mid = lo + (hi - lo)/2, then interpolate t = T[i] + (x - adc[i]) * (T[i+1] - T[i]) / (adc[i+1] - adc[i]), clamping outside the range. NTC tables descend, so reverse the comparison."
+  },
+  {
+   "id": "code-missing",
+   "topic": "Algorithms",
+   "type": "code",
+   "lv": [
+    0,
+    2
+   ],
+   "d": 1,
+   "domains": [
+    "embedded",
+    "robotics",
+    "adas"
+   ],
+   "q": "An array holds numbers 1 to n with exactly one number missing. Find the missing number in O(n) time and O(1) space.",
+   "kp": [
+    "sum formula n(n+1)/2 minus array sum",
+    "overflow risk for large n: use XOR method",
+    "XOR of 1..n XOR all elements gives the missing number",
+    "single pass"
+   ],
+   "fu": [
+    "What if one number is missing and one is duplicated?"
+   ],
+   "ans": "XOR all numbers 1..n and all array elements; the result is the missing number, with no overflow risk. The sum method (n(n+1)/2 - sum) also works with a wide enough type."
+  },
+  {
+   "id": "code-matrix-rotate",
+   "topic": "Algorithms",
+   "type": "code",
+   "lv": [
+    1,
+    3
+   ],
+   "d": 2,
+   "domains": [
+    "robotics",
+    "adas"
+   ],
+   "q": "Write a function that transforms an array of 2D points from the robot frame to the world frame given the robot pose (x, y, theta).",
+   "kp": [
+    "compute cos and sin once",
+    "xw = x + c*px - s*py",
+    "yw = y + s*px + c*py",
+    "theta in radians",
+    "loop over points, in-place or output array",
+    "unit consistency"
+   ],
+   "fu": [
+    "How would you do the inverse transform (world to robot)?"
+   ],
+   "ans": "c = cosf(th); s = sinf(th); for each point: xw = x + c*px - s*py; yw = y + s*px + c*py. Inverse: dx = xw - x, dy = yw - y; px = c*dx + s*dy; py = -s*dx + c*dy. Make sure theta is in radians."
+  },
+  {
+   "id": "code-sizeof-struct",
+   "topic": "Output prediction",
+   "type": "output",
+   "lv": [
+    0,
+    3
+   ],
+   "d": 2,
+   "domains": [
+    "embedded"
+   ],
+   "q": "On a 32-bit ARM MCU, what does this print?",
+   "code": "struct A { char c; double d; int i; };\nstruct B { double d; int i; char c; };\n\nprintf(\"%zu %zu\\n\", sizeof(struct A), sizeof(struct B));",
+   "kp": [
+    "struct A: c at 0, 7 padding, d at 8, i at 16, 4 tail padding = 24",
+    "struct B: d at 0, i at 8, c at 12, 3 tail padding = 16",
+    "double has 8-byte alignment on ARM EABI",
+    "ordering members largest first saves memory"
+   ],
+   "fu": [
+    "Would the answer change on 32-bit x86 Linux?"
+   ],
+   "ans": "It prints 24 16 on ARM EABI where double is 8-byte aligned: A = 1 + 7 pad + 8 + 4 + 4 tail pad; B = 8 + 4 + 1 + 3 tail pad. On 32-bit x86 Linux, double inside structs is 4-byte aligned, so A would be 16."
+  },
+  {
+   "id": "code-static-counter",
+   "topic": "Output prediction",
+   "type": "output",
+   "lv": [
+    0,
+    2
+   ],
+   "d": 1,
+   "domains": [
+    "embedded",
+    "robotics",
+    "adas"
+   ],
+   "q": "What is the output?",
+   "code": "int f(void) {\n    static int n = 0;\n    int m = 0;\n    n++; m++;\n    return n * 10 + m;\n}\n\nint main(void) {\n    printf(\"%d %d %d\\n\", f(), f(), f());\n}",
+   "kp": [
+    "static n keeps its value: 1, 2, 3",
+    "m is re-initialised each call: always 1",
+    "values returned are 11, 21, 31",
+    "but the order of evaluation of printf arguments is unspecified, so the printed order is not guaranteed",
+    "safe answer: compute into variables first"
+   ],
+   "fu": [
+    "How would you rewrite it so the output order is guaranteed?"
+   ],
+   "ans": "The three calls return 11, 21 and 31 in call order, but C does not specify the order in which function arguments are evaluated, so a compiler may print \"31 21 11\" or \"11 21 31\". A strong answer mentions both the static behaviour and the unspecified evaluation order."
+  },
+  {
+   "id": "code-ptr-arith",
+   "topic": "Output prediction",
+   "type": "output",
+   "lv": [
+    0,
+    3
+   ],
+   "d": 2,
+   "domains": [
+    "embedded",
+    "robotics",
+    "adas"
+   ],
+   "q": "What does this print?",
+   "code": "int a[5] = {10, 20, 30, 40, 50};\nint *p = a;\nint *q = (int *)(&a + 1);\n\nprintf(\"%d %d %d\\n\", *(p + 2), *(q - 1), *p++ + 1);",
+   "kp": [
+    "*(p + 2) is a[2] = 30",
+    "&a + 1 points just past the whole array; q - 1 points to a[4] = 50",
+    "*p++ + 1: dereference p (10), add 1 = 11, then p increments",
+    "p++ in the same argument list as other uses of p: the other arguments use p too, so modifying p there is unsequenced and undefined behaviour",
+    "type of &a is int (*)[5]"
+   ],
+   "fu": [
+    "What is the difference between a + 1 and &a + 1?"
+   ],
+   "ans": "Read in isolation: *(p+2) = 30, *(q-1) = 50 because &a+1 jumps a whole int[5], and *p++ + 1 = 11. But p is read in one argument and modified in another with no sequencing, so strictly the statement is undefined behaviour. a + 1 advances by one int; &a + 1 advances by the whole array (20 bytes)."
+  },
+  {
+   "id": "code-rotate",
+   "topic": "Algorithms",
+   "type": "code",
+   "lv": [
+    0,
+    3
+   ],
+   "d": 1,
+   "domains": [
+    "embedded",
+    "robotics",
+    "adas"
+   ],
+   "q": "Write a C function that rotates an array of n integers to the right by k positions, in place, using O(1) extra memory.",
+   "kp": [
+    "k = k % n, handle n == 0 and k == 0",
+    "reverse the whole array, then the first k, then the rest",
+    "O(n) time, O(1) space",
+    "no temporary array (stack/heap limits on an MCU)",
+    "correct index boundaries in the reverse helper"
+   ],
+   "fu": [
+    "Dry-run it for [1,2,3,4,5] with k = 2.",
+    "What if k is negative or larger than n?"
+   ],
+   "ans": "void rev(int *a, int i, int j){ while (i < j) { int t = a[i]; a[i++] = a[j]; a[j--] = t; } } void rotate(int *a, int n, int k){ if (n <= 0) return; k %= n; if (k == 0) return; rev(a, 0, n - 1); rev(a, 0, k - 1); rev(a, k, n - 1); } For [1,2,3,4,5], k=2: reverse all gives 5 4 3 2 1, then 4 5 3 2 1, then 4 5 1 2 3. O(n) time, O(1) memory."
+  },
+  {
+   "id": "code-dedup",
+   "topic": "Algorithms",
+   "type": "code",
+   "lv": [
+    0,
+    2
+   ],
+   "d": 1,
+   "domains": [
+    "embedded",
+    "robotics",
+    "adas"
+   ],
+   "q": "Given a sorted array, remove the duplicates in place and return the new length. Write it in C.",
+   "kp": [
+    "two pointers: write index and read index",
+    "compare with the last kept element",
+    "O(n) time, O(1) space",
+    "handle n == 0",
+    "elements after the new length don't matter"
+   ],
+   "fu": [
+    "Dry-run it on [1,1,2,3,3,3,4].",
+    "What changes if the array is not sorted?"
+   ],
+   "ans": "int dedup(int *a, int n){ if (n == 0) return 0; int w = 1; for (int r = 1; r < n; r++) if (a[r] != a[w - 1]) a[w++] = a[r]; return w; } On [1,1,2,3,3,3,4] it returns 4 with 1 2 3 4 at the front. O(n) time, O(1) memory. Unsorted input would need a hash set or sorting first."
+  },
+  {
+   "id": "code-cycle",
+   "topic": "Data structures",
+   "type": "code",
+   "lv": [
+    0,
+    3
+   ],
+   "d": 2,
+   "domains": [
+    "embedded",
+    "robotics",
+    "adas"
+   ],
+   "q": "How do you detect a loop in a singly linked list without extra memory? Write the function, and then tell me how to find where the loop starts.",
+   "kp": [
+    "Floyd's slow/fast pointers",
+    "fast moves two steps, slow one; they meet if there is a loop",
+    "null checks on fast and fast->next",
+    "loop start: reset one pointer to head, move both one step until they meet",
+    "O(n) time, O(1) space"
+   ],
+   "fu": [
+    "Why does resetting one pointer to the head find the loop start?",
+    "Where could a corrupted linked list come from in firmware?"
+   ],
+   "ans": "bool has_loop(struct node *h){ struct node *s = h, *f = h; while (f && f->next) { s = s->next; f = f->next->next; if (s == f) return true; } return false; } For the start: after they meet, put one pointer back at the head and advance both one step at a time; where they meet again is the start of the loop. O(n) time and O(1) memory."
+  },
+  {
+   "id": "code-out-macro",
+   "topic": "Output prediction",
+   "type": "output",
+   "lv": [
+    0,
+    3
+   ],
+   "d": 1,
+   "domains": [
+    "embedded",
+    "robotics",
+    "adas"
+   ],
+   "q": "What does this print?",
+   "code": "#define SQ(x) x*x\n\nint main(void) {\n    printf(\"%d %d\\n\", SQ(3+1), 100 / SQ(2));\n    return 0;\n}",
+   "kp": [
+    "macro is plain text substitution",
+    "SQ(3+1) becomes 3+1*3+1 = 7",
+    "100 / SQ(2) becomes 100/2*2 = 100",
+    "fix: #define SQ(x) ((x)*(x))",
+    "or use a static inline function"
+   ],
+   "fu": [
+    "What does SQ(i++) do even with the parentheses fixed?"
+   ],
+   "ans": "It prints 7 100. The macro is pasted as text: SQ(3+1) becomes 3+1*3+1, which is 7, and 100 / SQ(2) becomes 100/2*2, which is 100. Parenthesise both the argument and the whole expression, ((x)*(x)), or better use a static inline function, which also avoids evaluating i++ twice."
+  },
+  {
+   "id": "code-out-unsigned",
+   "topic": "Output prediction",
+   "type": "output",
+   "lv": [
+    0,
+    3
+   ],
+   "d": 2,
+   "domains": [
+    "embedded",
+    "robotics",
+    "adas"
+   ],
+   "q": "On a 32-bit MCU, what does this print, and why?",
+   "code": "unsigned int a = 5;\nint b = -10;\n\nif (a + b > 0)\n    printf(\"positive\\n\");\nelse\n    printf(\"not positive\\n\");\nprintf(\"%u\\n\", a + b);",
+   "kp": [
+    "usual arithmetic conversions: int converted to unsigned int",
+    "-10 becomes 4294967286",
+    "a + b = 4294967291, which is > 0",
+    "prints positive then 4294967291",
+    "signed/unsigned mixing bugs, compiler warnings (-Wsign-compare)"
+   ],
+   "fu": [
+    "How would you write the check so it behaves as intended?"
+   ],
+   "ans": "It prints positive and then 4294967291. When an int meets an unsigned int, the int is converted to unsigned, so -10 becomes 4294967286, and adding 5 gives 4294967291, which is greater than zero. Cast deliberately, for example (int)a + b > 0, or keep both signed, and turn on -Wsign-compare to catch it."
+  },
+  {
+   "id": "code-out-sizeof-str",
+   "topic": "Output prediction",
+   "type": "output",
+   "lv": [
+    0,
+    2
+   ],
+   "d": 1,
+   "domains": [
+    "embedded",
+    "robotics",
+    "adas"
+   ],
+   "q": "On a 32-bit microcontroller, what does this print?",
+   "code": "char s[] = \"embedded\";\nchar *p = s;\n\nprintf(\"%zu %zu %zu\\n\", sizeof(s), strlen(s), sizeof(p));",
+   "kp": [
+    "sizeof(s) counts the terminating null: 9",
+    "strlen(s) does not: 8",
+    "sizeof(p) is the pointer size: 4 on a 32-bit MCU",
+    "on a 64-bit PC sizeof(p) is 8",
+    "an array decays to a pointer when passed to a function"
+   ],
+   "fu": [
+    "What would sizeof(s) print inside a function that receives s as a parameter?"
+   ],
+   "ans": "It prints 9 8 4. sizeof the array includes the null terminator, strlen doesn't, and sizeof a pointer is 4 bytes on a 32-bit MCU (8 on a 64-bit PC). Inside a function that takes s as a parameter, it's just a pointer, so sizeof would give 4."
+  },
+  {
+   "id": "puz-bridge",
+   "topic": "Puzzles & aptitude",
+   "lv": [
+    0,
+    2
+   ],
+   "d": 2,
+   "domains": [
+    "embedded",
+    "robotics",
+    "adas"
+   ],
+   "q": "A quick puzzle. Four people must cross a bridge at night with one torch. At most two cross at a time, and a pair moves at the slower person's speed. They take 1, 2, 5 and 10 minutes. What is the minimum total time? Think aloud.",
+   "kp": [
+    "answer: 17 minutes",
+    "1 and 2 cross (2), 1 returns (1)",
+    "5 and 10 cross together (10), 2 returns (2)",
+    "1 and 2 cross (2): 2+1+10+2+2 = 17",
+    "insight: send the two slowest together",
+    "compares with the greedy 19-minute answer"
+   ],
+   "fu": [
+    "Why is sending 1 with everyone not optimal?"
+   ],
+   "ans": "17 minutes. 1 and 2 go over (2), 1 comes back (1), 5 and 10 go over together (10), 2 comes back (2), and 1 and 2 go over again (2). The trick is to let the two slowest cross together so the 10 is only paid once; the obvious plan of escorting everyone with the fastest person takes 19."
+  },
+  {
+   "id": "puz-chess",
+   "topic": "Puzzles & aptitude",
+   "lv": [
+    0,
+    2
+   ],
+   "d": 1,
+   "domains": [
+    "embedded",
+    "robotics",
+    "adas"
+   ],
+   "q": "How many squares are there on a standard chessboard? Not 64. Explain how you count them.",
+   "kp": [
+    "count squares of every size k x k",
+    "number of k x k squares is (9 - k) squared",
+    "sum 1 + 4 + 9 + ... + 64 = 204",
+    "general formula n(n+1)(2n+1)/6",
+    "structured reasoning, not a guess"
+   ],
+   "fu": [
+    "How many rectangles are there?"
+   ],
+   "ans": "204. A k by k square can start in (9 - k) positions along each side, so there are (9 - k) squared of them: 64 one-by-one, 49 two-by-two, down to 1 eight-by-eight. The sum of the squares from 1 to 8 is 8 times 9 times 17 divided by 6, which is 204."
+  }
+ ]
+}

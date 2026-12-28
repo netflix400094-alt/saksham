@@ -1,0 +1,1424 @@
+{
+ "domain": "embedded",
+ "questions": [
+  {
+   "id": "emb-c-volatile",
+   "topic": "Embedded C",
+   "lv": [
+    0,
+    4
+   ],
+   "d": 1,
+   "q": "What is the volatile keyword in C? Where exactly have you used it in your own projects?",
+   "kp": [
+    "value can change outside normal program flow",
+    "compiler must not optimise away or cache reads/writes in a register",
+    "memory-mapped peripheral registers",
+    "variables shared with an ISR",
+    "flags shared between tasks (volatile is not a synchronisation mechanism)"
+   ],
+   "fu": [
+    "Can a variable be both const and volatile? Give a real example.",
+    "Does volatile make an access atomic? What about a 32-bit counter read on an 8-bit MCU?"
+   ],
+   "ans": "volatile tells the compiler the object can change outside the code it can see, so every read and write must actually happen and cannot be cached or removed. Typical uses: hardware registers, variables written in an ISR and read in main, and status flags polled in a loop. It does not give atomicity or ordering between cores; for that you need critical sections or atomics. const volatile fits a read-only status register."
+  },
+  {
+   "id": "emb-c-static",
+   "topic": "Embedded C",
+   "lv": [
+    0,
+    3
+   ],
+   "d": 1,
+   "q": "Explain all the different uses of the static keyword in C.",
+   "kp": [
+    "static local keeps its value between function calls",
+    "static local lives in .data/.bss, not on the stack",
+    "initialised only once",
+    "static global variable or function has internal linkage (file scope only)",
+    "used for encapsulation of a module's private data/functions"
+   ],
+   "fu": [
+    "Where in memory does a static local variable live, and when is it initialised?",
+    "Is it safe to return a pointer to a static local variable? What about a normal local?"
+   ],
+   "ans": "Inside a function, static gives the variable static storage duration: it keeps its value across calls, lives in .data or .bss, and is initialised once. At file scope, static limits the variable or function to that translation unit (internal linkage), which is how C modules hide private state. Returning a pointer to a static local is valid (but not reentrant); returning a pointer to a normal local is undefined behaviour."
+  },
+  {
+   "id": "emb-c-constptr",
+   "topic": "Embedded C",
+   "lv": [
+    0,
+    3
+   ],
+   "d": 1,
+   "q": "What is the difference between const int *p, int * const p and const int * const p?",
+   "kp": [
+    "const int *p: pointer to constant data, data cannot be changed through p, p can point elsewhere",
+    "int * const p: constant pointer, address fixed, data can change",
+    "const int * const p: both fixed",
+    "read the declaration right to left"
+   ],
+   "fu": [
+    "Where would you use a constant pointer in firmware?",
+    "Can you modify a const variable through a non-const pointer cast? Is it defined behaviour?"
+   ],
+   "ans": "Read right to left. const int *p is a pointer to const int: you cannot write *p but can move p. int * const p is a const pointer to int: p cannot change but *p can. const int * const p fixes both. A const pointer suits a fixed peripheral base address; writing to a genuinely const object through a cast is undefined behaviour (it may sit in flash)."
+  },
+  {
+   "id": "emb-c-memlayout",
+   "topic": "Embedded C",
+   "lv": [
+    0,
+    4
+   ],
+   "d": 2,
+   "q": "Explain the memory layout of a C program on a microcontroller. What goes into flash and what goes into RAM?",
+   "kp": [
+    ".text (code) in flash",
+    ".rodata / const data in flash",
+    ".data initialised globals: load image in flash, copied to RAM at startup",
+    ".bss zero-initialised globals in RAM, zeroed by startup code",
+    "stack (usually grows down) and heap in RAM",
+    "startup code / Reset_Handler does the copy and zeroing"
+   ],
+   "fu": [
+    "Who copies .data from flash to RAM, and when?",
+    "How would you detect a stack overflow on an MCU without an MMU?"
+   ],
+   "ans": "Flash holds .text, .rodata and the initial values of .data. RAM holds .data (copied from flash by the startup code), .bss (zeroed by the startup code), the heap and the stack. The linker script defines the regions and exports symbols that the Reset_Handler uses before calling main. Stack overflow can be caught with a fill pattern/watermark, an MPU guard region or the RTOS overflow hook."
+  },
+  {
+   "id": "emb-c-padding",
+   "topic": "Embedded C",
+   "lv": [
+    0,
+    3
+   ],
+   "d": 2,
+   "q": "What is structure padding? What is sizeof(struct { char a; int b; char c; }) on a 32-bit MCU, and how can you reduce it?",
+   "kp": [
+    "members are aligned to their natural alignment",
+    "compiler inserts padding bytes",
+    "answer is 12: a + 3 pad, b (4), c + 3 tail pad",
+    "tail padding keeps arrays of the struct aligned",
+    "reorder members largest to smallest gives 8",
+    "packed attribute removes padding but causes unaligned/slow access or faults"
+   ],
+   "fu": [
+    "Why is tail padding needed?",
+    "When would you use a packed struct, and what is the risk?"
+   ],
+   "ans": "Each member is placed at an address that is a multiple of its alignment, so the compiler adds padding: 1 byte char, 3 padding, 4 byte int, 1 byte char and 3 bytes of tail padding = 12 bytes. Tail padding keeps the next element of an array aligned. Ordering int first then the two chars gives 8. __attribute__((packed)) or #pragma pack removes padding for protocol frames, but accesses may become unaligned: slower, or a fault on cores that do not support it."
+  },
+  {
+   "id": "emb-c-endianness",
+   "topic": "Embedded C",
+   "lv": [
+    0,
+    3
+   ],
+   "d": 1,
+   "q": "What is endianness? How would you check the endianness of your MCU in C?",
+   "kp": [
+    "little endian stores least significant byte at lowest address",
+    "big endian stores most significant byte first",
+    "check: int x = 1; if (*(char *)&x == 1) little endian (or a union)",
+    "network byte order is big endian",
+    "matters for protocols, CAN signals (Intel vs Motorola), file formats"
+   ],
+   "fu": [
+    "Write a macro or function to swap the bytes of a 32-bit value.",
+    "In a CAN DBC file, what is Intel vs Motorola byte order?"
+   ],
+   "ans": "Endianness is the order of bytes of a multi-byte value in memory. Little endian (ARM Cortex-M by default, x86) puts the least significant byte at the lowest address; big endian puts the most significant first, which is also network byte order. A quick check: int x = 1; char c = *(char *)&x; c == 1 means little endian. In CAN DBC, Intel means little-endian signal layout and Motorola big-endian."
+  },
+  {
+   "id": "emb-c-macro",
+   "topic": "Embedded C",
+   "lv": [
+    0,
+    3
+   ],
+   "d": 1,
+   "type": "output",
+   "q": "Tell me the output of this code, and then tell me how you would fix the macro.",
+   "code": "#define SQUARE(x) x*x\n\nint main(void) {\n    int r = SQUARE(2 + 3);\n    printf(\"%d\\n\", r);\n    return 0;\n}",
+   "kp": [
+    "output is 11 because it expands to 2 + 3*2 + 3",
+    "macros are plain text substitution",
+    "fix with parentheses: ((x) * (x))",
+    "still evaluates x twice: SQUARE(i++) is a bug",
+    "static inline function is type-safe and evaluates once"
+   ],
+   "fu": [
+    "What happens with SQUARE(i++) even after adding parentheses?",
+    "When would you still prefer a macro over an inline function?"
+   ],
+   "ans": "It prints 11 because the preprocessor produces 2 + 3*2 + 3. Wrap the parameter and the whole expression: #define SQUARE(x) ((x)*(x)). Even then SQUARE(i++) increments twice (undefined behaviour), so a static inline function is better: type checked, single evaluation, and no extra cost after optimisation."
+  },
+  {
+   "id": "emb-c-funcptr",
+   "topic": "Embedded C",
+   "lv": [
+    0,
+    4
+   ],
+   "d": 2,
+   "q": "What are function pointers? Give me real embedded use cases.",
+   "kp": [
+    "variable that stores the address of a function",
+    "callbacks registered with drivers/HAL",
+    "interrupt vector table is an array of function pointers",
+    "state-machine / command dispatch tables",
+    "declaration syntax e.g. void (*fp)(int)"
+   ],
+   "fu": [
+    "Write the declaration for an array of 5 function pointers taking an int and returning void.",
+    "How would you implement a state machine using a table of function pointers?"
+   ],
+   "ans": "A function pointer holds the address of a function so it can be called indirectly. In firmware: HAL callbacks (e.g. on UART receive complete), the vector table, table-driven state machines and command parsers. An array of 5 such pointers: void (*handlers[5])(int);. Always check for NULL before calling."
+  },
+  {
+   "id": "emb-c-signed",
+   "topic": "Embedded C",
+   "lv": [
+    0,
+    3
+   ],
+   "d": 2,
+   "type": "output",
+   "q": "What will this print, and why?",
+   "code": "unsigned int a = 6;\nint b = -20;\n\nif (a + b > 6)\n    puts(\"> 6\");\nelse\n    puts(\"<= 6\");",
+   "kp": [
+    "prints \"> 6\"",
+    "usual arithmetic conversions: int converted to unsigned int",
+    "-20 becomes a huge unsigned value (4294967276 on 32-bit)",
+    "sum wraps to a large unsigned number",
+    "avoid mixing signed/unsigned; -Wsign-compare and MISRA essential type rules"
+   ],
+   "fu": [
+    "How would you rewrite it so the comparison behaves as intended?",
+    "What does integer promotion mean for an operation on two uint8_t values?"
+   ],
+   "ans": "It prints \"> 6\". With mixed int and unsigned int, b is converted to unsigned, so -20 becomes 4294967276 and the sum 4294967282 is larger than 6. Cast deliberately, keep both operands signed, or compare in a wider signed type. Compilers warn with -Wsign-compare and MISRA forbids such implicit conversions."
+  },
+  {
+   "id": "emb-c-ub",
+   "topic": "Embedded C",
+   "lv": [
+    0,
+    2
+   ],
+   "d": 1,
+   "type": "output",
+   "q": "What is the output of this program?",
+   "code": "int i = 5;\nprintf(\"%d %d\\n\", i++, ++i);",
+   "kp": [
+    "it is undefined behaviour",
+    "i is modified twice without a sequence point between the modifications",
+    "order of evaluation of function arguments is unspecified",
+    "different compilers can print different values",
+    "never write such code; split into separate statements"
+   ],
+   "fu": [
+    "What is a sequence point?",
+    "Is i = i++ + 1; also undefined?"
+   ],
+   "ans": "There is no correct number: modifying i twice in the argument list without sequencing is undefined behaviour, and the evaluation order of function arguments is unspecified anyway. GCC may print one thing and another compiler something else. The right answer in an interview is to say it is UB and rewrite it as separate statements."
+  },
+  {
+   "id": "emb-c-strlit",
+   "topic": "Embedded C",
+   "lv": [
+    0,
+    2
+   ],
+   "d": 1,
+   "type": "output",
+   "q": "What is the difference between these two, and what happens at the last line?",
+   "code": "char a[] = \"hello\";\nchar *p = \"hello\";\n\na[0] = 'H';\np[0] = 'H';",
+   "kp": [
+    "a is an array: a modifiable copy of the string (on stack or .data)",
+    "p points to a string literal stored in read-only memory (.rodata / flash)",
+    "modifying a string literal is undefined behaviour",
+    "on an MCU it may hard-fault or silently do nothing; on a PC it segfaults",
+    "declare as const char *"
+   ],
+   "fu": [
+    "What is sizeof(a) versus sizeof(p)?"
+   ],
+   "ans": "char a[] creates a 6-byte writable array initialised from the literal, so a[0] = 'H' is fine. char *p points at the literal itself, which lives in read-only memory; writing through p is undefined behaviour (segfault on a PC, a fault or no effect on an MCU). Use const char *p. sizeof(a) is 6, sizeof(p) is the pointer size (4 on a 32-bit MCU)."
+  },
+  {
+   "id": "emb-c-malloc",
+   "topic": "Embedded C",
+   "lv": [
+    0,
+    4
+   ],
+   "d": 2,
+   "q": "Should you use malloc in embedded firmware? Why or why not?",
+   "kp": [
+    "heap fragmentation over long run times",
+    "non-deterministic allocation time",
+    "allocation failure must be handled",
+    "MISRA C and safety standards disallow dynamic allocation after init",
+    "use static allocation or fixed-size memory pools",
+    "allocate once at initialisation if needed"
+   ],
+   "fu": [
+    "How does a fixed-block memory pool avoid fragmentation?",
+    "What is the difference between FreeRTOS heap_1 and heap_4?"
+   ],
+   "ans": "Generally avoid it in long-running or safety firmware: repeated malloc/free fragments a small heap, timing is not deterministic and a failed allocation in the field is hard to recover from. MISRA forbids it. Use static buffers, or fixed-block pools that allocate equal-size blocks in O(1) with no fragmentation; allocating once during init is usually acceptable. FreeRTOS heap_1 never frees, heap_4 frees and coalesces adjacent blocks."
+  },
+  {
+   "id": "emb-c-bits",
+   "topic": "Embedded C",
+   "lv": [
+    0,
+    2
+   ],
+   "d": 1,
+   "q": "Write macros to set, clear, toggle and check bit n of a register. Then tell me what can go wrong with read-modify-write.",
+   "kp": [
+    "set: reg |= (1U << n)",
+    "clear: reg &= ~(1U << n)",
+    "toggle: reg ^= (1U << n)",
+    "check: (reg >> n) & 1U",
+    "use unsigned constants",
+    "read-modify-write is not atomic: an ISR modifying the same register in between can be lost",
+    "atomic set/reset registers (e.g. STM32 BSRR) or critical section"
+   ],
+   "fu": [
+    "Why can read-modify-write on a GPIO output register be a problem with interrupts?",
+    "How does a set/reset register like BSRR solve this?"
+   ],
+   "ans": "SET: reg |= (1U << n); CLEAR: reg &= ~(1U << n); TOGGLE: reg ^= (1U << n); CHECK: ((reg >> n) & 1U). A |= is read, modify, write: if an ISR changes another bit of the same register between the read and the write, its change is lost. Use atomic set/reset registers (BSRR), bit-banding, or disable interrupts around the update."
+  },
+  {
+   "id": "emb-c-bitfield",
+   "topic": "Embedded C",
+   "lv": [
+    2,
+    4
+   ],
+   "d": 3,
+   "q": "Would you use C bit-fields to map a hardware register? Justify.",
+   "kp": [
+    "bit order within a storage unit is implementation-defined",
+    "padding and alignment are implementation-defined",
+    "access width may not match the register width the hardware needs",
+    "not portable across compilers",
+    "masks and shifts are explicit and portable",
+    "vendor headers sometimes use them with compiler guarantees"
+   ],
+   "fu": [
+    "How would you write a portable register access layer instead?"
+   ],
+   "ans": "Usually not for portable code: the standard leaves bit order, padding and the access width implementation-defined, so a different compiler or optimisation can produce wrong accesses (e.g. an 8-bit write to a 32-bit register). Masks and shifts are explicit and portable. Some vendor headers use bit-fields because their compiler documents the layout; that is acceptable only when locked to that toolchain."
+  },
+  {
+   "id": "emb-isr-sequence",
+   "topic": "Interrupts & MCU",
+   "lv": [
+    1,
+    4
+   ],
+   "d": 2,
+   "q": "What exactly happens on an ARM Cortex-M from the moment an interrupt fires until execution returns to the interrupted code?",
+   "kp": [
+    "peripheral sets a pending flag; NVIC checks priority",
+    "core finishes the current instruction",
+    "hardware stacks R0-R3, R12, LR, PC, xPSR",
+    "vector fetched from the vector table, PC jumps to the ISR",
+    "LR loaded with EXC_RETURN",
+    "ISR must clear the peripheral flag",
+    "return via EXC_RETURN unstacks registers",
+    "tail-chaining and late-arrival optimisations"
+   ],
+   "fu": [
+    "What is tail-chaining?",
+    "What happens if you forget to clear the interrupt flag in the peripheral?"
+   ],
+   "ans": "The peripheral raises a request, the NVIC marks it pending and, if its priority beats the current one, the core finishes the current instruction and hardware pushes R0-R3, R12, LR, PC and xPSR to the stack (12 cycles on M3/M4) while fetching the vector. LR gets an EXC_RETURN code, the ISR runs and must clear the source flag, and returning with EXC_RETURN unstacks automatically. Back-to-back interrupts tail-chain without unstacking. If the flag is not cleared, the ISR re-enters forever."
+  },
+  {
+   "id": "emb-isr-rules",
+   "topic": "Interrupts & MCU",
+   "lv": [
+    0,
+    3
+   ],
+   "d": 1,
+   "q": "What are the best practices when writing an ISR?",
+   "kp": [
+    "keep it short and fast",
+    "no blocking calls, delays or busy waits",
+    "no printf, malloc or non-reentrant library calls",
+    "clear the interrupt flag",
+    "share data through volatile variables, ring buffers or queues",
+    "defer heavy work to a task or main loop",
+    "use the FromISR RTOS APIs",
+    "protect shared multi-byte data"
+   ],
+   "fu": [
+    "Can you call printf inside an ISR? Why not?",
+    "How do you pass received bytes from a UART ISR to the main loop safely?"
+   ],
+   "ans": "Do the minimum: read or clear the hardware, move data into a buffer, set a flag or give a semaphore, and return. Never block, delay, printf or malloc in an ISR: they are slow, may use locks and are not reentrant. Shared variables must be volatile and multi-byte data protected. In an RTOS, use the FromISR APIs and defer processing to a task."
+  },
+  {
+   "id": "emb-latency",
+   "topic": "Interrupts & MCU",
+   "lv": [
+    1,
+    4
+   ],
+   "d": 2,
+   "q": "What is interrupt latency? What increases it, and how would you measure it on real hardware?",
+   "kp": [
+    "time from interrupt request to first instruction of the ISR",
+    "higher-priority ISRs already running",
+    "interrupts disabled / long critical sections",
+    "hardware stacking and vector fetch cycles",
+    "flash wait states and bus contention",
+    "measure by toggling a GPIO in the ISR and comparing with the trigger on a scope or logic analyzer"
+   ],
+   "fu": [
+    "How would you reduce interrupt latency in your firmware?",
+    "What is jitter, and why can it matter more than average latency?"
+   ],
+   "ans": "Latency is the delay between the event and the first ISR instruction. On Cortex-M the minimum is about 12 cycles, but it grows with higher-priority ISRs, code that disables interrupts, flash wait states and DMA bus contention. Measure it by driving the trigger from one GPIO and toggling another at ISR entry, then reading the delay on a scope. Reduce it with short critical sections, correct priorities and running the ISR from RAM if needed."
+  },
+  {
+   "id": "emb-nvic",
+   "topic": "Interrupts & MCU",
+   "lv": [
+    2,
+    4
+   ],
+   "d": 3,
+   "q": "Explain interrupt priorities, preemption and nesting in the NVIC. What is priority grouping?",
+   "kp": [
+    "lower number means higher priority",
+    "priority bits split into preemption (group) priority and sub-priority",
+    "only a higher preemption priority can nest/preempt",
+    "same preemption priority: sub-priority only decides the order of pending interrupts",
+    "RTOS: ISRs calling kernel APIs must be at or below configMAX_SYSCALL_INTERRUPT_PRIORITY"
+   ],
+   "fu": [
+    "In FreeRTOS on Cortex-M, why must some ISRs not call kernel APIs?"
+   ],
+   "ans": "Each interrupt has a priority value where a lower number is more urgent. Priority grouping splits the implemented bits into preemption priority, which decides nesting, and sub-priority, which only orders pending interrupts with equal preemption priority. With FreeRTOS, interrupts above configMAX_SYSCALL_INTERRUPT_PRIORITY are never masked by the kernel, so they must not call any FreeRTOS API."
+  },
+  {
+   "id": "emb-reentrant",
+   "topic": "Interrupts & MCU",
+   "lv": [
+    1,
+    3
+   ],
+   "d": 2,
+   "q": "What is a reentrant function? Is a function that uses a static variable reentrant?",
+   "kp": [
+    "can be interrupted and safely called again before the first call completes",
+    "uses only local (stack) data and parameters",
+    "no unprotected static or global data",
+    "calls only other reentrant functions",
+    "static variable makes it non-reentrant",
+    "thread-safe is not the same as reentrant (locks can make it thread-safe but not reentrant from an ISR)"
+   ],
+   "fu": [
+    "Is strtok reentrant? What would you use instead?"
+   ],
+   "ans": "A reentrant function gives correct results even if it is interrupted and re-entered (from an ISR or another task) mid-way. It uses only parameters and locals, no unprotected static or global state, and calls only reentrant functions. A function with a static variable is not reentrant. strtok keeps static state, so use strtok_r."
+  },
+  {
+   "id": "emb-watchdog",
+   "topic": "Interrupts & MCU",
+   "lv": [
+    0,
+    4
+   ],
+   "d": 2,
+   "q": "How does a watchdog timer work, and how do you use it correctly in a real product?",
+   "kp": [
+    "counter that resets the MCU if not refreshed in time",
+    "independent watchdog on its own clock vs window watchdog",
+    "do not kick it blindly from a timer ISR",
+    "kick only when all tasks/loops have checked in as healthy",
+    "window watchdog catches kicks that come too early",
+    "read and log the reset cause after reboot",
+    "freeze/disable while debugging"
+   ],
+   "fu": [
+    "In an RTOS with 5 tasks, how do you make sure the watchdog is kicked only if all tasks are healthy?",
+    "After a reboot, how do you know whether the watchdog caused it?"
+   ],
+   "ans": "A watchdog is a hardware counter that resets the MCU unless software refreshes it in time, recovering from hangs. Kicking it from a timer ISR is useless because the ISR keeps running while the application is stuck. Instead each task sets a check-in bit, and a supervisor kicks only when all bits are set. A window watchdog also rejects too-early kicks. After reset, read the reset-cause register, log it and count watchdog resets."
+  },
+  {
+   "id": "emb-boot",
+   "topic": "Interrupts & MCU",
+   "lv": [
+    1,
+    4
+   ],
+   "d": 2,
+   "q": "What happens on a Cortex-M from power-on reset until main() starts executing?",
+   "kp": [
+    "core loads initial stack pointer from address 0x00000000",
+    "loads reset vector from 0x00000004",
+    "Reset_Handler runs",
+    "SystemInit configures clocks/PLL",
+    "copies .data from flash to RAM",
+    "zeros .bss",
+    "C library / static constructor init",
+    "calls main()"
+   ],
+   "fu": [
+    "What is the role of the linker script in this process?",
+    "What happens if main() returns on bare metal?"
+   ],
+   "ans": "On reset the core reads the initial MSP from the first word of the vector table and the Reset_Handler address from the second. Reset_Handler (startup code) usually calls SystemInit for clocks, copies .data from flash to RAM, zeros .bss, runs C/C++ library init and constructors, then calls main. The linker script supplies the addresses (_sidata, _sdata, _edata, _sbss, _ebss). If main returns, startup code typically loops forever."
+  },
+  {
+   "id": "emb-linker",
+   "topic": "Interrupts & MCU",
+   "lv": [
+    2,
+    4
+   ],
+   "d": 3,
+   "q": "What is a linker script? What would you change in it for a bootloader plus application setup?",
+   "kp": [
+    "defines memory regions (FLASH, RAM) with origin and length",
+    "places sections (.text, .data, .bss) into regions",
+    "exports symbols used by startup code",
+    "application FLASH origin moved after the bootloader",
+    "vector table relocated (VTOR) for the application",
+    "reserved region for config/NVM or a shared RAM mailbox"
+   ],
+   "fu": [
+    "How does the application make sure its interrupts use its own vector table?"
+   ],
+   "ans": "The linker script tells the linker what memory exists and where each section goes, and exports boundary symbols for startup code. For bootloader + app, the bootloader keeps the start of flash and the application's FLASH origin is moved to, say, 0x08008000 with a reduced length; the application sets SCB->VTOR to its own vector table. You may also reserve a sector for configuration and a small no-init RAM area for bootloader/app flags."
+  },
+  {
+   "id": "emb-bootloader",
+   "topic": "System design",
+   "lv": [
+    2,
+    4
+   ],
+   "d": 3,
+   "type": "design",
+   "q": "Design a fail-safe bootloader for firmware updates over UART or CAN. Walk me through it.",
+   "kp": [
+    "separate protected flash region for the bootloader",
+    "update request via flag/mailbox or boot pin",
+    "receive image in chunks with per-chunk CRC/ack and retries",
+    "verify whole-image CRC or signature before marking valid",
+    "A/B (dual bank) or golden image fallback",
+    "write the 'valid' flag last so power loss leaves the old/known state",
+    "jump: de-init peripherals, disable interrupts, set VTOR and MSP, branch to app reset handler",
+    "version check / anti-rollback"
+   ],
+   "fu": [
+    "Power fails exactly while writing page 37. What happens on the next boot?",
+    "How do you jump from the bootloader to the application in code?"
+   ],
+   "ans": "Keep the bootloader small and write-protected. On boot it checks an update request and whether the application image is valid (header with size, version and CRC or signature). Updates come in numbered chunks, each acknowledged with a CRC and retried on error. After writing, verify the full image and only then write the valid flag; with dual-bank or a golden image, a power cut leaves a bootable image. To jump: disable interrupts, de-init peripherals, set VTOR to the app vector table, load MSP from it and branch to its reset handler."
+  },
+  {
+   "id": "emb-dma",
+   "topic": "Interrupts & MCU",
+   "lv": [
+    1,
+    4
+   ],
+   "d": 2,
+   "q": "What is DMA, when would you use it, and what pitfalls have you seen?",
+   "kp": [
+    "transfers data between peripherals and memory without the CPU",
+    "frees CPU and supports high throughput (ADC streams, UART, SPI displays)",
+    "circular mode with half/full-transfer interrupts for double buffering",
+    "cache coherency on cores with D-cache (clean/invalidate)",
+    "buffer must not be touched while transfer is in progress",
+    "alignment and memory region restrictions"
+   ],
+   "fu": [
+    "How would you receive variable-length UART frames using DMA?",
+    "Why can DMA data look stale on a Cortex-M7?"
+   ],
+   "ans": "DMA moves data between peripherals and memory without the CPU, e.g. continuous ADC sampling or UART/SPI transfers. Circular mode with half and full transfer interrupts lets the CPU process one half while DMA fills the other. Pitfalls: using the buffer mid-transfer, wrong alignment or memory regions the DMA cannot reach, and on cores with data cache, missing cache clean/invalidate. Variable-length UART frames: DMA into a ring buffer plus the UART idle-line interrupt."
+  },
+  {
+   "id": "emb-pwm",
+   "topic": "Interrupts & MCU",
+   "lv": [
+    0,
+    3
+   ],
+   "d": 2,
+   "q": "Your timer is clocked at 72 MHz. How do you configure it to generate a 20 kHz PWM with 30% duty cycle?",
+   "kp": [
+    "f_pwm = f_clk / ((PSC + 1) * (ARR + 1))",
+    "PSC = 0, ARR = 3599 gives 20 kHz",
+    "CCR = 0.3 * (ARR + 1) = 1080",
+    "duty resolution is ARR + 1 = 3600 steps (~11.8 bits)",
+    "trade-off: higher PWM frequency lowers resolution",
+    "edge-aligned vs centre-aligned mode"
+   ],
+   "fu": [
+    "What is the duty-cycle resolution at this frequency?",
+    "Why might a motor driver prefer centre-aligned PWM?"
+   ],
+   "ans": "PWM frequency = 72 MHz / ((PSC+1)(ARR+1)). With PSC = 0 and ARR = 3599, that is 72e6 / 3600 = 20 kHz. For 30% duty set CCR = 1080. The resolution is 3600 steps (about 11.8 bits); raising the frequency reduces it. Centre-aligned PWM halves the effective frequency but gives symmetric switching, which motor control prefers for current sampling."
+  },
+  {
+   "id": "emb-adc",
+   "topic": "Interrupts & MCU",
+   "lv": [
+    0,
+    3
+   ],
+   "d": 1,
+   "q": "Explain ADC resolution and sampling rate. How would you read a noisy analog sensor reliably?",
+   "kp": [
+    "LSB = Vref / 2^n",
+    "sample at more than twice the highest signal frequency (Nyquist)",
+    "anti-aliasing RC filter before the ADC",
+    "sampling time must suit the source impedance",
+    "averaging / oversampling / median filtering",
+    "stable reference and calibration of offset/gain",
+    "voltage divider loading"
+   ],
+   "fu": [
+    "A 12-bit ADC with a 3.3 V reference reads 2048. What is the input voltage?",
+    "Why does a high source impedance give wrong readings?"
+   ],
+   "ans": "Resolution is Vref/2^n per count (0.8 mV for 12-bit at 3.3 V), and sampling must exceed twice the signal bandwidth, with an RC anti-alias filter. 2048 counts is about 1.65 V. For noisy sensors: enough sample time for the source impedance (the sample capacitor must charge), a stable reference, averaging or median filtering, oversampling, and calibration. High impedance cannot charge the sample-and-hold cap in time, so readings come out low."
+  },
+  {
+   "id": "emb-gpio",
+   "topic": "Interrupts & MCU",
+   "lv": [
+    0,
+    2
+   ],
+   "d": 1,
+   "q": "Push-pull versus open-drain GPIO outputs: what is the difference and when do you use each?",
+   "kp": [
+    "push-pull actively drives both high and low",
+    "open-drain can only pull low; needs a pull-up for high",
+    "open-drain allows wired-AND / shared lines (I2C, interrupt lines)",
+    "open-drain allows level shifting to a different pull-up voltage",
+    "pull-up value: rise time versus current trade-off"
+   ],
+   "fu": [
+    "Why does I2C use open-drain lines?"
+   ],
+   "ans": "Push-pull has transistors to both rails, giving strong, fast high and low levels; use it for LEDs, chip selects and most outputs. Open-drain only sinks current; a pull-up makes the high level, so several devices can share a line (wired-AND), which I2C and shared interrupt lines need, and the pull-up can go to a different voltage for level shifting. Smaller pull-ups rise faster but draw more current."
+  },
+  {
+   "id": "emb-debounce",
+   "topic": "Interrupts & MCU",
+   "lv": [
+    0,
+    2
+   ],
+   "d": 1,
+   "q": "How do you debounce a push button in firmware?",
+   "kp": [
+    "mechanical contacts bounce for roughly 5-20 ms",
+    "sample periodically (e.g. every 1-5 ms) from a timer",
+    "accept a new state only after it is stable for N samples",
+    "avoid blocking delays",
+    "edge interrupt can start a timer instead of acting immediately",
+    "hardware option: RC filter + Schmitt trigger"
+   ],
+   "fu": [
+    "How would you detect a long press versus a short press?"
+   ],
+   "ans": "Contacts bounce for several milliseconds, so sample the pin from a periodic timer and only accept a change after it is stable for a set time (e.g. 4 samples x 5 ms), using a small state machine, not delay(). An edge interrupt can wake the MCU and start the debounce timer. Hardware RC plus a Schmitt trigger also works. Long press: measure how long the debounced state stays pressed."
+  },
+  {
+   "id": "emb-lowpower",
+   "topic": "Power & reliability",
+   "lv": [
+    0,
+    4
+   ],
+   "d": 2,
+   "q": "How do you design firmware for a battery-powered device that must last for months? What did you do in your own projects?",
+   "kp": [
+    "use the deepest sleep mode that meets the wake-up needs",
+    "wake on RTC or GPIO, minimise awake time",
+    "turn off peripherals, clock gating, lower clock frequency",
+    "power budget: average current = duty-weighted active + sleep current",
+    "quiescent current of regulators/boost converters and LEDs",
+    "GPIO states and pull-ups in sleep (leakage)",
+    "measure real current, not datasheet only"
+   ],
+   "fu": [
+    "Calculate: 10 mA for 2 seconds every minute and 20 microamps in sleep. What is the average current?",
+    "Which currents do people usually forget in the power budget?"
+   ],
+   "ans": "Spend almost all the time in the deepest usable sleep mode, wake on RTC or GPIO, do the work quickly with unnecessary peripherals off, and go back to sleep. Build a power budget: (10 mA x 2 s + 0.02 mA x 58 s) / 60 s = about 0.35 mA. Forgotten loads: regulator or boost quiescent current, power LEDs, pull-ups, floating GPIOs and sensors left powered. Verify with a real current measurement over a full cycle."
+  },
+  {
+   "id": "emb-brownout",
+   "topic": "Power & reliability",
+   "lv": [
+    1,
+    4
+   ],
+   "d": 2,
+   "q": "What is a brownout and how do you protect a battery-powered MCU design against it?",
+   "kp": [
+    "supply dips below safe operating voltage without going to zero",
+    "causes erratic execution, flash corruption, boot loops",
+    "brownout reset (BOR) threshold set appropriately",
+    "supply supervisor IC",
+    "adequate bulk and local decoupling capacitance, short thick power wiring",
+    "check battery voltage before high-current actions; degrade gracefully",
+    "never write flash at low voltage",
+    "inrush current at power-up"
+   ],
+   "fu": [
+    "Your board boot-loops only on battery, never on USB. How do you find the cause?"
+   ],
+   "ans": "A brownout is a supply sag below the MCU's safe voltage that is not a clean power-off: code may execute wrongly, flash writes corrupt, and the device can boot-loop. Protect with a correctly set brownout reset, a supervisor IC if needed, good decoupling and low-resistance power paths, inrush control, and firmware that measures battery voltage before big loads (audio, motors, radios) and avoids flash writes when low. Capture the rail on a scope during the failure."
+  },
+  {
+   "id": "emb-uart-spi-i2c",
+   "topic": "Communication protocols",
+   "lv": [
+    0,
+    2
+   ],
+   "d": 1,
+   "q": "Compare UART, SPI and I2C: wires, speed, topology and when you would choose each.",
+   "kp": [
+    "UART: asynchronous, TX/RX, agreed baud rate, point to point, start/stop bits",
+    "SPI: synchronous, full duplex, SCLK/MOSI/MISO/CS, tens of MHz, one chip select per slave, no ACK",
+    "I2C: two wires SDA/SCL, open drain with pull-ups, 7-bit addressing, ACK, multi-master, 100k/400k/1M",
+    "choose by speed, pin count, number of devices and distance"
+   ],
+   "fu": [
+    "Which would you choose for a TFT display, a temperature sensor and a GPS module, and why?"
+   ],
+   "ans": "UART is asynchronous, point to point on TX/RX with an agreed baud rate; good for GPS, debug consoles and modems. SPI is synchronous and full duplex with a clock and a chip select per device; fast (often 10+ MHz), ideal for displays, flash and fast ADCs, but no addressing or ACK. I2C uses two open-drain wires with addresses and ACKs, so many slow devices share the bus; good for sensors and EEPROMs."
+  },
+  {
+   "id": "emb-i2c",
+   "topic": "Communication protocols",
+   "lv": [
+    0,
+    3
+   ],
+   "d": 2,
+   "q": "Walk me through an I2C read of a register from a sensor, from START to STOP.",
+   "kp": [
+    "START condition",
+    "slave address + write bit, slave ACKs",
+    "send register address, ACK",
+    "repeated START",
+    "slave address + read bit, ACK",
+    "master reads bytes, ACKs each except the last which is NACKed",
+    "STOP condition"
+   ],
+   "fu": [
+    "What is clock stretching?",
+    "After a reset the sensor holds SDA low and the bus is stuck. How do you recover?"
+   ],
+   "ans": "START, then the 7-bit address with the write bit; the slave ACKs. Send the register address (ACK), then a repeated START and the address with the read bit (ACK). The slave sends data bytes; the master ACKs each one except the last, which it NACKs, then sends STOP. Clock stretching is a slave holding SCL low to delay the master. A stuck SDA is usually cleared by toggling SCL up to 9 times and then generating a STOP."
+  },
+  {
+   "id": "emb-spi-modes",
+   "topic": "Communication protocols",
+   "lv": [
+    0,
+    3
+   ],
+   "d": 1,
+   "q": "What are SPI modes, CPOL and CPHA? What happens if the mode is wrong?",
+   "kp": [
+    "CPOL is the idle level of the clock",
+    "CPHA selects whether data is sampled on the first or second clock edge",
+    "four modes 0-3",
+    "wrong mode gives shifted, garbled or off-by-one-bit data",
+    "take the mode from the slave's datasheet timing diagram"
+   ],
+   "fu": [
+    "How would you debug an SPI device that returns 0xFF all the time?"
+   ],
+   "ans": "CPOL sets the idle clock level and CPHA whether data is sampled on the first or second edge, giving modes 0-3. Master and slave must agree, otherwise bits are sampled on the wrong edge and data appears shifted or corrupted. Read the timing diagram in the slave datasheet. A constant 0xFF usually means MISO floating or the slave not selected: check CS, wiring, power and the mode with a logic analyzer."
+  },
+  {
+   "id": "emb-uart-baud",
+   "topic": "Communication protocols",
+   "lv": [
+    1,
+    3
+   ],
+   "d": 2,
+   "q": "Why must both ends of a UART use the same baud rate, and how much mismatch can be tolerated?",
+   "kp": [
+    "no shared clock: asynchronous",
+    "receiver syncs on the start bit and samples mid-bit with its own clock (e.g. 16x oversampling)",
+    "timing error accumulates across the 10-bit frame",
+    "total tolerance roughly 2-3% (split between both sides)",
+    "RC oscillators drift with temperature; crystals are safer",
+    "framing errors when exceeded"
+   ],
+   "fu": [
+    "Your UART works at room temperature but gets garbage in a hot enclosure. What do you suspect?"
+   ],
+   "ans": "UART has no clock line: the receiver aligns on the start bit edge and samples each bit at its expected centre using its own clock. Any frequency difference accumulates across about 10 bits, so the combined error must stay within roughly 2-3% or the last bits are sampled in the wrong place, giving framing errors. Internal RC oscillators drift with temperature, so failures that appear only when hot point to clock drift; use a crystal or calibrate."
+  },
+  {
+   "id": "emb-can",
+   "topic": "CAN & automotive networks",
+   "lv": [
+    0,
+    3
+   ],
+   "d": 1,
+   "q": "Explain the CAN frame format and how arbitration works on the bus.",
+   "kp": [
+    "SOF, identifier (11-bit standard / 29-bit extended), RTR, control/DLC, data 0-8 bytes, CRC, ACK slot, EOF",
+    "dominant bit (0) overrides recessive (1), wired-AND",
+    "bitwise, non-destructive arbitration on the identifier",
+    "lower identifier = higher priority",
+    "differential CAN_H/CAN_L, 120 ohm termination at both ends"
+   ],
+   "fu": [
+    "Two nodes send IDs 0x100 and 0x0FF at the same moment. Who wins, and what happens to the loser?",
+    "What would you see on the bus if both termination resistors are missing?"
+   ],
+   "ans": "A classic frame has SOF, an 11-bit (or 29-bit) identifier, RTR, control with DLC, 0-8 data bytes, a 15-bit CRC, an ACK slot and EOF. Every node transmits and listens; a dominant 0 overrides a recessive 1, so while sending the ID a node that sends recessive but reads dominant stops and retries later. The lowest ID wins without corrupting the frame. 0x0FF beats 0x100. Without termination, reflections corrupt edges and you see errors or no communication."
+  },
+  {
+   "id": "emb-can-errors",
+   "topic": "CAN & automotive networks",
+   "lv": [
+    1,
+    4
+   ],
+   "d": 2,
+   "q": "How does CAN error handling work? What is bus-off and how does a node recover?",
+   "kp": [
+    "error types: bit, stuff, CRC, form, ACK errors",
+    "transmit and receive error counters (TEC/REC)",
+    "error active below 128, error passive at 128 or more",
+    "bus-off when TEC exceeds 255",
+    "recovery after 128 occurrences of 11 consecutive recessive bits",
+    "application-level recovery strategy and DTC logging",
+    "bit stuffing after 5 identical bits"
+   ],
+   "fu": [
+    "In the field a node goes bus-off randomly. How do you debug it?"
+   ],
+   "ans": "Nodes detect bit, stuff, CRC, form and ACK errors and signal them with error frames. TEC and REC counters rise on errors and fall on success: below 128 a node is error active, from 128 it is error passive, and above 255 transmit errors it goes bus-off and stops sending. Recovery requires 128 x 11 recessive bits, then re-initialisation, ideally controlled by the application with a back-off and a logged DTC. Debug with a CAN analyzer, a scope on CAN_H/CAN_L, termination and ground checks, and bit-timing comparison."
+  },
+  {
+   "id": "emb-canfd",
+   "topic": "CAN & automotive networks",
+   "lv": [
+    1,
+    4
+   ],
+   "d": 2,
+   "q": "CAN versus CAN-FD: what changed and why was it needed?",
+   "kp": [
+    "payload up to 64 bytes",
+    "bit rate switch: faster data phase (2-8 Mbit/s)",
+    "new FDF, BRS and ESI bits",
+    "stronger CRC (17/21-bit)",
+    "classic CAN controllers flag FD frames as errors",
+    "needed for higher bandwidth (ADAS, flashing) and less overhead"
+   ],
+   "fu": [
+    "Can you put a CAN-FD node on a classic CAN bus?"
+   ],
+   "ans": "CAN-FD keeps arbitration at the nominal rate but can switch to a higher bit rate for the data phase (BRS) and carries up to 64 bytes per frame, with new control bits (FDF, BRS, ESI) and stronger CRCs. This raises throughput for ADAS data and ECU flashing. A classic controller sees FD frames as errors, so mixing them on one bus breaks communication unless the classic nodes are FD-tolerant."
+  },
+  {
+   "id": "emb-lin",
+   "topic": "CAN & automotive networks",
+   "lv": [
+    0,
+    3
+   ],
+   "d": 1,
+   "q": "Where would you use LIN instead of CAN, and how does LIN communication work?",
+   "kp": [
+    "low cost, single wire, up to about 20 kbit/s",
+    "single master, multiple slaves, schedule table",
+    "header: break, sync, protected ID; response from master or slave",
+    "slaves synchronise to the sync field (cheap RC oscillators)",
+    "body electronics: windows, mirrors, seats, switches"
+   ],
+   "fu": [
+    "How does a LIN slave without a crystal stay in sync?"
+   ],
+   "ans": "LIN is a cheap single-wire, single-master bus up to about 20 kbit/s for non-critical body functions like mirrors and window switches. The master follows a schedule table and sends a header (break, sync byte 0x55 and protected ID); the addressed slave or the master sends the response. Slaves measure the sync field to calibrate their bit timing, so cheap RC oscillators are acceptable."
+  },
+  {
+   "id": "emb-uds",
+   "topic": "CAN & automotive networks",
+   "lv": [
+    1,
+    4
+   ],
+   "d": 2,
+   "q": "What is UDS? Name common services and explain how a tester reads DTCs from an ECU.",
+   "kp": [
+    "ISO 14229 diagnostics, over CAN using ISO-TP (ISO 15765-2)",
+    "0x10 session control, 0x11 ECU reset, 0x22 read DID, 0x2E write DID, 0x27 security access",
+    "0x19 read DTC information, 0x14 clear DTC",
+    "0x31 routine control; 0x34/0x36/0x37 download for flashing",
+    "positive response = SID + 0x40",
+    "negative response 0x7F + SID + NRC"
+   ],
+   "fu": [
+    "How does ECU reflashing work over UDS, step by step?",
+    "What is ISO-TP and why is it needed?"
+   ],
+   "ans": "UDS (ISO 14229) is the diagnostic protocol used by testers, carried over CAN by ISO-TP, which segments messages longer than 8 bytes. Common services: 0x10 sessions, 0x11 reset, 0x22/0x2E read/write data identifiers, 0x27 security access, 0x19 read DTCs, 0x14 clear DTCs, 0x31 routines, 0x34/0x36/0x37 for flashing. To read DTCs the tester sends 0x19 with a sub-function such as 0x02 and a status mask; the ECU replies 0x59 with DTCs and status bytes, or 0x7F with an NRC."
+  },
+  {
+   "id": "emb-rtos-why",
+   "topic": "RTOS",
+   "lv": [
+    0,
+    3
+   ],
+   "d": 1,
+   "q": "Super-loop versus RTOS: when do you actually need an RTOS?",
+   "kp": [
+    "super-loop is simple and fine for small systems",
+    "timing gets hard with many activities of different rates and deadlines",
+    "RTOS gives preemptive priority scheduling and blocking APIs",
+    "isolation of timing-critical tasks from slow ones",
+    "costs: RAM per task stack, complexity, concurrency bugs"
+   ],
+   "fu": [
+    "What new bugs do you introduce when you move to an RTOS?"
+   ],
+   "ans": "A super-loop (with interrupts) is simple, deterministic and enough for small devices. Once you have many activities with different periods and deadlines, plus slow operations like networking or file systems, an RTOS lets high-priority work preempt low-priority work and lets tasks block on queues and events. The cost is RAM for stacks, scheduler overhead and new bug classes: races, deadlocks and priority inversion."
+  },
+  {
+   "id": "emb-mutex-sem",
+   "topic": "RTOS",
+   "lv": [
+    0,
+    3
+   ],
+   "d": 1,
+   "q": "What is the difference between a mutex and a binary semaphore?",
+   "kp": [
+    "mutex is for mutual exclusion of a shared resource",
+    "mutex has ownership: only the task that took it may give it",
+    "mutex supports priority inheritance",
+    "binary semaphore is for signalling / synchronisation",
+    "a semaphore can be given from an ISR; a mutex cannot be used in an ISR",
+    "counting semaphore manages N identical resources"
+   ],
+   "fu": [
+    "Can you take a mutex inside an ISR? Why not?"
+   ],
+   "ans": "A mutex protects a shared resource: it has an owner, only the owner releases it, and RTOSes add priority inheritance to it. A binary semaphore is a signal: one task or an ISR gives it and another takes it, with no ownership and usually no priority inheritance, which makes it ideal for ISR-to-task synchronisation. A mutex cannot be used from an ISR because an ISR cannot block or own it."
+  },
+  {
+   "id": "emb-prio-inv",
+   "topic": "RTOS",
+   "lv": [
+    1,
+    4
+   ],
+   "d": 2,
+   "q": "What is priority inversion? Explain with an example and tell me how to solve it.",
+   "kp": [
+    "high-priority task blocks on a resource held by a low-priority task",
+    "a medium-priority task preempts the low one, so the high one waits unbounded",
+    "Mars Pathfinder is the classic case",
+    "priority inheritance raises the holder to the waiter's priority",
+    "priority ceiling protocol",
+    "keep critical sections short"
+   ],
+   "fu": [
+    "What is the difference between priority inheritance and priority ceiling?"
+   ],
+   "ans": "Low-priority task L holds a mutex, high-priority H wants it and blocks, and medium-priority M (not needing the mutex) preempts L, so H effectively waits for M: unbounded inversion, as on Mars Pathfinder. Priority inheritance temporarily raises L to H's priority until it releases the mutex; priority ceiling raises any holder to the highest priority of possible users at once. Also keep critical sections short."
+  },
+  {
+   "id": "emb-deadlock",
+   "topic": "RTOS",
+   "lv": [
+    1,
+    4
+   ],
+   "d": 2,
+   "q": "What is a deadlock? How do you avoid deadlocks in RTOS-based firmware?",
+   "kp": [
+    "two or more tasks each hold a resource and wait for the other's",
+    "conditions: mutual exclusion, hold and wait, no preemption, circular wait",
+    "fixed lock ordering",
+    "timeouts on take/lock with error handling",
+    "avoid nested locks; use a single owner task for a resource (message passing)"
+   ],
+   "fu": [
+    "How would you detect a deadlock that happens once a week in the field?"
+   ],
+   "ans": "Deadlock is when tasks wait on each other forever, e.g. A holds mutex 1 and wants 2 while B holds 2 and wants 1. It needs mutual exclusion, hold and wait, no preemption and a circular wait; break any of them. In practice: a global lock order, never blocking forever (timeouts, then log and recover), avoiding nested locks, or giving each resource one owner task that others message. Detect with a watchdog task check-in and logged task states."
+  },
+  {
+   "id": "emb-isr-task",
+   "topic": "RTOS",
+   "lv": [
+    1,
+    4
+   ],
+   "d": 2,
+   "q": "How do you implement deferred interrupt processing in FreeRTOS?",
+   "kp": [
+    "ISR does the minimum: read/clear hardware, capture data",
+    "signal a handler task with xSemaphoreGiveFromISR, xQueueSendFromISR or a direct task notification",
+    "pass xHigherPriorityTaskWoken and call portYIELD_FROM_ISR",
+    "only FromISR APIs inside the ISR",
+    "handler task has a suitable priority and does the heavy work"
+   ],
+   "fu": [
+    "Why are task notifications faster than a binary semaphore?"
+   ],
+   "ans": "The ISR grabs the data, clears the flag and notifies a handler task using vTaskNotifyGiveFromISR, xSemaphoreGiveFromISR or xQueueSendFromISR, passing xHigherPriorityTaskWoken, then calls portYIELD_FROM_ISR so the handler can run immediately after the ISR. The handler task, blocked on that notification, does the processing. Task notifications are lighter because they need no separate kernel object."
+  },
+  {
+   "id": "emb-stack",
+   "topic": "RTOS",
+   "lv": [
+    1,
+    4
+   ],
+   "d": 2,
+   "q": "How do you decide the stack size of an RTOS task, and how do you detect a stack overflow?",
+   "kp": [
+    "estimate worst-case call depth plus locals",
+    "include printf/sprintf-heavy calls and ISR stacking if they use the task stack",
+    "static analysis: -fstack-usage / call-graph tools",
+    "fill pattern and high-water mark (uxTaskGetStackHighWaterMark)",
+    "configCHECK_FOR_STACK_OVERFLOW and the overflow hook",
+    "MPU guard region",
+    "keep a safety margin"
+   ],
+   "fu": [
+    "What symptoms does a stack overflow usually produce?"
+   ],
+   "ans": "Start from worst-case call depth and local variables, with -fstack-usage or a call-graph tool, adding headroom for library calls like printf. Then measure: run worst-case scenarios and read the high-water mark (FreeRTOS fills stacks with a pattern), and enable configCHECK_FOR_STACK_OVERFLOW with a hook, or an MPU guard. Keep 20-30% margin. Overflows usually show as random corruption of nearby variables, hard faults or odd behaviour far from the real cause."
+  },
+  {
+   "id": "emb-autosar",
+   "topic": "AUTOSAR & safety",
+   "lv": [
+    1,
+    4
+   ],
+   "d": 2,
+   "q": "Explain the AUTOSAR Classic layered architecture.",
+   "kp": [
+    "Application layer with software components (SWCs) and runnables",
+    "RTE: generated middleware implementing the virtual function bus",
+    "Basic Software: services layer (OS, COM, DEM, DCM, NvM)",
+    "ECU abstraction layer",
+    "MCAL: microcontroller drivers (DIO, ADC, CAN, SPI)",
+    "complex device drivers for special hardware",
+    "configuration in ARXML, code generated by tools"
+   ],
+   "fu": [
+    "How does a signal travel from an application SWC to the CAN bus?",
+    "What is a runnable and what triggers it?"
+   ],
+   "ans": "Application SWCs contain runnables and talk only through ports to the RTE, which is generated from the configuration and implements the virtual function bus. Below it, the Basic Software has the services layer (OS, communication, diagnostics, memory), the ECU abstraction layer and the MCAL drivers for the microcontroller, plus complex device drivers for special hardware. A signal goes SWC -> RTE -> COM -> PduR -> CanIf -> CAN driver -> bus. Runnables are triggered by timing, data-received or operation-invoked events."
+  },
+  {
+   "id": "emb-misra",
+   "topic": "AUTOSAR & safety",
+   "lv": [
+    0,
+    4
+   ],
+   "d": 1,
+   "q": "What is MISRA C? Tell me a few rules you have followed and why they exist.",
+   "kp": [
+    "coding guidelines for safety-critical C (MISRA C:2012/2023)",
+    "mandatory, required and advisory rules",
+    "no dynamic memory allocation",
+    "no recursion",
+    "no implicit narrowing or signed/unsigned conversions (essential type model)",
+    "every switch has a default; no fall-through without comment",
+    "checked with static analysis tools (Polyspace, QAC, PC-lint)",
+    "documented deviation process"
+   ],
+   "fu": [
+    "What do you do if you really need to violate a required rule?"
+   ],
+   "ans": "MISRA C restricts C to a safer subset for automotive and other safety-critical code. Examples: no dynamic memory or recursion (predictable memory), no implicit conversions between essential types (avoids sign/overflow bugs), braces on every if/else and loop, and a default in every switch. Rules are mandatory, required or advisory, checked by static analysis tools; a required rule can be broken only through a documented, reviewed deviation."
+  },
+  {
+   "id": "emb-iso26262",
+   "topic": "AUTOSAR & safety",
+   "lv": [
+    1,
+    4
+   ],
+   "d": 2,
+   "q": "What is ISO 26262, and what does the ASIL level change for you as a software developer?",
+   "kp": [
+    "functional safety standard for road vehicles",
+    "ASIL A-D from hazard analysis (HARA): severity, exposure, controllability",
+    "higher ASIL means stricter methods: coding guidelines, reviews, testing",
+    "structural coverage: statement, branch, MC/DC for ASIL D",
+    "freedom from interference: memory partitioning, timing protection",
+    "safety mechanisms: watchdog, CRC, E2E protection, plausibility checks",
+    "traceability from safety goals to code and tests"
+   ],
+   "fu": [
+    "What does freedom from interference mean when ASIL D and QM software run on the same ECU?"
+   ],
+   "ans": "ISO 26262 covers functional safety of road-vehicle electrical systems. Hazard analysis rates each hazard by severity, exposure and controllability, giving an ASIL from A to D (or QM). The higher the ASIL, the stricter the development: requirement traceability, MISRA, reviews, unit testing with structural coverage up to MC/DC for ASIL D, and safety mechanisms like watchdogs, CRCs and E2E protection. Mixed-criticality software needs freedom from interference (MPU partitions, timing supervision)."
+  },
+  {
+   "id": "emb-hardfault",
+   "topic": "Debugging",
+   "lv": [
+    1,
+    4
+   ],
+   "d": 2,
+   "type": "debug",
+   "q": "Your Cortex-M product hits a HardFault randomly in testing. How do you debug it?",
+   "kp": [
+    "write a fault handler that captures the stacked frame (PC, LR, xPSR)",
+    "read fault status registers: CFSR, HFSR, MMFAR, BFAR",
+    "map the faulting PC to source with the map file / addr2line",
+    "enable separate MemManage, BusFault and UsageFault handlers",
+    "common causes: invalid/null pointer, stack overflow, unaligned access, bad function pointer, divide by zero trap",
+    "reproduce under the debugger, use watchpoints",
+    "log fault info to no-init RAM / flash for field units"
+   ],
+   "fu": [
+    "The stacked PC points into a library function. What would you look at next?"
+   ],
+   "ans": "First capture evidence: a HardFault handler that saves the stacked registers and the CFSR/HFSR/MMFAR/BFAR values, ideally into no-init RAM so it survives reset. The stacked PC and LR tell you where it faulted and who called; addr2line or the map file gives the source line. CFSR says what kind of fault it was (precise bus fault at BFAR, unaligned access, invalid state). Typical causes are stack overflow, bad pointers or function pointers and memory corruption. Then reproduce with watchpoints."
+  },
+  {
+   "id": "emb-field",
+   "topic": "Debugging",
+   "lv": [
+    1,
+    4
+   ],
+   "d": 2,
+   "type": "debug",
+   "q": "A device works perfectly on your desk but resets randomly in the field. How do you approach it?",
+   "kp": [
+    "collect evidence: reset-cause register, fault logs, counters, timestamps",
+    "power: supply sag, brownout under load, battery, connectors",
+    "environment: temperature, EMI/ESD, vibration",
+    "watchdog resets due to long blocking paths",
+    "long-run bugs: timer/counter overflow (e.g. millis wrap), memory leaks, stack overflow",
+    "reproduce: soak tests, stress tests, field-condition replication",
+    "scope the supply rails during the failure"
+   ],
+   "fu": [
+    "What logging would you add to the firmware to catch it next time?"
+   ],
+   "ans": "Don't guess: first add evidence. Log the reset cause, fault registers and a few key state variables to non-volatile memory, with a reset counter. Then check the usual field-only causes: power (sag when a radio or motor turns on, battery and connector resistance, brownout), environment (heat, EMI, ESD), watchdog timeouts from rare long paths, and time-based bugs like counter wrap or slow leaks. Reproduce with soak and stress tests while scoping the rails."
+  },
+  {
+   "id": "emb-tools",
+   "topic": "Debugging",
+   "lv": [
+    0,
+    3
+   ],
+   "d": 1,
+   "q": "When do you use an oscilloscope and when a logic analyzer while debugging firmware?",
+   "kp": [
+    "scope shows the analog waveform: levels, rise/fall times, ringing, noise, ripple",
+    "logic analyzer captures many digital channels for a long time",
+    "protocol decoding (I2C/SPI/UART/CAN) on a logic analyzer",
+    "triggers on specific conditions",
+    "toggle spare GPIOs to measure execution timing"
+   ],
+   "fu": [
+    "How do you measure how long a function takes on real hardware?"
+   ],
+   "ans": "Use the scope for signal integrity: actual voltage levels, slow edges from weak pull-ups, ringing, noise and power-rail dips. Use the logic analyzer for timing and protocols across many digital lines over a long capture, with I2C/SPI/UART decoding. To time code, toggle a spare GPIO at entry and exit and measure the pulse, or use a cycle counter (DWT)."
+  },
+  {
+   "id": "emb-design-node",
+   "topic": "System design",
+   "lv": [
+    1,
+    4
+   ],
+   "d": 2,
+   "type": "design",
+   "q": "Design the firmware for a battery-powered sensor node that reads a sensor every minute and uploads data over Wi-Fi or BLE.",
+   "kp": [
+    "clarify requirements: battery life target, data latency, reliability",
+    "layered architecture: HAL/drivers, services, application",
+    "event or state-machine based, deep sleep between readings, RTC wake",
+    "batch readings and transmit in bursts (radio is the biggest consumer)",
+    "store-and-forward buffer when the link fails, retries with back-off",
+    "power budget calculation",
+    "OTA update, watchdog, configuration in NVM, logging"
+   ],
+   "fu": [
+    "The radio takes 150 mA for 3 seconds per upload. How often can you upload for a 6-month life on a 2000 mAh cell?",
+    "How do you avoid losing data when Wi-Fi is down for a day?"
+   ],
+   "ans": "Start from requirements (battery life, latency, data loss tolerance). Architecture: drivers and HAL, a sensor service, a storage service and a comms service, driven by a small state machine. The MCU deep-sleeps, the RTC wakes it each minute to sample, readings go into a ring buffer in RTC RAM or flash, and the radio connects only every N readings because it dominates consumption. Failed uploads are retried with back-off and data kept until acknowledged. Add OTA, watchdog, config in NVM and a measured power budget."
+  },
+  {
+   "id": "emb-c-vs-embc",
+   "topic": "Embedded C",
+   "lv": [
+    0,
+    2
+   ],
+   "d": 1,
+   "q": "What is the difference between C and Embedded C? Don't give me the textbook line: tell me what actually changes when your C code runs on a microcontroller.",
+   "kp": [
+    "Embedded C is C with extensions/conventions for hardware (ISO TR 18037: fixed-point, named address spaces)",
+    "direct register access through volatile pointers and memory-mapped I/O",
+    "limited RAM/flash: no or restricted malloc, stack size matters",
+    "no OS or an RTOS: startup code, vector table, main never returns",
+    "compiler-specific keywords and intrinsics (interrupt attributes, sections)",
+    "timing and determinism matter, cross-compiler and linker script"
+   ],
+   "fu": [
+    "What happens if main() returns on a bare-metal MCU?",
+    "Why do many teams ban malloc after initialisation?"
+   ],
+   "ans": "The language is the same C; what changes is the environment. On an MCU you talk to hardware through memory-mapped registers with volatile pointers, there is often no OS so startup code and the vector table set things up and main never returns, memory is tiny so dynamic allocation is avoided, and you use compiler extensions for interrupts, sections and intrinsics. Embedded C formally refers to ISO TR 18037 extensions like fixed-point types and address spaces, but in interviews the point is: deterministic, resource-constrained, hardware-facing C built with a cross-compiler and a linker script."
+  },
+  {
+   "id": "emb-c-storage",
+   "topic": "Embedded C",
+   "lv": [
+    0,
+    2
+   ],
+   "d": 1,
+   "q": "Explain the storage classes in C: auto, static, extern and register. Where does each variable live in memory on an MCU?",
+   "kp": [
+    "auto: local, on the stack, lifetime of the block",
+    "static local: retains value, lives in .data/.bss, initialised once",
+    "static global/function: internal linkage, file scope",
+    "extern: declaration of a variable defined elsewhere, no storage allocated",
+    "register: hint only, cannot take its address",
+    "initialised globals in .data (copied from flash at startup), zero ones in .bss"
+   ],
+   "fu": [
+    "What does the startup code do with .data and .bss before main?",
+    "If a static local is not initialised, what is its value and why?"
+   ],
+   "ans": "auto locals live on the stack for the block's lifetime. static locals keep their value between calls and live in .data or .bss; a static at file scope gets internal linkage. extern only declares a variable defined in another file. register is a hint and forbids taking the address. On an MCU, .data initial values are stored in flash and copied to RAM by the startup code, and .bss is zeroed, which is why an uninitialised static is 0."
+  },
+  {
+   "id": "emb-dig-latch-ff",
+   "topic": "Digital electronics",
+   "lv": [
+    0,
+    2
+   ],
+   "d": 1,
+   "q": "What is the difference between a latch and a flip-flop? And what are setup and hold time?",
+   "kp": [
+    "latch is level-sensitive (transparent while enable is active)",
+    "flip-flop is edge-triggered (samples on the clock edge)",
+    "setup time: data must be stable before the clock edge",
+    "hold time: data must stay stable after the edge",
+    "violations cause metastability",
+    "synchronisers (two flip-flops) for asynchronous inputs"
+   ],
+   "fu": [
+    "Why do designers avoid latches in synchronous logic?",
+    "A GPIO input from a push button goes straight into your clocked logic. What can go wrong?"
+   ],
+   "ans": "A latch is level-sensitive: while enable is high the output follows the input. A flip-flop is edge-triggered and only samples at the clock edge, which makes timing analysis predictable. Setup time is how long the data must be stable before the edge, hold time how long after. Violating them can make the flip-flop metastable, so asynchronous signals like a button go through a two-flip-flop synchroniser and are debounced."
+  },
+  {
+   "id": "emb-rtos-gpos",
+   "topic": "RTOS",
+   "lv": [
+    0,
+    3
+   ],
+   "d": 1,
+   "q": "What is the difference between an RTOS and a general purpose OS like Linux? When would you not use an RTOS at all?",
+   "kp": [
+    "determinism: bounded worst-case latency, not average throughput",
+    "priority-based preemptive scheduling",
+    "small footprint, no MMU needed",
+    "GPOS optimises fairness/throughput, has virtual memory, richer drivers",
+    "superloop/bare-metal for simple systems",
+    "hard vs soft real-time"
+   ],
+   "fu": [
+    "Is Linux with PREEMPT_RT a real-time OS?",
+    "What would make you move from a superloop to FreeRTOS?"
+   ],
+   "ans": "An RTOS guarantees bounded, predictable response times with strict priority preemption and a tiny footprint; a GPOS like Linux optimises throughput and fairness, has virtual memory and a huge driver ecosystem but less predictable latency. For a simple device with a few periodic jobs a superloop with interrupts is enough; I'd move to an RTOS when timing requirements of independent activities start interfering, or when I need blocking communication and priorities."
+  },
+  {
+   "id": "emb-scn-isr-long",
+   "topic": "Interrupts & MCU",
+   "lv": [
+    1,
+    4
+   ],
+   "d": 2,
+   "q": "Scenario: a 1 kHz timer interrupt runs your control loop, and after a feature addition the ISR now sometimes takes 1.3 ms. What happens to the system, and how would you find and fix it?",
+   "kp": [
+    "the next interrupt is pending/missed: jitter, overrun, lost samples",
+    "lower-priority interrupts and main loop starve",
+    "measure: toggle a GPIO and scope it, or cycle counter (DWT CYCCNT)",
+    "move work out of the ISR: set a flag/queue and defer to a task",
+    "check worst-case path (floating point, printf, blocking calls)",
+    "add overrun detection"
+   ],
+   "fu": [
+    "How exactly would you measure the ISR's worst-case execution time?",
+    "What changes if this is a safety-relevant control loop?"
+   ],
+   "ans": "When the ISR exceeds the period, the next tick is pending as soon as it exits, so the loop overruns, timing jitter grows, samples are lost and everything below that priority starves. I'd measure it first with a GPIO toggled at entry and exit on a scope or the DWT cycle counter, look for the slow path (floating point, logging, a blocking driver call), then keep only the time-critical part in the ISR and defer the rest to a task through a flag or queue, and add an overrun counter so it can't happen silently again."
+  },
+  {
+   "id": "emb-scn-busoff",
+   "topic": "CAN & automotive networks",
+   "lv": [
+    1,
+    4
+   ],
+   "d": 2,
+   "type": "debug",
+   "q": "Field issue: one ECU on the vehicle CAN bus occasionally goes bus-off, and the other ECUs log timeout DTCs for its messages. Walk me through how you would debug it.",
+   "kp": [
+    "bus-off: transmit error counter over 255 after repeated errors",
+    "check physical layer: termination (60 ohm), wiring, ground offset, connector",
+    "bit timing / sample point mismatch between nodes, oscillator tolerance",
+    "look at error frames with a CAN analyser, which node sees errors first",
+    "recovery strategy: 128 x 11 recessive bits, application-level recovery delay",
+    "reproduce with temperature/vibration, EMI"
+   ],
+   "fu": [
+    "What is your bus-off recovery strategy, and why not recover immediately?",
+    "How would you tell a hardware fault from a bit-timing issue?"
+   ],
+   "ans": "Bus-off means the node's transmit error counter crossed 255, so it's seeing repeated errors while transmitting. I'd log the bus with an analyser and see error frames and which node flags first; check the physical layer (about 60 ohm between CAN-H and CAN-L, wiring, ground offset, connectors); then compare bit timing and sample point across ECUs, since oscillator drift with temperature is a classic cause. For recovery, the controller needs 128 sequences of 11 recessive bits, and the application should back off before rejoining so a faulty node doesn't keep disturbing the bus. Then reproduce it under heat and vibration."
+  },
+  {
+   "id": "emb-scn-watchdog",
+   "topic": "Power & reliability",
+   "lv": [
+    1,
+    4
+   ],
+   "d": 2,
+   "type": "debug",
+   "q": "Devices in the field reset every few days. The watchdog is what resets them, so the product keeps working, but the customer is unhappy. How do you find the real cause?",
+   "kp": [
+    "read the reset cause register at boot and log it",
+    "store a breadcrumb/last task/PC in no-init RAM before the reset",
+    "watchdog kick placement: kick only when all tasks report alive",
+    "suspects: stack overflow, deadlock, heap fragmentation, ISR storm, brown-out",
+    "stress and soak testing, fault injection",
+    "don't hide faults by kicking the dog from a timer ISR"
+   ],
+   "fu": [
+    "Where should the watchdog be kicked in an RTOS system?",
+    "How do you capture useful data when the crash happens in the field?"
+   ],
+   "ans": "The watchdog is hiding a hang, so I'd first make the device tell me why: read and log the reset-cause register at boot, and keep a small no-init RAM area with the last running task, a timestamp and the PC from the watchdog's early-warning interrupt. Then I'd check whether the kick is done properly: only when every task has checked in, never from a timer ISR. Usual suspects are a stack overflow, a deadlock or priority issue, heap fragmentation over days, an interrupt storm or a brown-out. A soak test with stack watermarks and heap statistics usually reproduces it."
+  },
+  {
+   "id": "emb-fota",
+   "topic": "Bootloaders & updates",
+   "lv": [
+    1,
+    4
+   ],
+   "d": 2,
+   "type": "design",
+   "q": "Design a firmware-over-the-air update for an ECU or an IoT device. Power can fail at any moment during the update. How do you make sure the device never bricks?",
+   "kp": [
+    "bootloader stays fixed, application in A/B (dual bank) slots",
+    "download to the inactive slot, verify CRC/hash and signature",
+    "mark new image pending, boot it, confirm after self-test, else roll back",
+    "power-fail safe flag updates (atomic, redundant metadata)",
+    "version/anti-rollback, secure boot chain",
+    "resume interrupted download, battery/voltage check"
+   ],
+   "fu": [
+    "What if the device has flash for only one image?",
+    "How does the bootloader decide the new image is good?"
+   ],
+   "ans": "Keep a small, never-updated bootloader and two application slots. The new image is downloaded into the inactive slot, checked with a hash and a signature, then marked as pending. The bootloader boots it in trial mode; the application confirms itself only after its self-test passes, otherwise a watchdog reset makes the bootloader roll back to the old slot. Metadata updates are atomic with redundant copies so a power cut at any moment leaves one valid choice. Add anti-rollback versioning, check battery before starting, and support resuming the download."
+  },
+  {
+   "id": "emb-scn-shared-uart",
+   "topic": "RTOS",
+   "lv": [
+    1,
+    4
+   ],
+   "d": 2,
+   "q": "Two tasks print debug logs on the same UART and the output is garbled. Later someone also logs from an ISR. How do you fix it properly?",
+   "kp": [
+    "shared resource needs mutual exclusion: mutex around the driver",
+    "better: one logging task owning the UART, others send to a queue",
+    "ISR cannot take a mutex: use the ISR-safe queue send (FromISR) or a ring buffer",
+    "DMA for transmit to avoid blocking",
+    "drop or count messages when the queue is full",
+    "priority inversion risk if a low-priority task holds the mutex"
+   ],
+   "fu": [
+    "Why can't the ISR just take the mutex?",
+    "What happens if the queue fills up?"
+   ],
+   "ans": "A mutex around the UART driver fixes the task-to-task garbling, but the cleaner design is a single logging task that owns the UART and drains a queue; every task pushes formatted messages into it. An ISR must never block on a mutex, so it uses the ISR-safe queue API or a lock-free ring buffer. Transmit with DMA so logging doesn't stall, and when the queue is full drop messages and count them rather than block a real-time task."
+  },
+  {
+   "id": "emb-bsp-driver",
+   "topic": "System design",
+   "lv": [
+    1,
+    4
+   ],
+   "d": 2,
+   "q": "You get a new I2C temperature sensor on a custom board. How would you structure its driver so it is portable and testable, and how do you bring it up?",
+   "kp": [
+    "layering: HAL/bus driver, sensor driver, application",
+    "driver gets bus functions through an interface (function pointers/struct)",
+    "bring-up: check address and pull-ups with a scope/logic analyser, read WHO_AM_I",
+    "handle NACK, timeouts, bus stuck low recovery (clock out 9 pulses)",
+    "unit test the driver with a fake bus",
+    "register map in a header, no magic numbers"
+   ],
+   "fu": [
+    "The sensor NACKs its address. What do you check first?",
+    "How do you recover an I2C bus stuck with SDA low?"
+   ],
+   "ans": "I'd split it into a bus layer (the MCU's I2C HAL), a sensor driver that receives read/write functions through a small interface struct, and the application. That keeps the driver portable and lets me unit-test it against a fake bus. For bring-up: confirm power, pull-ups and the 7-bit address with a logic analyser, then read the ID register before anything else. The driver must handle NACKs and timeouts, and recover a bus stuck low by clocking SCL nine times and sending a stop."
+  }
+ ]
+}
