@@ -1393,6 +1393,2389 @@
    "ans": "Group means skip NaN: BRCA1 is the mean of 2 and 4, so 3.0; TP53 is the mean of 10 and 6 (the NaN is skipped), so 8.0. It prints a Series with BRCA1 3.0 and TP53 8.0.",
    "type": "output",
    "code": "import pandas as pd\nimport numpy as np\ndf = pd.DataFrame({\"gene\": [\"BRCA1\", \"TP53\", \"BRCA1\", \"TP53\", \"TP53\"],\n                   \"expr\": [2, 10, 4, np.nan, 6]})\nprint(df.groupby(\"gene\")[\"expr\"].mean())"
+  },
+  {
+   "id": "bio-sbdd-vs-lbdd",
+   "topic": "Structural bioinformatics & drug discovery",
+   "lv": [
+    1,
+    4
+   ],
+   "d": 2,
+   "q": "Structure-based and ligand-based drug design: when would you use each?",
+   "kp": [
+    "structure-based needs a 3D structure of the target (crystal, cryo-EM, good model): docking, structure-based pharmacophore, MD",
+    "ligand-based uses known actives when no structure exists: QSAR, pharmacophore, similarity and shape screening",
+    "often combined: ligand-based filter then docking",
+    "homology models or AlphaFold can enable structure-based work, with caution",
+    "validate with experimental assays either way"
+   ],
+   "fu": [
+    "What if you have a structure but no known actives?",
+    "How good does a homology model need to be for docking?"
+   ],
+   "ans": "If I have a reliable 3D structure of the target I'd go structure-based: dock a library into the binding site, build a structure-based pharmacophore, and refine with molecular dynamics. With no structure but a set of known actives, ligand-based methods work: 2D and 3D similarity, shape screening, pharmacophore models and QSAR. In practice I'd combine them, using ligand-based filtering to cut the library and docking to prioritise, and always check against experimental assays."
+  },
+  {
+   "id": "bio-docking-limits",
+   "topic": "Structural bioinformatics & drug discovery",
+   "lv": [
+    2,
+    4
+   ],
+   "d": 3,
+   "q": "Your docking run ranks a compound first with a score of minus 11. How much do you trust that number?",
+   "kp": [
+    "docking scores are rough: good at posing, poor at ranking affinity",
+    "scoring functions approximate; usually rigid receptor, limited solvation and entropy treatment",
+    "correlation with experimental affinity is weak across chemotypes",
+    "checks: redock a known ligand (RMSD below 2 angstrom), enrichment on a decoy set, consistent poses across runs",
+    "follow-up: MM-GBSA or free energy perturbation, then assays",
+    "chemical sense: is the pose plausible, are key interactions made?"
+   ],
+   "fu": [
+    "How would you validate your docking protocol before screening?",
+    "What is a decoy set for?"
+   ],
+   "ans": "Not much as an absolute affinity. Docking is decent at generating plausible poses and poor at ranking across different chemotypes, because the scoring functions simplify solvation, entropy and receptor flexibility. Before believing any ranking I'd redock a known ligand and check the RMSD against the crystal pose, and run an enrichment test with decoys. Then I'd rescore top hits with MM-GBSA or free energy methods, look at whether the pose makes the key interactions, and confirm with an assay."
+  },
+  {
+   "id": "bio-md-basics",
+   "topic": "Structural bioinformatics & drug discovery",
+   "lv": [
+    2,
+    4
+   ],
+   "d": 3,
+   "q": "What does a molecular dynamics simulation add that docking doesn't, and what do you check before trusting a trajectory?",
+   "kp": [
+    "MD samples conformations over time: flexibility, induced fit, water and ion effects",
+    "force field choice and parameterisation matter (AMBER, CHARMM); ligand parameters need care",
+    "setup: solvate, neutralise, minimise, equilibrate (NVT then NPT), then production",
+    "convergence checks: RMSD plateau, RMSF per residue, energy stability, replicate runs",
+    "timescale limits: microseconds typically; rare events need enhanced sampling",
+    "analysis: hydrogen bonds, contacts, binding free energy (MM-PBSA)"
+   ],
+   "fu": [
+    "How long a simulation is long enough?",
+    "Why do replicate runs matter?"
+   ],
+   "ans": "MD lets the protein and ligand move, so you see induced fit, water-mediated contacts and whether a docked pose is even stable. Before trusting it I'd check the setup was right (proper solvation, neutralisation, minimisation and equilibration), that the force field and especially the ligand parameters are sound, and that the RMSD plateaus with stable energies. One trajectory proves little, so I'd run replicates with different seeds, and for rare events use enhanced sampling rather than hoping a longer run finds them."
+  },
+  {
+   "id": "bio-lipinski",
+   "topic": "Structural bioinformatics & drug discovery",
+   "lv": [
+    0,
+    3
+   ],
+   "d": 1,
+   "q": "What is Lipinski's rule of five, and why shouldn't you apply it blindly?",
+   "kp": [
+    "guidelines for oral bioavailability: MW below 500, logP below 5, hydrogen bond donors at most 5, acceptors at most 10",
+    "derived from marketed oral drugs, not a law",
+    "many successful drugs break it (natural products, antibiotics, kinase inhibitors, PROTACs)",
+    "doesn't apply to injectables, peptides, or actively transported compounds",
+    "use with other ADMET filters (PAINS, solubility, hERG) as a prioritisation aid"
+   ],
+   "fu": [
+    "What are PAINS compounds?",
+    "How would you filter a virtual library in practice?"
+   ],
+   "ans": "It's a set of guidelines for likely oral bioavailability: molecular weight under 500, logP under 5, at most five hydrogen bond donors and ten acceptors. It came from analysing marketed oral drugs, so it's a rough prior, not a rule: plenty of successful drugs break it, especially natural products and antibiotics, and it doesn't apply to injectables or actively transported compounds. I'd use it alongside PAINS and toxicity filters to prioritise, not to discard chemistry outright."
+  },
+  {
+   "id": "bio-admet",
+   "topic": "Structural bioinformatics & drug discovery",
+   "lv": [
+    1,
+    4
+   ],
+   "d": 2,
+   "q": "Why do teams predict ADMET properties early in a discovery project?",
+   "kp": [
+    "many candidates fail late for pharmacokinetics or toxicity, which is very expensive",
+    "absorption, distribution, metabolism, excretion, toxicity",
+    "in silico predictors: solubility, permeability (Caco-2), CYP inhibition, hERG cardiotoxicity, hepatotoxicity",
+    "cheap filters before synthesis; guide chemistry (metabolic soft spots)",
+    "predictions are approximate: confirm in assays; applicability domain matters"
+   ],
+   "fu": [
+    "What is hERG and why does it matter?",
+    "How would you check whether an ADMET model applies to your compounds?"
+   ],
+   "ans": "Because failures at the pharmacokinetic and toxicity stage are very costly late on, so the earlier you screen them out the better. In silico ADMET gives you cheap estimates of solubility, permeability, metabolic liability through CYP enzymes, hERG cardiotoxicity and hepatotoxicity, which guides which analogues to synthesise. They're only predictions: I'd check whether my compounds are inside the model's applicability domain and confirm the important ones experimentally."
+  },
+  {
+   "id": "bio-qsar-validation",
+   "topic": "Structural bioinformatics & drug discovery",
+   "lv": [
+    2,
+    4
+   ],
+   "d": 3,
+   "q": "How would you validate a QSAR model so that a medicinal chemist would trust it?",
+   "kp": [
+    "train-test split by scaffold or time, not random rows (analogues leak between folds)",
+    "report r squared on an external test set, not just training r squared and internal cross-validation q squared",
+    "y-randomisation (scrambling) to show the model isn't fitting noise",
+    "applicability domain: flag predictions for compounds unlike the training set",
+    "interpretability: which descriptors drive it, does it match chemistry intuition",
+    "prospective test: predict before synthesis, then compare"
+   ],
+   "fu": [
+    "Why is a random split misleading for chemical data?",
+    "What does y-randomisation show?"
+   ],
+   "ans": "Split by scaffold or by date rather than randomly, because close analogues in both train and test make the model look far better than it is. Then report performance on an external test set, run y-randomisation to confirm a scrambled model performs badly, and define an applicability domain so chemists know when a prediction is extrapolation. The convincing test is prospective: predict a batch before synthesis, then compare with the measured data."
+  },
+  {
+   "id": "bio-pocket-detection",
+   "topic": "Structural bioinformatics & drug discovery",
+   "lv": [
+    2,
+    4
+   ],
+   "d": 3,
+   "q": "You have a protein structure and no known ligand. How would you find a druggable pocket?",
+   "kp": [
+    "geometric and energetic pocket detection: fpocket, SiteMap, CASTp",
+    "druggability scoring: volume, enclosure, hydrophobicity",
+    "conservation of residues across orthologs suggests functional sites",
+    "MD or mixed-solvent simulations to find cryptic pockets that open transiently",
+    "known-ligand transfer: structurally similar proteins with bound ligands",
+    "allosteric sites: compare apo and holo structures"
+   ],
+   "fu": [
+    "What is a cryptic pocket?",
+    "How would conservation help?"
+   ],
+   "ans": "I'd run pocket detection like fpocket or SiteMap to get candidate cavities ranked by volume, enclosure and hydrophobicity, and check which residues are conserved across orthologs, since functional sites tend to be conserved. I'd also look for structurally similar proteins in the PDB with bound ligands and map those sites over. Static structures miss cryptic pockets that only open during motion, so mixed-solvent MD or simulations of the apo form can reveal those."
+  },
+  {
+   "id": "bio-assembly-metrics",
+   "topic": "Genome assembly & metagenomics",
+   "lv": [
+    1,
+    4
+   ],
+   "d": 2,
+   "q": "Someone reports their new genome assembly has an N50 of 2 Mb. Is that good? What else would you ask for?",
+   "kp": [
+    "N50 alone is not quality: you can increase it by mis-joining contigs",
+    "ask: total assembly size versus expected genome size, number of contigs, L50",
+    "completeness: BUSCO single-copy orthologs, duplicated fraction",
+    "base accuracy: QV from read mapping, Merqury k-mer completeness",
+    "contamination screening; scaffolding and gaps (N content)",
+    "comparison with a reference or a related species"
+   ],
+   "fu": [
+    "What does a high BUSCO duplication rate suggest?",
+    "How would you detect a mis-join?"
+   ],
+   "ans": "N50 on its own doesn't tell you quality, because wrong joins make it larger. I'd ask for the total size against the expected genome size, the contig count, BUSCO completeness and duplication, a consensus quality estimate like QV or Merqury k-mer completeness, the fraction of Ns, and contamination screening. High BUSCO duplication usually means an unresolved haplotype or redundant contigs, and mis-joins show up as inconsistent long-read or Hi-C coverage across a junction."
+  },
+  {
+   "id": "bio-16s-vs-shotgun",
+   "topic": "Genome assembly & metagenomics",
+   "lv": [
+    1,
+    4
+   ],
+   "d": 2,
+   "q": "For a gut microbiome study, when would you choose 16S rRNA sequencing over shotgun metagenomics?",
+   "kp": [
+    "16S: cheap, works with low biomass and host-contaminated samples, genus-level resolution, amplicon bias (primer choice, copy number)",
+    "shotgun: species and strain resolution, functional genes and pathways, viruses and fungi, but expensive and sensitive to host DNA",
+    "16S for large cohorts and screening; shotgun for mechanism and function",
+    "ASVs (DADA2) rather than OTUs now; reference database choice matters (SILVA, GTDB)",
+    "compositional data: use CLR or specialised methods, not raw proportions"
+   ],
+   "fu": [
+    "Why is microbiome data compositional, and why does that matter?",
+    "What's the difference between an OTU and an ASV?"
+   ],
+   "ans": "16S is cheap and tolerates low biomass and host DNA, so it suits big cohorts and screening, but it gives genus-level resolution at best and carries primer and copy-number bias. Shotgun gives species or strain resolution plus functional potential and non-bacterial members, at higher cost and with host DNA eating your reads. I'd use ASVs from DADA2 rather than OTUs, pick the database carefully, and remember the data are compositional, so I'd use CLR transforms or tools built for that rather than comparing raw proportions."
+  },
+  {
+   "id": "bio-amr-surveillance",
+   "topic": "Genome assembly & metagenomics",
+   "lv": [
+    2,
+    4
+   ],
+   "d": 3,
+   "q": "A hospital in India wants to track antimicrobial resistance from bacterial isolates. What would you build?",
+   "kp": [
+    "whole-genome sequencing of isolates; assembly and species ID (Kraken2, MLST)",
+    "AMR gene detection: ResFinder, CARD, AMRFinderPlus; point mutations too (gyrA, rpoB)",
+    "correlate genotype with phenotypic AST results; report discrepancies",
+    "outbreak detection: core genome SNP distances, phylogeny over time and ward",
+    "plasmid and mobile element analysis for transmissible resistance",
+    "dashboard, turnaround, and linking to infection control action"
+   ],
+   "fu": [
+    "Why doesn't genotype always predict phenotype?",
+    "How would you tell an outbreak from unrelated cases?"
+   ],
+   "ans": "Sequence the isolates, identify the species and sequence type, then call acquired resistance genes with AMRFinderPlus or CARD plus known resistance point mutations. I'd always compare with phenotypic susceptibility results and investigate discrepancies, since expression, efflux and new mechanisms mean genotype doesn't fully predict phenotype. For outbreaks I'd build a core-genome SNP phylogeny and look at pairwise distances with ward and date, and check plasmids, because transmissible resistance changes the infection-control response."
+  },
+  {
+   "id": "bio-pathogen-id",
+   "topic": "Genome assembly & metagenomics",
+   "lv": [
+    1,
+    4
+   ],
+   "d": 2,
+   "q": "A clinical metagenomics sample returns 80 species in the report. How do you decide what's real and clinically relevant?",
+   "kp": [
+    "most reads are host; depth on microbial reads is limited",
+    "contamination from reagents and environment (kitome): use negative controls from the same batch",
+    "read counts and genome coverage breadth, not just presence of a few reads",
+    "known pathogens versus commensals for that body site",
+    "relative abundance compared with controls; confirm with PCR or culture",
+    "clinical correlation with the patient's presentation"
+   ],
+   "fu": [
+    "Why do negative controls matter so much here?",
+    "Would you trust a species called from 20 reads?"
+   ],
+   "ans": "Most of what's listed will be host, reagent contamination or commensal flora. I'd compare against negative controls run in the same batch, since reagent kits carry their own microbes, and look at coverage breadth across the genome rather than a handful of reads, which can come from misclassification. Then filter by what's plausible for that body site, compare abundance with controls, and confirm a candidate pathogen with PCR or culture, interpreting it alongside the clinical picture."
+  },
+  {
+   "id": "bio-sql-patient-query",
+   "topic": "Databases & SQL",
+   "lv": [
+    1,
+    4
+   ],
+   "d": 2,
+   "q": "You have a samples table and a variants table. How would you find patients who carry a pathogenic variant in any of five genes, with their sample dates?",
+   "kp": [
+    "join variants to samples on sample_id",
+    "filter gene IN (...) AND classification = 'Pathogenic'",
+    "SELECT DISTINCT patient_id to avoid duplicates from multiple variants",
+    "index on gene and classification for speed",
+    "careful with NULL classifications",
+    "consider likely pathogenic too, and date range filters"
+   ],
+   "fu": [
+    "What if a patient has three such variants, how do you avoid duplicate rows?",
+    "Which indexes would you add?"
+   ],
+   "ans": "A join on sample_id with a WHERE on gene IN the five and classification in pathogenic or likely pathogenic, selecting distinct patient IDs plus the sample date, or using a GROUP BY with a count if I want how many each carries. Duplicates come from multiple matching variants per patient, so DISTINCT or aggregation handles it. For speed I'd index the variants table on gene and classification and on sample_id for the join, and watch out for NULL classifications, which a simple equality filter drops silently."
+  },
+  {
+   "id": "bio-schema-design",
+   "topic": "Databases & SQL",
+   "lv": [
+    2,
+    4
+   ],
+   "d": 3,
+   "q": "Design the database tables for a lab that stores patients, samples, sequencing runs and variants. What are the key relationships?",
+   "kp": [
+    "patients one-to-many samples; samples one-to-many runs (re-runs); runs one-to-many variant calls",
+    "variant definition table (chrom, pos, ref, alt, build) separate from per-sample observations",
+    "classification table with history and who signed it (audit)",
+    "normalise to avoid repeating variant annotations per sample",
+    "indexes on sample_id, variant key, gene; store reference build explicitly",
+    "soft deletes and audit trail for clinical traceability"
+   ],
+   "fu": [
+    "Why separate the variant definition from the observation?",
+    "How would you store a classification that changes over time?"
+   ],
+   "ans": "Patients have many samples, samples can have several sequencing runs, and runs produce variant observations. I'd keep a canonical variant table keyed by build, chromosome, position, ref and alt with its annotations, and a separate observation table linking sample, variant, genotype, depth and allele fraction, so annotations aren't duplicated per patient. Classifications go in their own table with the evidence, the classifier and a timestamp, appended rather than overwritten, so you can show what was known when a report was signed."
+  },
+  {
+   "id": "bio-api-data-pull",
+   "topic": "Databases & SQL",
+   "lv": [
+    1,
+    4
+   ],
+   "d": 2,
+   "q": "You need gene-level annotations for 30,000 genes from a public REST API that allows 10 requests per second. How would you write that script?",
+   "kp": [
+    "batch endpoints first if available; avoid one request per gene",
+    "respect rate limits: throttle, not just sleep blindly; use a token bucket",
+    "retry with exponential backoff on 429 and 5xx; don't hammer",
+    "cache responses to disk so reruns don't refetch",
+    "handle partial failures and resume; log what failed",
+    "check the API's terms and whether a bulk download exists"
+   ],
+   "fu": [
+    "What would you do if the API goes down halfway through?",
+    "Why check for a bulk download first?"
+   ],
+   "ans": "First I'd check whether there's a bulk file or a batch endpoint, because 30,000 single requests is the wrong approach when a download exists. Otherwise I'd throttle under the limit, cache every response to disk keyed by gene so a rerun doesn't refetch, retry 429s and 5xx with exponential backoff, and write progress so the script resumes where it stopped. I'd log failures separately and report them rather than silently producing an incomplete table."
+  },
+  {
+   "id": "bio-hla-typing",
+   "topic": "Immunoinformatics & biologics",
+   "lv": [
+    2,
+    4
+   ],
+   "d": 3,
+   "q": "Why is HLA typing from sequencing data harder than calling ordinary SNPs?",
+   "kp": [
+    "HLA genes are the most polymorphic in the genome: thousands of alleles",
+    "reads from a divergent allele map poorly to the single reference: reference bias",
+    "high similarity between paralogous HLA genes causes mismapping",
+    "specialised tools realign to allele databases (IMGT/HLA): OptiType, HLA-LA, xHLA",
+    "resolution levels (two-field versus four-field) matter for transplant versus research",
+    "needs good depth over the region"
+   ],
+   "fu": [
+    "Why does reference bias matter here specifically?",
+    "What resolution would a transplant lab need?"
+   ],
+   "ans": "HLA is the most polymorphic region in the genome, so a patient's allele can differ from the reference enough that reads mismap or fail to map, and the neighbouring HLA genes are similar enough to attract each other's reads. Standard variant calling against one reference therefore misses alleles. Dedicated tools align candidate reads against the IMGT/HLA allele database and infer the best allele pair. Transplant matching needs high-resolution typing, which usually means a validated targeted assay rather than incidental exome data."
+  },
+  {
+   "id": "bio-neoantigen",
+   "topic": "Immunoinformatics & biologics",
+   "lv": [
+    2,
+    4
+   ],
+   "d": 3,
+   "q": "Explain the pipeline for predicting neoantigens from a tumour sample.",
+   "kp": [
+    "call somatic variants from tumour-normal sequencing",
+    "translate to mutated peptide sequences (missense, frameshift, fusions)",
+    "HLA type the patient from the normal sample",
+    "predict peptide-MHC binding (NetMHCpan) and, for class II, CD4 epitopes",
+    "filter: expression of the gene in tumour RNA-seq, allele fraction, clonality",
+    "rank by binding, dissimilarity from self and immunogenicity models; validate experimentally"
+   ],
+   "fu": [
+    "Why do you need RNA-seq here?",
+    "Why does clonality matter for a vaccine?"
+   ],
+   "ans": "Call somatic mutations against the matched normal, translate each into the mutant peptide, HLA type the patient, then predict binding of the mutant peptides to their HLA alleles with NetMHCpan. The crucial filters are biological: the gene must actually be expressed in the tumour RNA-seq, and the mutation should be clonal, since a subclonal neoantigen is only present in part of the tumour. Then rank by predicted binding, difference from self-peptides and immunogenicity, and test the shortlist experimentally."
+  },
+  {
+   "id": "bio-antibody-eng",
+   "topic": "Immunoinformatics & biologics",
+   "lv": [
+    2,
+    4
+   ],
+   "d": 3,
+   "q": "A biologics team wants to reduce immunogenicity of a mouse-derived antibody. What can computational work contribute?",
+   "kp": [
+    "humanisation: graft CDRs onto a human framework; choose the closest human germline",
+    "back-mutations at Vernier residues to retain affinity; model the structure",
+    "T-cell epitope prediction on the sequence to flag immunogenic peptides and deimmunise",
+    "developability: aggregation-prone regions, charge patches, glycosylation sites, hydrophobicity",
+    "structure modelling and MD for CDR loop conformation",
+    "experimental confirmation of affinity and stability is essential"
+   ],
+   "fu": [
+    "What is a Vernier residue?",
+    "What developability red flags would you look for?"
+   ],
+   "ans": "I'd identify the closest human germline framework and graft the CDRs onto it, keeping the Vernier residues that support loop conformation, and model the structure to check the paratope is preserved. Then run T-cell epitope prediction across the sequence and design away strong predicted epitopes where affinity allows. Alongside that, check developability in silico: aggregation-prone patches, unusual charge distribution, unpaired cysteines, and glycosylation or deamidation sites. Everything then needs binding and stability assays to confirm."
+  },
+  {
+   "id": "bio-rwe-basics",
+   "topic": "Clinical trials & real-world evidence",
+   "lv": [
+    1,
+    4
+   ],
+   "d": 2,
+   "q": "What is real-world evidence, and why can't you analyse a claims database like a randomised trial?",
+   "kp": [
+    "RWE comes from EHRs, claims, registries, pharmacy data: routine care, not a protocol",
+    "no randomisation: confounding by indication (sicker patients get different drugs)",
+    "missing and irregular data, coding errors, loss to follow-up",
+    "methods: propensity score matching or weighting, new-user active-comparator designs, sensitivity analyses",
+    "immortal time bias, selection bias",
+    "RWE supports label extensions and safety, it doesn't replace efficacy trials"
+   ],
+   "fu": [
+    "What is confounding by indication?",
+    "What is immortal time bias?"
+   ],
+   "ans": "Real-world evidence comes from data collected in routine care: electronic health records, insurance claims, registries. The big difference is that nobody randomised treatment, so patients on one drug differ systematically from those on another, often by severity, which is confounding by indication. You handle it with propensity scores, new-user active-comparator designs and careful sensitivity analyses, and you watch for immortal time bias from how follow-up windows are defined. It's strong for safety and utilisation, weaker for efficacy claims."
+  },
+  {
+   "id": "bio-cdisc",
+   "topic": "Clinical trials & real-world evidence",
+   "lv": [
+    1,
+    4
+   ],
+   "d": 2,
+   "q": "A pharma client asks for your analysis in CDISC SDTM and ADaM format. What does that mean, and why do they insist?",
+   "kp": [
+    "CDISC: data standards for regulatory submission",
+    "SDTM: standardised raw collected data by domain (DM, AE, LB, EX)",
+    "ADaM: analysis-ready datasets traceable back to SDTM, one row per analysis unit",
+    "define.xml documents the structure and derivations",
+    "regulators (FDA, PMDA) require it; makes review and reuse possible",
+    "traceability: every derived value must be traceable to source"
+   ],
+   "fu": [
+    "What does traceability mean here in practice?",
+    "Why not just submit the statistical outputs?"
+   ],
+   "ans": "CDISC is the set of data standards regulators expect. SDTM holds the collected data in standard domains like demographics, adverse events and labs, and ADaM holds analysis-ready datasets built from SDTM, each derivation traceable back to its source, with define.xml documenting the structure. They insist because agencies like the FDA require it and because a reviewer must be able to reproduce every number in the report from the submitted data, not take the statistics on trust."
+  },
+  {
+   "id": "bio-trial-endpoints",
+   "topic": "Clinical trials & real-world evidence",
+   "lv": [
+    2,
+    4
+   ],
+   "d": 3,
+   "q": "A trial's primary endpoint misses significance, but three secondary endpoints are significant. How do you interpret that?",
+   "kp": [
+    "the primary endpoint is what the trial was powered and pre-specified for: the trial is negative",
+    "secondary endpoints need multiplicity control; unadjusted significance is hypothesis-generating",
+    "hierarchical testing procedures: once the primary fails, later tests are not confirmatory",
+    "risk of cherry-picking and post hoc narrative",
+    "honest reporting; can motivate a new, properly powered trial",
+    "check pre-registration and the statistical analysis plan"
+   ],
+   "fu": [
+    "What is a hierarchical testing strategy?",
+    "How would you phrase this in the report?"
+   ],
+   "ans": "Formally the trial is negative: the primary endpoint is what it was designed, powered and pre-registered to test. Secondary endpoints are usually tested in a pre-specified hierarchy, and once the primary fails, later tests are exploratory rather than confirmatory, so unadjusted significance there is hypothesis-generating. I'd report it that way, resist building a story around the secondaries, and suggest a properly powered trial of that hypothesis if the biology supports it."
+  },
+  {
+   "id": "bio-marker-selection",
+   "topic": "Agri-genomics & applied biology",
+   "lv": [
+    2,
+    4
+   ],
+   "d": 3,
+   "q": "A seed company wants to use genomics to breed a drought-tolerant variety faster. What would you propose?",
+   "kp": [
+    "genotype a diverse panel and phenotype for the trait under stress",
+    "GWAS or QTL mapping in a biparental population to find associated regions",
+    "marker-assisted selection for large-effect QTLs",
+    "genomic selection: train a model predicting breeding value from genome-wide markers, for polygenic traits",
+    "cross-validate; retrain each cycle; population structure and relatedness in the model",
+    "phenotyping quality is usually the bottleneck"
+   ],
+   "fu": [
+    "Marker-assisted or genomic selection, how do you choose?",
+    "Why is phenotyping the bottleneck?"
+   ],
+   "ans": "Genotype a diverse panel and phenotype it properly under controlled drought stress, then map associations by GWAS or QTL analysis. If the trait has a few large-effect loci, marker-assisted selection works. Drought tolerance is usually polygenic, so genomic selection fits better: train a model predicting breeding value from genome-wide markers, account for relatedness and structure, cross-validate, and retrain each breeding cycle. The limiting factor is almost always consistent, high-quality phenotyping, not the genotyping."
+  },
+  {
+   "id": "bio-explain-to-clinician",
+   "topic": "Project and domain judgement",
+   "lv": [
+    1,
+    4
+   ],
+   "d": 2,
+   "q": "A clinician asks why your pipeline didn't find a cause for their patient when they're sure it's genetic. How do you handle that conversation?",
+   "kp": [
+    "acknowledge and explain the limits honestly without jargon",
+    "possible reasons: variant outside the tested region (deep intronic, regulatory, repeat expansion), CNV or structural variant missed, low coverage in a gene, VUS that can't be called, non-genetic or different gene",
+    "offer concrete next steps: reanalysis later, genome instead of exome, trio, RNA studies, specific targeted tests",
+    "share the coverage limitations for the relevant genes",
+    "stay collaborative: they know the phenotype, you know the data"
+   ],
+   "fu": [
+    "What would you check first in the data?",
+    "How often does reanalysis find something new?"
+   ],
+   "ans": "First I'd go back to the data and check coverage of the genes they suspect, whether a CNV or repeat expansion could have been missed, and whether any VUS fits the phenotype. Then I'd explain plainly what the test can and can't see: deep intronic and regulatory variants, repeat expansions and some structural variants are outside an exome's reach. And I'd offer next steps rather than a dead end: trio testing, a genome, RNA studies, a targeted test, or reanalysis in a year as knowledge improves."
+  },
+  {
+   "id": "bio-disagree-senior",
+   "topic": "Project and domain judgement",
+   "lv": [
+    1,
+    4
+   ],
+   "d": 2,
+   "q": "Your senior insists a variant is pathogenic for the report. Your analysis says it's a VUS. What do you do?",
+   "kp": [
+    "first understand their reasoning: they may have evidence you don't (clinical, previous cases)",
+    "present your evidence against the ACMG criteria, specifically which criteria do and don't apply",
+    "disagreement is normal: labs have variant review meetings for exactly this",
+    "escalate through the defined process, not by arguing in email",
+    "document both positions; the signing pathologist or lab director decides",
+    "patient safety over ego, either direction"
+   ],
+   "fu": [
+    "What if you still disagree after the meeting?",
+    "Why does documentation matter here?"
+   ],
+   "ans": "I'd ask what evidence they're using, because they may know of a previous case or clinical detail I don't. Then I'd lay out my classification criterion by criterion against ACMG, so we discuss evidence rather than opinion. Labs have variant review meetings for this, and the lab director signs. If I still disagreed I'd ask for my dissent to be documented, because an over-called pathogenic result leads to real clinical action, and the record matters if the variant is reclassified later."
+  },
+  {
+   "id": "bio-project-walkthrough",
+   "topic": "Project and domain judgement",
+   "lv": [
+    0,
+    4
+   ],
+   "d": 2,
+   "q": "Pick the analysis you're most proud of. What was the question, what did you actually do, and what would you do differently now?",
+   "kp": [
+    "clear problem statement and why it mattered",
+    "their own contribution, specifically, versus the team's",
+    "real technical detail: data size, tools, parameters, decisions made",
+    "a problem they hit and how they solved it",
+    "honest reflection on limitations and what they'd change",
+    "impact: what the result changed"
+   ],
+   "fu": [
+    "What was the hardest decision in that analysis?",
+    "If you had twice the data, what would you do?"
+   ],
+   "ans": "Strong answers name a concrete question, explain the data and the choices made, own a specific contribution, describe one real obstacle and how it was diagnosed, and end with an honest limitation and what they'd change. Vague tool lists without decisions, or claiming the whole team's work, is what loses marks."
+  },
+  {
+   "id": "bio-learning-field",
+   "topic": "Project and domain judgement",
+   "lv": [
+    0,
+    4
+   ],
+   "d": 1,
+   "q": "This field changes fast. How do you keep up, and what's something you've learned in the last six months?",
+   "kp": [
+    "concrete sources: specific journals, preprints, tool release notes, community forums (Biostars, Bioconductor support)",
+    "practice: trying a new tool on their own data, reproducing a paper",
+    "a specific recent example with substance, not a buzzword",
+    "awareness of what changed and why it matters for their work",
+    "honest about depth: 'I've read about it' versus 'I've used it'"
+   ],
+   "fu": [
+    "How would you evaluate whether a new tool is worth adopting?",
+    "What did you find hardest about it?"
+   ],
+   "ans": "Good answers name concrete sources and, crucially, a specific thing they learned and actually used, with an honest line on how deeply. Naming a trendy tool without being able to say what problem it solved is a weak answer."
+  },
+  {
+   "id": "bio-bad-data-pushback",
+   "topic": "Project and domain judgement",
+   "lv": [
+    1,
+    4
+   ],
+   "d": 2,
+   "q": "Your manager needs the analysis by tomorrow, but you've found a QC problem that makes the results unreliable. What do you do?",
+   "kp": [
+    "tell them immediately, with the specific evidence and the impact on conclusions",
+    "offer options: deliver with clearly stated caveats, deliver a partial analysis that is sound, or re-run",
+    "quantify the risk: what decision would change if the data are wrong",
+    "don't quietly deliver a result you don't believe",
+    "propose a fix and timeline",
+    "escalate if pressured to hide it"
+   ],
+   "fu": [
+    "What if they tell you to deliver it anyway?",
+    "How would you phrase the caveat in the report?"
+   ],
+   "ans": "I'd raise it straight away with the specific evidence and what it does to the conclusions, not after delivering. Then give options: deliver the parts that are sound, deliver with explicit caveats in writing, or re-run with a timeline. The test is what decision depends on this result; if a patient report or an expensive experiment hangs on it, the caveat has to be in the document, not just in conversation. What I wouldn't do is quietly hand over a number I don't trust."
+  },
+  {
+   "id": "bio-mutation-types",
+   "topic": "Molecular biology & genetics",
+   "lv": [
+    0,
+    2
+   ],
+   "d": 1,
+   "q": "Walk me through the kinds of point mutations in a coding sequence, and which one you'd worry about most in a patient report.",
+   "kp": [
+    "synonymous (silent): same amino acid, usually benign but can affect splicing",
+    "missense: different amino acid, effect depends on the residue and domain",
+    "nonsense: premature stop codon, often loss of function via nonsense-mediated decay",
+    "frameshift from indels not in multiples of three",
+    "in-frame indels remove or add amino acids",
+    "loss-of-function variants in a gene where LoF causes disease are the most serious"
+   ],
+   "fu": [
+    "Can a synonymous variant ever be pathogenic?",
+    "Why doesn't a stop codon in the last exon always trigger NMD?"
+   ],
+   "ans": "Synonymous changes keep the amino acid, missense changes it, nonsense creates a premature stop, and indels that aren't a multiple of three shift the frame. Nonsense and frameshift variants usually cause loss of function through nonsense-mediated decay, so in a gene where loss of function causes the disease they worry me most. A synonymous variant can still matter if it disrupts splicing, and a stop in the last exon often escapes NMD."
+  },
+  {
+   "id": "bio-gene-structure",
+   "topic": "Molecular biology & genetics",
+   "lv": [
+    0,
+    2
+   ],
+   "d": 1,
+   "q": "Draw me a eukaryotic gene in words, from the promoter to the polyA tail. Where can a variant sit and still affect the protein?",
+   "kp": [
+    "promoter and enhancers upstream regulate transcription",
+    "5' UTR, start codon, exons and introns, stop codon, 3' UTR",
+    "splice donor GT and acceptor AG at intron ends",
+    "polyadenylation signal in the 3' UTR",
+    "regulatory variants change expression, splice variants change the transcript, coding variants change the protein",
+    "UTR variants can affect translation or mRNA stability (miRNA sites)"
+   ],
+   "fu": [
+    "What is a Kozak sequence?",
+    "How would you find enhancers for a gene?"
+   ],
+   "ans": "Upstream there's the promoter and distal enhancers, then the transcript: 5' UTR, the start codon in the first coding exon, exons separated by introns with GT donor and AG acceptor sites, the stop codon, and the 3' UTR with the polyadenylation signal. A variant can change the protein directly in exons, change the transcript at splice sites, or change how much is made through promoters, enhancers or UTR elements like miRNA binding sites."
+  },
+  {
+   "id": "bio-pcr-qpcr",
+   "topic": "Molecular biology & genetics",
+   "lv": [
+    0,
+    2
+   ],
+   "d": 1,
+   "q": "What's the difference between PCR and qPCR? If a sample's Ct value is 22 and another's is 25, what does that tell you?",
+   "kp": [
+    "PCR amplifies a target exponentially; endpoint on a gel",
+    "qPCR measures fluorescence every cycle (SYBR or TaqMan probe)",
+    "Ct is the cycle where signal crosses the threshold",
+    "lower Ct means more starting template",
+    "three cycles apart is roughly 2 cubed, about 8-fold, assuming 100% efficiency",
+    "normalise to a reference gene (delta delta Ct)"
+   ],
+   "fu": [
+    "Why do you need a housekeeping gene?",
+    "What does a melt curve tell you?"
+   ],
+   "ans": "PCR just amplifies and you look at the end product, qPCR reads fluorescence every cycle so you can quantify. Ct is the cycle where the signal crosses the threshold, and fewer cycles means more starting template. A 3-cycle difference is about 8-fold at perfect doubling, but you normalise to a reference gene using delta delta Ct and check efficiency before trusting that."
+  },
+  {
+   "id": "bio-sanger-vs-ngs",
+   "topic": "Molecular biology & genetics",
+   "lv": [
+    0,
+    2
+   ],
+   "d": 1,
+   "q": "When would a lab still use Sanger sequencing instead of NGS today?",
+   "kp": [
+    "Sanger: one amplicon at a time, long accurate reads around 800 bases",
+    "cheap and fast for a few targets",
+    "standard for confirming NGS variants and for family segregation testing",
+    "can't detect low-level mosaic or somatic variants below about 15-20%",
+    "NGS: massively parallel, many genes or samples at once, quantitative allele fractions"
+   ],
+   "fu": [
+    "Why can't Sanger detect a 5% tumour variant?",
+    "Do you think NGS variants always need Sanger confirmation?"
+   ],
+   "ans": "Sanger reads one amplicon at a time with very high accuracy, so it's still used to confirm a specific NGS finding, test family members for a known variant, or check a single gene quickly. It can't see variants present in less than about 15-20% of the DNA, so for mosaicism, tumours or many genes at once NGS wins. Many labs now skip Sanger for high-quality NGS calls once they've validated their pipeline."
+  },
+  {
+   "id": "bio-cnv",
+   "topic": "Molecular biology & genetics",
+   "lv": [
+    0,
+    3
+   ],
+   "d": 2,
+   "q": "What is a copy number variant, and how would you detect one?",
+   "kp": [
+    "deletion or duplication of a segment, from kilobases to megabases",
+    "can remove whole genes or change dosage",
+    "detection: karyotype (very large), FISH, chromosomal microarray (CMA), MLPA for known exons, read depth from NGS",
+    "exome CNV calling uses depth ratios against a panel of reference samples",
+    "confirm with an orthogonal method"
+   ],
+   "fu": [
+    "Why is exome CNV calling noisier than genome?",
+    "What is MLPA good for?"
+   ],
+   "ans": "A CNV is a deletion or duplication of a DNA segment, which can delete a gene or change its dosage. Big ones show on karyotype, chromosomal microarray is the standard for many syndromes, MLPA checks specific exons, and from sequencing you compare read depth against a panel of normal samples. Exome CNV calls are noisy because capture is uneven, so I'd confirm with MLPA, qPCR or microarray."
+  },
+  {
+   "id": "bio-epigenetics",
+   "topic": "Molecular biology & genetics",
+   "lv": [
+    1,
+    3
+   ],
+   "d": 2,
+   "q": "What is DNA methylation, and how would you measure it genome-wide?",
+   "kp": [
+    "methyl group on cytosine, mostly at CpG sites",
+    "promoter CpG island methylation usually silences genes",
+    "bisulfite converts unmethylated C to U (read as T); methylated C stays C",
+    "whole-genome bisulfite sequencing, RRBS, methylation arrays (EPIC)",
+    "long reads detect methylation directly",
+    "cancer: promoter hypermethylation of tumour suppressors, global hypomethylation"
+   ],
+   "fu": [
+    "Why does bisulfite make alignment harder?",
+    "What is imprinting?"
+   ],
+   "ans": "It's a methyl group added to cytosine, mostly at CpG sites; methylated CpG islands at promoters usually switch genes off. Bisulfite treatment turns unmethylated C into U, read as T, while methylated C stays, so you compare C versus T at each CpG. Options are whole-genome bisulfite sequencing, RRBS for CpG-rich regions, EPIC arrays for cheap large cohorts, or Nanopore and PacBio which detect it directly."
+  },
+  {
+   "id": "bio-penetrance",
+   "topic": "Molecular biology & genetics",
+   "lv": [
+    1,
+    4
+   ],
+   "d": 2,
+   "q": "A well-known pathogenic BRCA1 variant is found in a 70-year-old woman who never had cancer. Does that make the variant benign?",
+   "kp": [
+    "no: incomplete penetrance, not everyone with the variant gets the disease",
+    "age-dependent penetrance; lifetime risk, not certainty",
+    "variable expressivity: different severity",
+    "modifiers: other genes, environment, chance",
+    "one unaffected carrier is weak evidence; classification uses many lines of evidence"
+   ],
+   "fu": [
+    "What is the difference between penetrance and expressivity?",
+    "How would this affect genetic counselling for her daughters?"
+   ],
+   "ans": "No. BRCA1 variants have incomplete, age-dependent penetrance: a high lifetime risk, not a certainty, so some carriers never develop cancer. One healthy carrier barely moves the classification, which rests on case-control data, segregation, functional studies and more. Her daughters still have a 50% chance of carrying it and would be counselled on that risk."
+  },
+  {
+   "id": "bio-mito-inheritance",
+   "topic": "Molecular biology & genetics",
+   "lv": [
+    0,
+    3
+   ],
+   "d": 2,
+   "q": "How is mitochondrial DNA inherited, and what is heteroplasmy? Why does it matter when you analyse sequencing data?",
+   "kp": [
+    "mtDNA inherited maternally",
+    "many copies per cell; heteroplasmy is a mix of normal and mutant copies",
+    "disease severity depends on the fraction of mutant copies and the tissue",
+    "in NGS, heteroplasmy shows up as an allele fraction between 0 and 100%",
+    "nuclear mitochondrial segments (NUMTs) can cause false calls",
+    "calling needs a mito-aware caller (GATK Mutect2 in mitochondria mode)"
+   ],
+   "fu": [
+    "Why could blood and muscle give different heteroplasmy levels?",
+    "What are NUMTs?"
+   ],
+   "ans": "mtDNA comes only from the mother, and each cell has hundreds of copies, so a cell can carry a mix of normal and mutant mtDNA: that's heteroplasmy. Symptoms depend on the mutant fraction in the affected tissue, which can differ between blood and muscle. In sequencing it appears as an intermediate allele fraction, and you need a mitochondria-aware caller and care with nuclear copies of mitochondrial DNA, NUMTs, that can create false variants."
+  },
+  {
+   "id": "bio-wgs-wes-panel",
+   "topic": "NGS technology",
+   "lv": [
+    0,
+    3
+   ],
+   "d": 1,
+   "q": "A clinician asks whether to order a gene panel, an exome or a whole genome for a child with developmental delay. How would you advise?",
+   "kp": [
+    "panel: few genes, deep coverage, cheap, fast, easy interpretation, but limited",
+    "exome: about 2% of the genome, all coding exons, good diagnostic yield for Mendelian disease",
+    "genome: uniform coverage, non-coding, structural variants and CNVs better, costlier, more data to interpret",
+    "trio testing raises yield",
+    "consider cost, turnaround, prior tests (microarray), phenotype specificity",
+    "reanalysis of exome data later is possible"
+   ],
+   "fu": [
+    "What would a genome find that an exome misses?",
+    "Why is a trio better than a proband alone?"
+   ],
+   "ans": "If the phenotype points clearly to a few genes, a panel is fast and cheap. For developmental delay, which has hundreds of possible genes, an exome is the usual choice, ideally as a trio so de novo variants stand out. A genome costs more but covers non-coding regions evenly and detects CNVs and structural variants better, so it's a good first-tier test where budget allows or after a negative exome."
+  },
+  {
+   "id": "bio-umi",
+   "topic": "NGS technology",
+   "lv": [
+    1,
+    4
+   ],
+   "d": 2,
+   "q": "What are UMIs, and when are they worth the extra cost?",
+   "kp": [
+    "unique molecular identifiers: random barcodes added to each original molecule before PCR",
+    "reads sharing a UMI come from one molecule: collapse them into a consensus",
+    "removes PCR duplicates accurately even at high depth",
+    "error correction: a true variant appears in all reads of a family",
+    "essential for liquid biopsy and low-frequency somatic variants, and for single-cell counting"
+   ],
+   "fu": [
+    "How would you handle errors inside the UMI itself?",
+    "Why not just remove duplicates by alignment position?"
+   ],
+   "ans": "UMIs are short random barcodes attached to each original DNA or RNA molecule before amplification. Reads with the same UMI and position came from one molecule, so you collapse them into a consensus read, which removes PCR duplicates precisely and cancels PCR and sequencing errors. They're essential when you hunt variants below 1%, like cell-free DNA in liquid biopsy, and for counting molecules in single-cell RNA-seq. Position-based deduplication fails at high depth because unrelated molecules share start positions by chance."
+  },
+  {
+   "id": "bio-index-hopping",
+   "topic": "NGS technology",
+   "lv": [
+    1,
+    4
+   ],
+   "d": 2,
+   "q": "After demultiplexing a run, a negative control sample has a few thousand reads. What could cause that, and is it a problem?",
+   "kp": [
+    "index hopping on patterned flow cells (free adapters swap indexes)",
+    "barcode misassignment from sequencing errors in the index",
+    "real contamination in the lab",
+    "unique dual indexes (UDI) reduce misassignment",
+    "compare read counts with other samples; check which organism or sample the reads match",
+    "matters for low-frequency calls and for pathogen detection"
+   ],
+   "fu": [
+    "What are unique dual indexes?",
+    "How would you set a reporting threshold for a pathogen panel?"
+   ],
+   "ans": "A few thousand reads in a blank usually come from index misassignment: index hopping on patterned flow cells or errors in the index read, plus possible real contamination at library prep. Using unique dual indexes makes hopped reads undemultiplexable, so they're dropped. It's a real problem for low-level somatic variants or pathogen detection, so I'd check what the reads match, compare with the other samples' volumes, and set thresholds relative to the controls."
+  },
+  {
+   "id": "bio-gc-bias",
+   "topic": "NGS technology",
+   "lv": [
+    1,
+    3
+   ],
+   "d": 2,
+   "q": "Coverage across your exome dips badly in GC-rich first exons. Why does that happen, and what can you do?",
+   "kp": [
+    "PCR and capture are less efficient in very high or low GC regions",
+    "first exons and CpG islands are GC-rich",
+    "check with Picard CollectGcBiasMetrics or mosdepth by target",
+    "wet lab: PCR-free libraries, better polymerase, optimised capture",
+    "analysis: report low-coverage regions, fill gaps with Sanger, GC-aware CNV normalisation"
+   ],
+   "fu": [
+    "Why do low-coverage regions matter in a clinical report?",
+    "How does GC bias affect CNV calling?"
+   ],
+   "ans": "GC-rich regions denature poorly and amplify and capture less efficiently, and first exons sit in CpG islands, so they drop out. I'd quantify it with Picard's GC bias metrics and per-target coverage. The wet lab can move to PCR-free prep or a better polymerase. On the analysis side I'd list regions below 20x in the report, fill clinically important gaps with Sanger, and correct for GC when calling CNVs from depth."
+  },
+  {
+   "id": "bio-fastq-format",
+   "topic": "NGS technology",
+   "lv": [
+    0,
+    2
+   ],
+   "d": 1,
+   "q": "What does a FASTQ record contain? If I gave you one, how would you tell whether it's paired-end?",
+   "kp": [
+    "four lines: header starting with @, sequence, plus line, quality string",
+    "quality characters encode Phred (ASCII minus 33)",
+    "paired-end usually comes as two files, R1 and R2, with matching read names",
+    "interleaved files alternate mates",
+    "header holds instrument, run, flow cell, lane, tile and coordinates"
+   ],
+   "fu": [
+    "What happens if R1 and R2 get out of order?",
+    "How would you count reads in a gzipped FASTQ?"
+   ],
+   "ans": "Each record is four lines: an @ header, the bases, a + separator and a quality string where each character is a Phred score offset by 33. Paired-end data usually comes as two files, R1 and R2, whose records are in the same order with matching names, or as one interleaved file. Reads per file is the line count divided by four, for example zcat file.fastq.gz | wc -l divided by 4."
+  },
+  {
+   "id": "bio-adapter-trimming",
+   "topic": "NGS technology",
+   "lv": [
+    0,
+    3
+   ],
+   "d": 1,
+   "q": "When do you need adapter trimming, and what goes wrong if you skip it?",
+   "kp": [
+    "adapters are read when the insert is shorter than the read length",
+    "common in small RNA, degraded samples, ATAC-seq",
+    "untrimmed adapters lower mapping rate and create mismatches and false variants near read ends",
+    "tools: fastp, Trimmomatic, cutadapt; check FastQC adapter content",
+    "quality trimming of tails too; keep a minimum length"
+   ],
+   "fu": [
+    "How would you know the adapter sequence if nobody told you?",
+    "Does BWA need trimmed reads?"
+   ],
+   "ans": "Adapters appear in the read whenever the DNA insert is shorter than the read, which is common in small RNA, cfDNA or degraded samples. If you leave them, reads soft-clip or mismatch at the ends, the mapping rate falls, and you can get false variant calls near read ends. FastQC's adapter content plot shows it, and fastp or cutadapt remove adapters and poor-quality tails. Local aligners tolerate some adapter by soft-clipping, but trimming is still cleaner."
+  },
+  {
+   "id": "bio-bwt-index",
+   "topic": "Sequence alignment",
+   "lv": [
+    1,
+    4
+   ],
+   "d": 3,
+   "q": "Why are aligners like BWA and Bowtie so fast on a 3-billion-base genome? What's the trick?",
+   "kp": [
+    "index the reference once: Burrows-Wheeler transform plus FM-index",
+    "backward search finds exact matches in time proportional to the read length, not the genome",
+    "compact: the index fits in a few GB of RAM",
+    "seeds are found quickly, then extended with dynamic programming (Smith-Waterman)",
+    "hash-based seeding is the alternative (older tools, minimap2 uses minimizers)"
+   ],
+   "fu": [
+    "What's the downside of exact-match seeding for highly divergent reads?",
+    "How does minimap2 differ?"
+   ],
+   "ans": "They index the reference once with the Burrows-Wheeler transform and an FM-index. Backward search finds where a short string occurs in time that depends on the query length, not the genome size, and the index is compact enough for RAM. The aligner finds seeds this way and only runs expensive Smith-Waterman extension around candidate positions. minimap2 instead uses minimizer seeds and chaining, which suits long reads."
+  },
+  {
+   "id": "bio-mapq",
+   "topic": "Sequence alignment",
+   "lv": [
+    1,
+    4
+   ],
+   "d": 2,
+   "q": "What is mapping quality, and what does a MAPQ of zero tell you?",
+   "kp": [
+    "MAPQ: Phred-scaled probability that the read is placed in the wrong position",
+    "MAPQ 0 usually means the read maps equally well to several places (multi-mapper)",
+    "repeats, segmental duplications, paralogs and pseudogenes",
+    "variant callers filter on MAPQ (for example 20 or more)",
+    "aligners differ in how they compute it; not comparable across tools"
+   ],
+   "fu": [
+    "How would you analyse a gene with a close pseudogene, like PMS2?",
+    "Would you remove MAPQ 0 reads for RNA-seq counting?"
+   ],
+   "ans": "MAPQ is the aligner's Phred-scaled confidence that the read's position is correct. MAPQ 0 usually means the read fits equally well in two or more places, as in repeats or genes with near-identical pseudogenes. Callers ignore low-MAPQ reads, so such regions look uncovered or give false calls; for genes like PMS2 or SMN1 you need special methods, long reads or MLPA. The scale isn't standard across aligners, so thresholds are tool-specific."
+  },
+  {
+   "id": "bio-msa-phylo",
+   "topic": "Sequence alignment",
+   "lv": [
+    0,
+    3
+   ],
+   "d": 2,
+   "q": "You have a protein from a new bacterial isolate. How would you find its relatives and build a tree?",
+   "kp": [
+    "BLASTp against NCBI nr or UniProt to find homologs",
+    "choose representative sequences, remove near-duplicates",
+    "multiple sequence alignment: MAFFT, Clustal Omega, MUSCLE",
+    "trim poorly aligned columns",
+    "tree: maximum likelihood (IQ-TREE, RAxML) with a substitution model, bootstrap support",
+    "interpret: orthologs versus paralogs, outgroup rooting"
+   ],
+   "fu": [
+    "What do bootstrap values mean?",
+    "Why can horizontal gene transfer mislead a gene tree?"
+   ],
+   "ans": "Run BLASTp against nr or UniProt, pick a representative set of hits with a sensible range of similarity, align them with MAFFT or Clustal Omega, trim badly aligned columns, then build a maximum-likelihood tree with IQ-TREE choosing the substitution model and bootstrapping for support. Root it with an outgroup. In bacteria I'd remember horizontal gene transfer, so one gene's tree may not match the species tree."
+  },
+  {
+   "id": "bio-spliced-aligner",
+   "topic": "Sequence alignment",
+   "lv": [
+    1,
+    3
+   ],
+   "d": 2,
+   "q": "Why can't you map RNA-seq reads with BWA like DNA reads? What do STAR and HISAT2 do differently?",
+   "kp": [
+    "RNA reads span exon-exon junctions: parts of a read map kilobases apart",
+    "a DNA aligner would soft-clip or misplace them",
+    "spliced aligners split reads across introns and detect junctions",
+    "annotation (GTF) improves junction detection; two-pass mode finds novel junctions",
+    "STAR is fast but memory-heavy (about 30 GB for human); HISAT2 uses less memory",
+    "alternative: pseudo-alignment (Salmon, kallisto) for quantification only"
+   ],
+   "fu": [
+    "When would you choose Salmon over STAR?",
+    "What is STAR two-pass mode?"
+   ],
+   "ans": "A mature mRNA read can start in one exon and finish in the next, which is thousands of bases away in the genome, so a DNA aligner clips or misplaces it. STAR and HISAT2 split the read across an intron and discover junctions, using the GTF annotation for known ones. STAR is fast but needs around 30 GB RAM for human, HISAT2 is lighter. If I only need gene or transcript counts, Salmon or kallisto skip full alignment and are much faster."
+  },
+  {
+   "id": "bio-evalue",
+   "topic": "Sequence alignment",
+   "lv": [
+    0,
+    2
+   ],
+   "d": 1,
+   "q": "A BLAST hit has 35% identity over 300 residues with an E-value of 1e-40. Another has 90% identity over 20 residues with an E-value of 2. Which one do you trust, and why?",
+   "kp": [
+    "E-value: expected number of hits this good by chance in a database of that size",
+    "1e-40 is extremely unlikely by chance: real homology despite low identity",
+    "short perfect matches can happen by chance: E of 2 is not significant",
+    "identity alone misleads; alignment length and score matter",
+    "the twilight zone: proteins with 20-35% identity can still be homologs"
+   ],
+   "fu": [
+    "Does the E-value change if the database grows?",
+    "What is the bit score?"
+   ],
+   "ans": "The first. The E-value is the number of hits this good you'd expect by chance in a database this size, so 1e-40 over 300 residues is strong evidence of homology even at 35% identity, while a short 20-residue stretch with E equals 2 is what you'd expect from chance. Identity without length and score means little. E-values grow with database size; the bit score is normalised and comparable across searches."
+  },
+  {
+   "id": "bio-acmg-apply",
+   "topic": "Variant calling & interpretation",
+   "lv": [
+    1,
+    4
+   ],
+   "d": 3,
+   "q": "A novel missense variant in a dominant cardiomyopathy gene is absent from gnomAD, predicted damaging by REVEL, and found in a patient with the disease. Which ACMG criteria can you apply, and what's your final class?",
+   "kp": [
+    "PM2 (absent or extremely rare in population databases), now often used at supporting strength",
+    "PP3 (computational evidence), for example REVEL above a calibrated threshold",
+    "PM1 if it sits in a mutational hotspot or critical domain",
+    "PS4 needs multiple affected probands; one patient is not enough",
+    "PP1 segregation, PS3 functional, PS2 de novo would raise it",
+    "with only PM2 plus PP3 the class is a variant of uncertain significance"
+   ],
+   "fu": [
+    "What extra evidence would move it to likely pathogenic?",
+    "How do ClinGen's calibrated REVEL thresholds change PP3?"
+   ],
+   "ans": "Absent from gnomAD gives PM2, now applied at supporting strength by ClinGen, and a high REVEL gives PP3. One affected patient isn't PS4. If it's in a known hotspot domain I could add PM1. PM2 plus PP3, even with PM1, still leaves it a variant of uncertain significance. To move it to likely pathogenic I'd look for segregation in affected relatives (PP1), a de novo occurrence with confirmed parentage (PS2), functional data (PS3) or more unrelated cases."
+  },
+  {
+   "id": "bio-curation-steps",
+   "topic": "Variant calling & interpretation",
+   "lv": [
+    1,
+    4
+   ],
+   "d": 2,
+   "q": "Take me through how you would curate a single variant that the pipeline flagged, from the VCF line to a classification.",
+   "kp": [
+    "check the call quality: depth, allele fraction, strand bias, view in IGV",
+    "confirm the HGVS description on the right transcript (MANE Select)",
+    "population frequency: gnomAD, GenomeAsia, IndiGen; compare with disease prevalence",
+    "existing evidence: ClinVar, HGMD, literature, LOVD",
+    "gene-disease validity (ClinGen), inheritance matches phenotype (HPO)",
+    "in silico predictions, splice predictions, functional data, segregation",
+    "apply ACMG criteria, combine into a class, document"
+   ],
+   "fu": [
+    "Which transcript would you report on, and why?",
+    "What if ClinVar has conflicting classifications?"
+   ],
+   "ans": "First I check it's real: depth, allele fraction, strand balance, and look at the reads in IGV. Then confirm the HGVS on the MANE Select transcript, check population frequency in gnomAD plus Indian datasets like GenomeAsia and IndiGen against disease prevalence, review ClinVar, HGMD and literature, confirm the gene causes this disease with matching inheritance and phenotype, look at in silico and splice predictions and any functional or segregation data, then apply ACMG criteria, combine them into a class and document every piece of evidence."
+  },
+  {
+   "id": "bio-clinvar-conflict",
+   "topic": "Variant calling & interpretation",
+   "lv": [
+    1,
+    4
+   ],
+   "d": 2,
+   "q": "ClinVar lists your variant as 'conflicting interpretations': two labs say pathogenic, one says VUS. How do you handle it?",
+   "kp": [
+    "ClinVar is an archive, not a verdict: read each submission's evidence and date",
+    "review status stars: expert panel outranks single submitters",
+    "older submissions may use outdated criteria",
+    "re-evaluate with current ACMG and ClinGen specifications",
+    "contact submitters if needed; don't just take the majority",
+    "document your own reasoning"
+   ],
+   "fu": [
+    "How much weight do you give ClinVar in ACMG terms?",
+    "What does a three-star review status mean?"
+   ],
+   "ans": "ClinVar is an archive, so I read each submission: who submitted, when, and what evidence they used. An expert-panel review outranks single labs, and old submissions may predate current guidelines. I'd redo the classification myself with current ACMG and gene-specific ClinGen rules and cite the primary evidence rather than count votes, and if needed contact a submitting lab for their data."
+  },
+  {
+   "id": "bio-indian-pop-db",
+   "topic": "Variant calling & interpretation",
+   "lv": [
+    0,
+    3
+   ],
+   "d": 2,
+   "q": "A variant has an allele frequency of 0.01% in gnomAD but 2% in an Indian population dataset. What would you conclude, and which Indian resources would you check?",
+   "kp": [
+    "gnomAD under-represents South Asians; founder effects and endogamy in India",
+    "2% is likely too common to cause a rare dominant disease: benign evidence (BS1 or BA1 thresholds depend on the disease)",
+    "for a recessive disease, carrier frequency can be high: compare with expected carrier rates",
+    "resources: GenomeAsia 100K, IndiGen, the gnomAD South Asian subset, in-house lab frequencies",
+    "population-specific frequency matters more than the global one"
+   ],
+   "fu": [
+    "How do you compute the maximum credible allele frequency for a disease?",
+    "Why do founder variants matter in Indian communities?"
+   ],
+   "ans": "gnomAD has few South Asian samples, and Indian communities have founder effects from endogamy, so the Indian figure matters more. At 2% the variant is probably too common for a rare dominant disease, which supports benign evidence depending on the disease's maximum credible frequency. For a recessive disease a 2% carrier frequency could still be compatible. I'd check GenomeAsia 100K, IndiGen, gnomAD's South Asian subset and the lab's own database."
+  },
+  {
+   "id": "bio-vaf-interpret",
+   "topic": "Variant calling & interpretation",
+   "lv": [
+    1,
+    4
+   ],
+   "d": 2,
+   "q": "In a germline exome, a heterozygous call has 12 of 100 reads supporting the variant. What could be going on?",
+   "kp": [
+    "germline heterozygous variants should be near 50% allele fraction",
+    "12% suggests mosaicism, contamination or a sequencing or mapping artefact",
+    "check mapping quality, strand bias, position in the read, nearby homopolymers",
+    "check whether the region has a pseudogene or segmental duplication",
+    "sample contamination estimate (for example VerifyBamID)",
+    "confirm with Sanger or a different method; report mosaicism carefully"
+   ],
+   "fu": [
+    "How would you estimate sample contamination?",
+    "What is clonal haematopoiesis and why does it matter in blood samples?"
+   ],
+   "ans": "A true germline heterozygote should sit around 50%, so 12% is suspicious. It could be somatic mosaicism, contamination from another sample, clonal haematopoiesis in a blood sample, or an artefact from mismapped reads from a paralog, strand bias or a homopolymer. I'd look in IGV, check mapping quality and strand balance, estimate contamination with VerifyBamID, and confirm with an orthogonal method before reporting anything."
+  },
+  {
+   "id": "bio-tumor-normal",
+   "topic": "Variant calling & interpretation",
+   "lv": [
+    1,
+    4
+   ],
+   "d": 3,
+   "q": "Why do cancer labs sequence a tumour together with a matched normal sample? What if you only have the tumour?",
+   "kp": [
+    "normal removes germline variants so the remaining calls are somatic",
+    "germline findings in the normal can be incidental (BRCA)",
+    "tumour-only: filter with population databases and a panel of normals, but germline rare variants remain",
+    "tumour purity and ploidy affect allele fractions",
+    "callers: Mutect2, Strelka2, VarScan",
+    "report actionable variants with tiers (AMP/ASCO/CAP)"
+   ],
+   "fu": [
+    "How does tumour purity change the expected allele fraction of a clonal heterozygous mutation?",
+    "What is a panel of normals?"
+   ],
+   "ans": "The matched normal lets you subtract the patient's germline variants, so what remains is somatic, and it also catches artefacts specific to that sample. With tumour only, you filter with gnomAD and a panel of normals built from healthy samples, but rare private germline variants still leak through and you can't separate them reliably. Purity matters too: at 40% purity a clonal heterozygous mutation shows around 20% allele fraction."
+  },
+  {
+   "id": "bio-pgx",
+   "topic": "Variant calling & interpretation",
+   "lv": [
+    1,
+    4
+   ],
+   "d": 2,
+   "q": "A doctor wants to know if clopidogrel will work for a patient. What genetic information helps, and how would you report it?",
+   "kp": [
+    "clopidogrel is a prodrug activated by CYP2C19",
+    "star alleles: CYP2C19 *2 and *3 are loss of function, *17 increased function",
+    "diplotype to phenotype: poor, intermediate, normal, rapid metabolisers",
+    "CPIC guidelines: poor or intermediate metabolisers should get an alternative (prasugrel or ticagrelor)",
+    "CYP2C19*2 is common in South Asians",
+    "star-allele calling needs special tools and care with CNVs (CYP2D6 especially)"
+   ],
+   "fu": [
+    "Why is CYP2D6 harder to genotype from short reads?",
+    "How common are CYP2C19 loss-of-function alleles in India?"
+   ],
+   "ans": "Clopidogrel is a prodrug that CYP2C19 activates. I'd call the star alleles: *2 and *3 are loss-of-function, *17 increases function. The diplotype maps to a metaboliser phenotype, and CPIC says poor and intermediate metabolisers should get an alternative like prasugrel or ticagrelor. This matters in India, where *2 is common. The report gives diplotype, phenotype and the guideline-based recommendation."
+  },
+  {
+   "id": "bio-de-novo-trio",
+   "topic": "Variant calling & interpretation",
+   "lv": [
+    1,
+    4
+   ],
+   "d": 2,
+   "q": "In a trio exome you find a variant in the child that neither parent carries. What checks do you do before calling it de novo?",
+   "kp": [
+    "confirm parentage (relatedness or kinship check)",
+    "check parental depth: enough reads to be sure it's absent",
+    "check for low-level mosaicism in a parent",
+    "look at the reads in IGV for artefacts",
+    "confirm with Sanger in all three",
+    "confirmed de novo with parentage gives ACMG PS2"
+   ],
+   "fu": [
+    "How would you check parentage from the VCFs?",
+    "Why does a mosaic parent matter for the recurrence risk?"
+   ],
+   "ans": "First confirm maternity and paternity with a relatedness check on common SNPs, then make sure both parents have good coverage at that position so absence is real, look for a few supporting reads that would suggest parental mosaicism, inspect the alignment for artefacts, and confirm in all three with Sanger. Confirmed de novo with parentage gives PS2. If a parent turns out mosaic, the recurrence risk for siblings is much higher."
+  },
+  {
+   "id": "bio-bqsr-vqsr",
+   "topic": "Variant calling & interpretation",
+   "lv": [
+    2,
+    4
+   ],
+   "d": 3,
+   "q": "What do base quality score recalibration and VQSR do in the GATK pipeline? When would you use hard filters instead?",
+   "kp": [
+    "BQSR: models systematic errors in base qualities (by cycle, context) using known variant sites to mask real variation",
+    "adjusts qualities so they match observed error rates",
+    "VQSR: trains a model on known true variants (HapMap, 1000G) to score calls by annotation profile",
+    "VQSR needs many samples (usually 30 or more exomes); small batches use hard filters (QD, FS, MQ, SOR)",
+    "newer alternatives: CNN scoring, DeepVariant"
+   ],
+   "fu": [
+    "Why does BQSR need a database of known variants?",
+    "Which annotations would you use for hard filtering SNPs?"
+   ],
+   "ans": "BQSR learns how the sequencer's reported base qualities deviate from real error rates, by machine cycle and sequence context, masking known variant sites so true variation isn't counted as error, then rewrites the qualities. VQSR trains a Gaussian mixture model on trusted variant sets to score each call by its annotation profile. It needs enough variants, so for a handful of exomes or a targeted panel I'd use hard filters on QD, FS, SOR, MQ and read-position rank sum."
+  },
+  {
+   "id": "bio-somatic-tiers",
+   "topic": "Variant calling & interpretation",
+   "lv": [
+    2,
+    4
+   ],
+   "d": 3,
+   "q": "How would you prioritise somatic variants for an oncology report, say an EGFR exon 19 deletion and a TP53 missense in a lung tumour?",
+   "kp": [
+    "AMP/ASCO/CAP tiers: tier I strong clinical significance (approved therapy), tier II potential, tier III unknown, tier IV benign",
+    "EGFR exon 19 deletion: tier I, predicts response to EGFR inhibitors (osimertinib)",
+    "TP53 missense: often tier II, prognostic, no approved targeted therapy",
+    "knowledge bases: OncoKB, CIViC, COSMIC",
+    "report allele fraction, purity, tumour mutational burden if relevant"
+   ],
+   "fu": [
+    "What would you do with a variant in a gene that has no known relevance to lung cancer?",
+    "What is TMB used for?"
+   ],
+   "ans": "I'd use the AMP, ASCO and CAP tiers. EGFR exon 19 deletion in lung adenocarcinoma is tier I: approved EGFR inhibitors like osimertinib work on it. TP53 missense is common, has prognostic value but no approved targeted drug, so tier II or III depending on evidence. I'd check OncoKB and CIViC, and report allele fractions in the context of tumour purity."
+  },
+  {
+   "id": "bio-report-content",
+   "topic": "Clinical genomics & reporting",
+   "lv": [
+    1,
+    4
+   ],
+   "d": 2,
+   "q": "What must a clinical exome report contain, and how do you write it so a busy paediatrician understands it?",
+   "kp": [
+    "patient and sample details, test, indication, method and coverage, limitations",
+    "primary findings related to the phenotype, with class and zygosity",
+    "HGVS on a specified transcript, inheritance, evidence summary",
+    "clear interpretation: what it means, what to do next (family testing, referral)",
+    "secondary findings policy, VUS handling",
+    "signatures: reviewed and approved; plain language summary on top"
+   ],
+   "fu": [
+    "Would you report a VUS? When?",
+    "What limitations must every report state?"
+   ],
+   "ans": "It needs patient and sample identifiers, the indication and test, the method with coverage metrics and limitations, then the findings: gene, HGVS on a named transcript, zygosity, inheritance, classification and a short evidence summary. The top should say in plain words whether a cause was found and what to do next, like testing parents or referring to genetic counselling. Secondary findings follow the lab's consent policy, and the report is reviewed and signed."
+  },
+  {
+   "id": "bio-secondary-findings",
+   "topic": "Clinical genomics & reporting",
+   "lv": [
+    1,
+    4
+   ],
+   "d": 2,
+   "q": "While analysing an exome for epilepsy, you find a pathogenic BRCA2 variant. What do you do?",
+   "kp": [
+    "this is a secondary or incidental finding unrelated to the indication",
+    "ACMG secondary findings list (actionable genes like BRCA1, BRCA2, LDLR)",
+    "reporting depends on the patient's consent choices at test time",
+    "if consented: report separately with counselling recommendation",
+    "if not consented or the patient is a minor, follow policy (adult-onset conditions)",
+    "never hide it informally; follow the documented lab policy"
+   ],
+   "fu": [
+    "Why do labs ask about secondary findings at consent?",
+    "How should adult-onset findings in a child be handled?"
+   ],
+   "ans": "It's a secondary finding: medically actionable but unrelated to epilepsy, and BRCA2 is on the ACMG secondary findings list. What I report depends on what the patient or guardian consented to at the time of testing. If they opted in, it goes in a separate section with a recommendation for genetic counselling and confirmatory testing. If they opted out, I follow the lab's written policy; I don't decide informally."
+  },
+  {
+   "id": "bio-validation",
+   "topic": "Clinical genomics & reporting",
+   "lv": [
+    2,
+    4
+   ],
+   "d": 3,
+   "q": "Your lab is switching from one variant calling pipeline to a new one. How do you prove the new one is good enough for clinical use?",
+   "kp": [
+    "benchmark on Genome in a Bottle reference samples (NA12878 and others) against truth sets",
+    "sensitivity, precision (PPV) for SNVs and indels separately, by region difficulty",
+    "hap.py or vcfeval for comparison, confidence regions",
+    "run previous clinical samples: concordance with reported variants",
+    "reproducibility: replicates, different runs",
+    "document for accreditation (NABL, CAP): version lock, SOPs"
+   ],
+   "fu": [
+    "Why report SNV and indel performance separately?",
+    "What would make you reject the new pipeline?"
+   ],
+   "ans": "I'd run Genome in a Bottle samples and compare against their truth sets with hap.py, reporting sensitivity and precision separately for SNVs and indels and for easy versus difficult regions. Then re-run past clinical samples and check every reported variant is still found, test reproducibility across replicates and runs, and write it all up with version-locked software and SOPs for NABL or CAP. A drop in indel sensitivity in clinically important genes would be a reason to reject or fix it."
+  },
+  {
+   "id": "bio-turnaround",
+   "topic": "Clinical genomics & reporting",
+   "lv": [
+    1,
+    4
+   ],
+   "d": 2,
+   "q": "Your lab promises reports in 15 days but you're running at 25. How would you find and fix the bottleneck?",
+   "kp": [
+    "measure each stage: sample receipt, extraction, library, sequencing, analysis, interpretation, sign-out",
+    "find the longest and most variable stage",
+    "often interpretation by analysts, or waiting to fill a sequencing run",
+    "fixes: automation, prioritisation rules, better filtering to reduce analyst load, more frequent runs",
+    "track weekly; flag samples at risk early"
+   ],
+   "fu": [
+    "How would you cut analyst time without hurting accuracy?",
+    "Would you run a half-full flow cell to save time?"
+   ],
+   "ans": "First measure: timestamp every stage from receipt to sign-out and see where samples wait longest. It's often batching for a full sequencing run or the interpretation queue. I'd automate QC and annotation, tighten filters and phenotype-driven prioritisation so analysts review fewer variants, run smaller batches more often for urgent cases, and track turnaround weekly with alerts for samples at risk."
+  },
+  {
+   "id": "bio-privacy-dpdp",
+   "topic": "Clinical genomics & reporting",
+   "lv": [
+    1,
+    4
+   ],
+   "d": 2,
+   "q": "What care do you take with patient genomic data in India? Mention both the technical and the legal side.",
+   "kp": [
+    "genomic data is sensitive personal data; identifiable even without a name",
+    "consent for the test, storage and research use",
+    "Digital Personal Data Protection Act 2023; ICMR guidelines on genetic testing and research; lab accreditation",
+    "technical: encryption at rest and in transit, access control, audit logs, de-identification, secure deletion",
+    "no sharing on personal drives or chat apps",
+    "data retention policy and cross-border transfer rules"
+   ],
+   "fu": [
+    "Is removing the name enough to anonymise genomic data?",
+    "Can you use clinical samples for your own research?"
+   ],
+   "ans": "Genomic data identifies a person even without a name, so it's treated as sensitive. Legally, there's patient consent covering testing, storage and any research use, India's Digital Personal Data Protection Act 2023, ICMR's guidelines on genetic testing, and accreditation requirements. Technically: encryption at rest and in transit, role-based access, audit logs, pseudonymised IDs in analysis, no copies on personal devices or chat apps, and a retention and deletion policy."
+  },
+  {
+   "id": "bio-gwas-basics",
+   "topic": "Population genetics & GWAS",
+   "lv": [
+    1,
+    4
+   ],
+   "d": 2,
+   "q": "Explain a GWAS to me. What does a Manhattan plot show, and what is the genome-wide significance threshold?",
+   "kp": [
+    "test millions of common variants for association with a trait across many people",
+    "case-control or quantitative trait, logistic or linear regression",
+    "covariates: age, sex, principal components for ancestry",
+    "Manhattan plot: minus log10 p per variant along the chromosomes",
+    "threshold 5e-8 from about a million independent tests",
+    "hits are associations, usually tagging a causal variant in linkage disequilibrium"
+   ],
+   "fu": [
+    "Why do you include principal components as covariates?",
+    "What's the next step after finding a GWAS hit?"
+   ],
+   "ans": "A GWAS tests each of millions of common variants for association with a trait, using regression with covariates such as age, sex and ancestry principal components. The Manhattan plot shows minus log10 of the p-value for every variant along the genome; peaks are associated regions. Genome-wide significance is 5 times 10 to the minus 8, a Bonferroni-style correction for about a million independent tests. A hit usually tags a causal variant in linkage disequilibrium, so fine-mapping and functional work come next."
+  },
+  {
+   "id": "bio-ld",
+   "topic": "Population genetics & GWAS",
+   "lv": [
+    1,
+    4
+   ],
+   "d": 2,
+   "q": "What is linkage disequilibrium, and why does it help and hurt genetic studies?",
+   "kp": [
+    "non-random association of alleles at nearby loci",
+    "measured by r squared and D prime",
+    "helps: genotyping arrays tag many variants; imputation works",
+    "hurts: hard to tell which variant in an LD block is causal",
+    "LD patterns differ between populations (shorter in African ancestry)",
+    "fine-mapping uses LD and functional annotation"
+   ],
+   "fu": [
+    "Why does fine-mapping work better in multi-ancestry studies?",
+    "What is imputation?"
+   ],
+   "ans": "LD means alleles at nearby positions are inherited together more often than chance, measured with r squared. It helps because an array can genotype a tag SNP and infer its neighbours, which is what imputation does. It hurts because a GWAS peak contains many correlated variants and you can't tell which is causal. LD differs between populations, so multi-ancestry data narrows the causal region."
+  },
+  {
+   "id": "bio-pop-structure",
+   "topic": "Population genetics & GWAS",
+   "lv": [
+    1,
+    4
+   ],
+   "d": 2,
+   "q": "Your case-control study finds a strong hit, but the cases are mostly from one region of India and the controls from another. What's the problem and how do you handle it?",
+   "kp": [
+    "population stratification: allele frequency differences by ancestry create false associations",
+    "India has strong structure (caste, region, endogamy)",
+    "detect: PCA on genotypes, genomic inflation factor lambda from the QQ plot",
+    "correct: PCs as covariates, linear mixed models (BOLT-LMM, REGENIE), matched design",
+    "best fix is in the study design: match cases and controls by ancestry"
+   ],
+   "fu": [
+    "What does a lambda of 1.3 mean?",
+    "Why are mixed models better than just adding PCs?"
+   ],
+   "ans": "That's population stratification: if allele frequencies differ between the two regions, any frequency difference looks like disease association. India's population structure makes this a big risk. I'd run PCA on the genotypes, check the inflation factor from the QQ plot, add principal components as covariates or use a mixed model like REGENIE, and ideally fix the design by matching cases and controls on ancestry."
+  },
+  {
+   "id": "bio-hwe-qc",
+   "topic": "Population genetics & GWAS",
+   "lv": [
+    0,
+    3
+   ],
+   "d": 2,
+   "q": "Why do you test Hardy-Weinberg equilibrium during genotype QC, and why test it in controls rather than cases?",
+   "kp": [
+    "HWE: genotype frequencies p squared, 2pq, q squared under random mating",
+    "strong deviation in controls often means genotyping error",
+    "in cases, deviation can be a real disease association",
+    "typical filter: p below 1e-6 in controls",
+    "inbreeding and population structure also cause deviations (excess homozygotes)"
+   ],
+   "fu": [
+    "What would an excess of heterozygotes suggest?",
+    "How does consanguinity affect HWE?"
+   ],
+   "ans": "Under random mating the genotype frequencies are p squared, 2pq and q squared. A big deviation in controls usually points to a genotyping artefact, so those variants are removed, typically at p below 10 to the minus 6. Cases are excluded because a true disease variant can distort genotype frequencies there. An excess of heterozygotes suggests a paralog or calling artefact, while excess homozygotes can come from inbreeding or population structure."
+  },
+  {
+   "id": "bio-prs",
+   "topic": "Population genetics & GWAS",
+   "lv": [
+    2,
+    4
+   ],
+   "d": 3,
+   "q": "What is a polygenic risk score? Would a score built on European GWAS work for Indian patients?",
+   "kp": [
+    "weighted sum of risk alleles across many variants, weights from GWAS effect sizes",
+    "methods: clumping and thresholding, LDpred2, PRS-CS",
+    "predicts relative risk, not diagnosis",
+    "transfers poorly across ancestries: different LD and allele frequencies, lower accuracy in South Asians",
+    "needs validation in the target population; calibration matters"
+   ],
+   "fu": [
+    "How would you evaluate a PRS?",
+    "What's the ethical risk of using a poorly calibrated PRS clinically?"
+   ],
+   "ans": "A PRS adds up a person's risk alleles across many variants, each weighted by its GWAS effect size, using methods like LDpred2 or PRS-CS. It gives relative risk, not a diagnosis. Scores built on European GWAS lose a lot of accuracy in South Asians because LD patterns and allele frequencies differ, so I'd validate and recalibrate in an Indian cohort and report AUC and calibration before any clinical use."
+  },
+  {
+   "id": "bio-rnaseq-workflow",
+   "topic": "RNA-seq & expression",
+   "lv": [
+    0,
+    2
+   ],
+   "d": 1,
+   "q": "Walk me through a bulk RNA-seq experiment end to end, from the tissue to a list of differentially expressed genes.",
+   "kp": [
+    "RNA extraction, quality check (RIN), library prep (polyA selection or rRNA depletion)",
+    "sequencing, then FastQC and trimming",
+    "alignment (STAR or HISAT2) or pseudo-alignment (Salmon)",
+    "counting per gene (featureCounts, HTSeq) or transcript quantification",
+    "normalisation and differential expression (DESeq2 or edgeR)",
+    "multiple-testing correction, then pathway enrichment",
+    "QC at each step: mapping rate, duplication, PCA of samples"
+   ],
+   "fu": [
+    "Where would you put your QC checkpoints?",
+    "PolyA selection or rRNA depletion, how do you choose?"
+   ],
+   "ans": "Extract RNA and check integrity with RIN, prepare the library with polyA selection for intact mRNA or rRNA depletion for degraded or bacterial samples, sequence, then run FastQC and trim. Align with STAR or HISAT2 and count with featureCounts, or quantify directly with Salmon. Then DESeq2 or edgeR for normalisation and differential expression, correct for multiple testing, and run enrichment. I'd check mapping rate, duplication and a PCA of samples before trusting any result."
+  },
+  {
+   "id": "bio-tpm-fpkm",
+   "topic": "RNA-seq & expression",
+   "lv": [
+    0,
+    3
+   ],
+   "d": 2,
+   "q": "TPM, FPKM and raw counts: what's the difference, and which do you give DESeq2?",
+   "kp": [
+    "raw counts: number of reads assigned to a gene",
+    "FPKM/RPKM: normalise by length then by library size; sums differ between samples",
+    "TPM: normalise by length first, then scale so each sample sums to a million; comparable across samples",
+    "DESeq2 and edgeR need RAW counts: they model counts and do their own size-factor normalisation",
+    "TPM is for looking at a gene across samples, or heatmaps"
+   ],
+   "fu": [
+    "Why shouldn't you run DESeq2 on TPM?",
+    "When does gene length normalisation actually matter?"
+   ],
+   "ans": "Raw counts are read counts per gene. FPKM divides by gene length and library size, but the totals differ across samples, so it's awkward to compare. TPM normalises by length first and then scales each sample to a million, so the totals match. DESeq2 and edgeR need raw counts because they model count noise with a negative binomial and estimate their own size factors, so feeding normalised values breaks the dispersion estimates."
+  },
+  {
+   "id": "bio-deseq-design",
+   "topic": "RNA-seq & expression",
+   "lv": [
+    1,
+    4
+   ],
+   "d": 3,
+   "q": "You have tumour and normal samples from 10 patients, processed in two batches. What design formula would you use in DESeq2, and why not just compare group means?",
+   "kp": [
+    "paired design: ~ patient + condition, to control inter-patient variability",
+    "if batch is confounded with patient, use ~ batch + condition",
+    "batch fully confounded with condition cannot be corrected: only flagged",
+    "DESeq2 fits a generalised linear model per gene; the design defines the comparison",
+    "check PCA before and after to see what dominates",
+    "report the contrast used"
+   ],
+   "fu": [
+    "What if all tumours were in batch 1 and all normals in batch 2?",
+    "Why is a paired design more powerful here?"
+   ],
+   "ans": "Samples are paired, so I'd use a design of patient plus condition: that removes each patient's baseline and tests the within-patient tumour effect, which is far more powerful than comparing group means. If batch isn't confounded with condition I add it to the model. If every tumour was in one batch and every normal in the other, the batch and biological effects are inseparable and no model can fix it; I'd say so and ask for a re-design or a balanced re-run."
+  },
+  {
+   "id": "bio-lfc-shrink",
+   "topic": "RNA-seq & expression",
+   "lv": [
+    2,
+    4
+   ],
+   "d": 3,
+   "q": "In your DESeq2 results, a gene with 3 counts in one group and 0 in the other shows a log2 fold change of 8. Do you believe it?",
+   "kp": [
+    "no: fold changes from tiny counts are extremely noisy",
+    "DESeq2 independent filtering removes low-count genes from testing",
+    "log fold change shrinkage (apeglm, ashr) pulls noisy estimates towards zero",
+    "adjusted p-value matters more than fold change alone",
+    "rank by shrunken LFC plus significance; set a count threshold"
+   ],
+   "fu": [
+    "What does apeglm actually do?",
+    "How would you pick genes for a validation experiment?"
+   ],
+   "ans": "No. With single-digit counts, the fold change is dominated by noise. DESeq2's independent filtering drops very low-count genes before testing, and shrinkage with apeglm or ashr pulls unreliable log fold changes toward zero using information from all genes. I'd rank by the shrunken fold change together with the adjusted p-value, and require a reasonable baseline expression before sending anything for qPCR validation."
+  },
+  {
+   "id": "bio-enrichment",
+   "topic": "RNA-seq & expression",
+   "lv": [
+    1,
+    4
+   ],
+   "d": 2,
+   "q": "You have 400 significant genes. How do you turn that into biology? What's the difference between over-representation analysis and GSEA?",
+   "kp": [
+    "ORA: test whether your gene list is enriched in a pathway (hypergeometric/Fisher) against a background",
+    "background must be genes expressed and testable, not the whole genome",
+    "GSEA: uses the ranked list of all genes, no arbitrary cutoff; detects coordinated small changes",
+    "databases: GO, KEGG, Reactome, MSigDB Hallmark",
+    "multiple testing across pathways; redundancy between GO terms",
+    "interpret with biology, not just the top p-value"
+   ],
+   "fu": [
+    "Why does the background gene set matter so much?",
+    "When would GSEA find something ORA misses?"
+   ],
+   "ans": "Over-representation analysis asks whether my 400 genes contain more pathway members than chance, using a Fisher test against a background of genes that could have been detected, not the whole genome. GSEA instead ranks all genes by the statistic and asks whether a pathway's genes cluster at one end, so it catches many small coordinated changes that never pass the cutoff. I'd use GO, Reactome and Hallmark sets, correct across pathways, and collapse redundant terms before interpreting."
+  },
+  {
+   "id": "bio-scrnaseq-qc",
+   "topic": "Single-cell & multi-omics",
+   "lv": [
+    1,
+    4
+   ],
+   "d": 2,
+   "q": "What QC steps do you apply to a 10x single-cell dataset before clustering, and how do you choose thresholds?",
+   "kp": [
+    "per-cell: number of genes, UMI count, percent mitochondrial reads",
+    "low genes and high mito suggest dying or broken cells",
+    "very high counts and genes suggest doublets",
+    "empty droplets: knee plot or EmptyDrops",
+    "doublet detection: Scrublet, DoubletFinder",
+    "thresholds from the data distribution, not fixed numbers; tissue-dependent (heart and kidney are mito-rich)"
+   ],
+   "fu": [
+    "Why is a fixed 5% mitochondrial cutoff risky?",
+    "How does ambient RNA affect your results?"
+   ],
+   "ans": "Per cell I look at genes detected, total UMIs and mitochondrial percentage, plus a knee plot or EmptyDrops to separate cells from empty droplets, and a doublet detector like Scrublet. High mitochondrial fraction with few genes means stressed or lysed cells, very high counts suggest doublets. I set thresholds from the distributions in that dataset rather than fixed numbers, because tissues like heart and kidney are naturally mitochondria-rich, and I also check ambient RNA contamination with SoupX."
+  },
+  {
+   "id": "bio-scrnaseq-normalise",
+   "topic": "Single-cell & multi-omics",
+   "lv": [
+    2,
+    4
+   ],
+   "d": 3,
+   "q": "Why is single-cell count data normalised differently from bulk? What does SCTransform do?",
+   "kp": [
+    "counts per cell vary hugely with capture efficiency, not just library size",
+    "high sparsity, many zeros (dropouts)",
+    "classic: counts per 10,000, log1p, then scale",
+    "SCTransform: regularised negative binomial regression per gene against sequencing depth, returns Pearson residuals",
+    "avoids the overcorrection and heteroscedasticity of log normalisation",
+    "variance stabilisation helps PCA and clustering"
+   ],
+   "fu": [
+    "Are all zeros in scRNA-seq technical dropouts?",
+    "What are Pearson residuals here?"
+   ],
+   "ans": "Each cell's total counts reflect capture efficiency as much as biology, and the matrix is very sparse, so library-size scaling plus log transform leaves depth-related structure and unequal variance. SCTransform fits a regularised negative binomial model per gene against sequencing depth and returns Pearson residuals, which stabilises variance and keeps highly expressed genes from dominating PCA. Not every zero is technical: many genes genuinely aren't expressed in that cell type."
+  },
+  {
+   "id": "bio-batch-integration",
+   "topic": "Single-cell & multi-omics",
+   "lv": [
+    2,
+    4
+   ],
+   "d": 3,
+   "q": "You have single-cell data from four patients run on different days. The UMAP separates by patient, not by cell type. What do you do?",
+   "kp": [
+    "batch effect, needs integration, not just regression",
+    "methods: Harmony, Seurat CCA/RPCA anchors, scVI, BBKNN, fastMNN",
+    "integrate the embedding for clustering and visualisation, but do differential expression on the original counts with batch in the model",
+    "risk of overcorrection: biological differences between patients can be removed",
+    "evaluate with metrics (kBET, LISI) and known marker genes"
+   ],
+   "fu": [
+    "How do you know you haven't overcorrected?",
+    "Why not use the integrated values for differential expression?"
+   ],
+   "ans": "That's a batch effect. I'd integrate with Harmony or Seurat anchors, or scVI for larger data, cluster on the corrected embedding, and check with marker genes that known cell types now mix across patients while distinct types stay apart. Metrics like LISI and kBET help quantify it. Overcorrection is the real danger: if patients genuinely differ, integration can erase that, so for differential expression I go back to the raw counts with patient in the model, ideally as pseudobulk."
+  },
+  {
+   "id": "bio-pseudobulk",
+   "topic": "Single-cell & multi-omics",
+   "lv": [
+    2,
+    4
+   ],
+   "d": 3,
+   "q": "Why do people now recommend pseudobulk for differential expression in single-cell studies instead of testing cell by cell?",
+   "kp": [
+    "cells from one sample are not independent: pseudo-replication inflates significance",
+    "single-cell tests treating cells as replicates give very small p-values for nothing",
+    "pseudobulk: sum counts per sample per cell type, then DESeq2 or edgeR across samples",
+    "the biological replicate is the donor, not the cell",
+    "needs enough donors; cell-level tests still useful within a sample"
+   ],
+   "fu": [
+    "How many donors would you want?",
+    "When is a cell-level test still appropriate?"
+   ],
+   "ans": "Cells from the same donor are correlated, so treating thousands of cells as independent replicates inflates significance: you find 'significant' genes between two donors with no real difference. Pseudobulk sums counts per donor per cell type and runs DESeq2 across donors, where the unit of replication is the donor, which matches the biology. You need a reasonable number of donors, typically at least three or four per group, and cell-level tests remain useful for comparisons inside one sample."
+  },
+  {
+   "id": "bio-celltype-annotation",
+   "topic": "RNA-seq & expression",
+   "lv": [
+    1,
+    4
+   ],
+   "d": 2,
+   "q": "How would you annotate clusters as cell types, and how would you handle a cluster with no clear identity?",
+   "kp": [
+    "marker genes per cluster (Wilcoxon, ranked); compare with known markers and literature",
+    "reference-based: SingleR, Azimuth, CellTypist against atlases",
+    "check for doublet clusters (co-expression of two lineages) and stressed cells",
+    "subcluster if it mixes types; check resolution parameter",
+    "could be a novel or transitional state: validate with more markers or another modality",
+    "never force a label"
+   ],
+   "fu": [
+    "How does the clustering resolution change your answer?",
+    "How would you prove a 'novel' population is real?"
+   ],
+   "ans": "I'd rank marker genes per cluster and compare with known markers and reference atlases using SingleR or Azimuth, and check the cluster isn't doublets or stressed cells. For an unclear cluster I'd try a different resolution and subcluster it, look at its top markers in the literature, and see whether it appears in all samples rather than one. If it is consistent and has a coherent programme it might be a real transitional state, which I'd validate with another modality or staining rather than label it confidently."
+  },
+  {
+   "id": "bio-multiomics",
+   "topic": "Single-cell & multi-omics",
+   "lv": [
+    2,
+    4
+   ],
+   "d": 3,
+   "q": "A project has RNA-seq, ATAC-seq and proteomics on the same samples. How would you integrate them?",
+   "kp": [
+    "ask the biological question first: integration is not an end in itself",
+    "link ATAC peaks to genes (nearest gene, co-accessibility, chromVAR motifs) and correlate with expression",
+    "RNA and protein correlate moderately (about 0.4-0.6): post-transcriptional regulation",
+    "methods: MOFA for latent factors, Seurat WNN for multimodal single cell, similarity network fusion",
+    "beware different scales, missing values and batch per assay",
+    "validate a finding in one modality with another"
+   ],
+   "fu": [
+    "Why don't mRNA and protein levels match better?",
+    "What does MOFA actually give you?"
+   ],
+   "ans": "First I'd fix the question, then use the modalities to answer it: link accessible peaks to nearby genes and check whether increased accessibility matches increased expression, look at motif enrichment for the transcription factors driving it, and see which changes survive to the protein level. For unsupervised work MOFA finds latent factors shared across modalities. mRNA and protein correlate only moderately because of translation rates and protein stability, which is itself a finding worth reporting."
+  },
+  {
+   "id": "bio-proteomics-basics",
+   "topic": "RNA-seq & expression",
+   "lv": [
+    1,
+    4
+   ],
+   "d": 2,
+   "q": "How does a mass-spectrometry proteomics experiment identify proteins, and why are missing values so common?",
+   "kp": [
+    "proteins digested with trypsin into peptides; LC separates, MS measures mass and fragments (MS2)",
+    "spectra matched to a database (Mascot, MaxQuant, DIA-NN); FDR by target-decoy",
+    "quantification: label-free intensity, TMT labels, SILAC",
+    "DDA picks the most abundant precursors, so low-abundance peptides are missed run to run: missing not at random",
+    "DIA reduces this; imputation must respect the mechanism"
+   ],
+   "fu": [
+    "How would you impute missing values here?",
+    "What is target-decoy FDR?"
+   ],
+   "ans": "Proteins are digested into peptides, separated by liquid chromatography, and fragmented in the mass spectrometer; the spectra are matched against a protein database with target-decoy FDR control, and quantification comes from intensities or isobaric labels. Missing values are common because data-dependent acquisition only fragments the most abundant precursors in each cycle, so low-abundance peptides are missed in some runs. That missingness depends on abundance, so naive mean imputation biases results; left-censored methods or DIA are better."
+  },
+  {
+   "id": "bio-survival",
+   "topic": "Biostatistics",
+   "lv": [
+    1,
+    4
+   ],
+   "d": 2,
+   "q": "A clinician wants to know whether high expression of a gene predicts worse survival. How would you analyse that, and what trap would you avoid?",
+   "kp": [
+    "Kaplan-Meier curves with log-rank test for groups",
+    "Cox proportional hazards for continuous expression and covariates (age, stage, sex)",
+    "censoring: patients alive or lost to follow-up",
+    "trap: optimal cutpoint searching inflates significance; pre-specify median split or keep continuous",
+    "check the proportional hazards assumption",
+    "multiple testing if you scan many genes"
+   ],
+   "fu": [
+    "What does a hazard ratio of 1.8 mean?",
+    "Why is 'optimal cutoff' dangerous?"
+   ],
+   "ans": "I'd fit a Cox model with expression as a continuous variable, adjusting for age, stage and other prognostic factors, and show Kaplan-Meier curves with a log-rank test for a pre-specified split. Censoring is handled by the model. The trap is scanning every possible cutpoint for the most significant split, which guarantees a low p-value by chance; if you do it, the p-value needs correction. I'd also test the proportional hazards assumption and correct for multiple testing if scanning many genes."
+  },
+  {
+   "id": "bio-sens-spec",
+   "topic": "Biostatistics",
+   "lv": [
+    0,
+    3
+   ],
+   "d": 2,
+   "q": "A genetic test has 99% sensitivity and 99% specificity for a disease affecting 1 in 10,000 people. Someone tests positive. What's the chance they actually have it?",
+   "kp": [
+    "Bayes: positive predictive value depends on prevalence",
+    "of 1,000,000 people: 100 have it, 99 detected; 999,900 healthy, about 9,999 false positives",
+    "PPV is roughly 99 divided by 10,098, about 1%",
+    "rare disease plus imperfect specificity means most positives are false",
+    "implication: confirmatory testing, careful counselling, targeted rather than population screening"
+   ],
+   "fu": [
+    "How would you raise the PPV?",
+    "Why do labs confirm positives with a second method?"
+   ],
+   "ans": "About 1%. In a million people, 100 have the disease and 99 test positive, while roughly 9,999 of the healthy test positive, so the positive predictive value is 99 out of about 10,098. That's why rare-disease screening needs confirmatory testing and careful counselling, and why you get far better predictive value by testing people with symptoms or family history instead of the whole population."
+  },
+  {
+   "id": "bio-effect-size",
+   "topic": "Biostatistics",
+   "lv": [
+    1,
+    4
+   ],
+   "d": 2,
+   "q": "Your differential expression analysis on 20,000 genes with 3 versus 3 samples finds nothing significant after FDR correction. What do you say to the biologist?",
+   "kp": [
+    "small n gives low power, especially with biological variability",
+    "FDR across 20,000 tests is strict",
+    "not significant is not the same as no effect",
+    "options: report top genes by effect size as hypotheses, validate with qPCR",
+    "a power calculation for the next experiment; more replicates beat more depth",
+    "check QC first: was there an outlier sample or batch effect?"
+   ],
+   "fu": [
+    "Replicates or sequencing depth, where would you spend money?",
+    "How would you choose genes for qPCR validation?"
+   ],
+   "ans": "That three versus three has low power: with biological variability and 20,000 tests, only large consistent changes survive FDR. I'd first check QC and PCA for an outlier or batch problem. Then I'd be honest that absence of significance isn't absence of effect, offer the top genes by effect size and nominal p as hypotheses to validate by qPCR, and do a power calculation for the next design. For the same money, more biological replicates help far more than deeper sequencing."
+  },
+  {
+   "id": "bio-normality",
+   "topic": "Biostatistics",
+   "lv": [
+    0,
+    3
+   ],
+   "d": 2,
+   "q": "When would you use a t-test, and when a Mann-Whitney test? How do you decide?",
+   "kp": [
+    "t-test assumes approximately normal residuals and compares means; robust at reasonable n by the CLT",
+    "Mann-Whitney is rank-based, compares distributions/medians, robust to outliers and skew",
+    "small n with skewed data or ordinal data: non-parametric",
+    "check with a plot, not just a normality test; normality tests are underpowered at small n and oversensitive at large n",
+    "paired versions: paired t-test, Wilcoxon signed-rank",
+    "unequal variance: Welch's t-test by default"
+   ],
+   "fu": [
+    "Does a Shapiro-Wilk test settle it?",
+    "What do you lose by always using non-parametric tests?"
+   ],
+   "ans": "If the data are roughly symmetric and the sample isn't tiny, a Welch t-test is fine and tests the mean. With small samples, strong skew, outliers or ordinal data, Mann-Whitney is safer since it works on ranks. I decide by plotting the data rather than relying on a Shapiro-Wilk test, which is underpowered at small n and flags trivial deviations at large n. Non-parametric tests cost a little power when normality does hold and don't give you a mean difference."
+  },
+  {
+   "id": "bio-sample-size",
+   "topic": "Biostatistics",
+   "lv": [
+    2,
+    4
+   ],
+   "d": 3,
+   "q": "A PI asks how many samples are needed for an RNA-seq study. What do you need from them, and how would you work it out?",
+   "kp": [
+    "effect size of interest (fold change), expected biological variability (dispersion/CV)",
+    "desired power (80%) and FDR level",
+    "number of genes tested, sequencing depth",
+    "tools: RNASeqPower, PROPER, ssizeRNA, or simulation from pilot data",
+    "practical: usually at least 5-6 per group for tissue; more for heterogeneous human samples",
+    "explain the trade-off: replicates over depth"
+   ],
+   "fu": [
+    "How would you estimate dispersion without pilot data?",
+    "What if they can only afford three per group?"
+   ],
+   "ans": "I'd ask what fold change matters biologically, how variable the samples are (from pilot or public data of the same tissue), and what power and FDR they want. Then use RNASeqPower or simulate from a pilot dataset with ssizeRNA. For human tissue, five or six per group is a common minimum and heterogeneous clinical samples need more. If they can only do three, I'd say upfront that only large effects will be detectable and frame the study as exploratory."
+  },
+  {
+   "id": "bio-feature-selection-omics",
+   "topic": "ML on biological data",
+   "lv": [
+    2,
+    4
+   ],
+   "d": 3,
+   "q": "You want to build a classifier from 20,000 genes and 80 patients. How do you select features without fooling yourself?",
+   "kp": [
+    "p much greater than n: severe overfitting risk",
+    "feature selection must happen INSIDE the cross-validation loop, on training folds only",
+    "selecting genes on the full dataset first leaks information and inflates accuracy",
+    "options: univariate filtering, L1 (lasso), elastic net, tree importances, or prior biology (pathway genes)",
+    "nested CV for honest performance; a held-out or external cohort is better",
+    "report confidence intervals; small n means wide ones"
+   ],
+   "fu": [
+    "What accuracy would you expect if you select genes first on all the data?",
+    "Why is an external validation cohort worth so much?"
+   ],
+   "ans": "With 20,000 features and 80 patients almost anything separates the classes by chance. The key rule is that feature selection is part of the model: it must run inside each cross-validation fold using training data only. Selecting genes on the whole dataset first leaks the labels and can show 95% accuracy on pure noise. I'd use elastic net or filtering inside nested cross-validation, report confidence intervals, and push for an independent cohort, which is the only convincing evidence."
+  },
+  {
+   "id": "bio-batch-ml",
+   "topic": "ML on biological data",
+   "lv": [
+    2,
+    4
+   ],
+   "d": 3,
+   "q": "Your cancer classifier reaches 98% accuracy. Then you learn the tumour samples were sequenced in 2023 and the normals in 2021. What's your concern?",
+   "kp": [
+    "the model may have learned batch or technical signal, not biology",
+    "confounding: batch perfectly predicts the label",
+    "check: does the model still work within a batch? PCA coloured by batch",
+    "inspect top features: are they known batch-sensitive genes?",
+    "fix: balanced design, batch correction (with care), external validation",
+    "honest reporting of the limitation"
+   ],
+   "fu": [
+    "How would you test whether it learned batch?",
+    "Can batch correction rescue it?"
+   ],
+   "ans": "That accuracy is probably the batch, not the cancer: batch and label are perfectly confounded, so any technical difference in library prep or machine becomes a perfect predictor. I'd plot a PCA coloured by batch, look at the top features for known technical artefacts, and test the model on samples from a single batch or an external cohort. Batch correction can't fully separate two perfectly confounded factors, so the honest answer is that the result isn't interpretable without new, balanced data."
+  },
+  {
+   "id": "bio-alphafold",
+   "topic": "ML on biological data",
+   "lv": [
+    1,
+    4
+   ],
+   "d": 2,
+   "q": "A colleague says AlphaFold has solved protein structure so structural biology is done. What's your view?",
+   "kp": [
+    "AlphaFold2/3 predict static structures with high accuracy for many single chains",
+    "pLDDT and PAE tell you which parts to trust; low pLDDT often means disordered",
+    "limits: conformational dynamics, ligand and drug binding effects, mutations' subtle effects, many complexes, membrane environments",
+    "experimental structures still needed for mechanism, allostery, cryo-EM of complexes",
+    "useful: starting models for docking, variant interpretation with caution"
+   ],
+   "fu": [
+    "What do pLDDT and PAE mean?",
+    "Would you dock a drug into an AlphaFold model?"
+   ],
+   "ans": "AlphaFold gives very good static predictions for many single-chain proteins, and pLDDT and PAE tell you which regions and inter-domain arrangements to trust. But proteins move, and it doesn't give you conformational ensembles, ligand-induced changes, the effect of most missense variants on stability, or reliable models for every complex or membrane protein. For docking I'd use it cautiously, ideally after refining the pocket, and prefer an experimental structure when one exists."
+  },
+  {
+   "id": "bio-vep-ml",
+   "topic": "ML on biological data",
+   "lv": [
+    2,
+    4
+   ],
+   "d": 3,
+   "q": "Tools like REVEL, CADD and AlphaMissense score missense variants. Why shouldn't you just trust the highest score?",
+   "kp": [
+    "many predictors are trained on overlapping data: circularity with ClinVar labels",
+    "correlated predictors: using several as independent evidence double-counts (ACMG PP3 is one criterion)",
+    "type 1 circularity: training variants appear in the test set; type 2: gene-level bias",
+    "calibration matters: ClinGen recommends thresholds mapped to evidence strength",
+    "predictors are supporting evidence, never sufficient alone",
+    "functional assays and segregation outrank them"
+   ],
+   "fu": [
+    "Why is using three predictors not three pieces of evidence?",
+    "What does a calibrated threshold mean in ACMG terms?"
+   ],
+   "ans": "Most of these tools are trained on the same ClinVar and gnomAD data, so agreement between them reflects shared training, not independent evidence; ACMG treats computational prediction as a single criterion, PP3 or BP4, for that reason. There's also circularity when test variants were in training, and gene-level bias where a predictor learns that a whole gene is intolerant. ClinGen has calibrated score thresholds to evidence strengths, which is the right way to use them, and they never outweigh functional or segregation data."
+  },
+  {
+   "id": "bio-dict-counting",
+   "topic": "Python & R for biology",
+   "lv": [
+    0,
+    3
+   ],
+   "d": 1,
+   "q": "Given a FASTA file of 50,000 protein sequences, how would you find the 10 most common 5-mers? Talk me through the approach and the cost.",
+   "kp": [
+    "stream the file, don't load all sequences",
+    "slide a window of 5 over each sequence, count with collections.Counter or a dict",
+    "Counter.most_common(10)",
+    "time is linear in total residues; memory bounded by the number of distinct 5-mers (20^5 = 3.2 million worst case)",
+    "handle sequences shorter than 5 and non-standard residues (X, *)",
+    "for huge data: count in chunks, or use a specialised tool (jellyfish for nucleotides)"
+   ],
+   "fu": [
+    "What if the file were 500 GB?",
+    "How would you parallelise it?"
+   ],
+   "ans": "Stream the FASTA line by line with Biopython or a simple parser, slide a 5-residue window over each sequence and count into a Counter, then take most_common(10). Time is linear in the residues, memory is bounded by distinct 5-mers, at most 20 to the fifth, about 3.2 million, which is fine. I'd skip short sequences and non-standard characters. For terabyte-scale data I'd count per chunk and merge, or use a dedicated k-mer counter."
+  },
+  {
+   "id": "bio-generator-memory",
+   "topic": "Python & R for biology",
+   "lv": [
+    1,
+    4
+   ],
+   "d": 2,
+   "q": "Your script reads a 40 GB VCF and the machine has 16 GB RAM. How do you write it so it works?",
+   "kp": [
+    "stream line by line; never read().splitlines() or load into a DataFrame",
+    "generators and itertools; process and write as you go",
+    "gzip.open or pysam/cyvcf2 for indexed access to regions",
+    "chunk with pandas read_csv(chunksize=) if tabular processing is needed",
+    "keep only aggregates in memory",
+    "parallelise by chromosome or region with tabix index"
+   ],
+   "fu": [
+    "What does cyvcf2 give you over plain parsing?",
+    "How would you parallelise by region?"
+   ],
+   "ans": "Stream it: open with gzip and iterate line by line, or use cyvcf2 or pysam which parse efficiently in C and support indexed region queries. I'd keep only aggregates in memory and write output as I go, using generators so nothing accumulates. If I need tabular work, pandas with a chunksize. With a tabix index I can split by chromosome or region and run those in parallel."
+  },
+  {
+   "id": "bio-r-vs-python",
+   "topic": "Python & R for biology",
+   "lv": [
+    0,
+    3
+   ],
+   "d": 1,
+   "q": "You're comfortable in both R and Python. For a new RNA-seq project, which would you pick, and why?",
+   "kp": [
+    "R: Bioconductor ecosystem (DESeq2, edgeR, limma, Seurat), statistics and plotting (ggplot2), well-tested methods",
+    "Python: scanpy for single cell, general pipelines, ML (scikit-learn, PyTorch), production code",
+    "often both: R for statistics, Python for pipeline glue and ML",
+    "use what the team uses and what's reproducible",
+    "interoperability: anndata, zellkonverter, reticulate"
+   ],
+   "fu": [
+    "Where would you draw the line between them in one project?",
+    "What does Bioconductor give you that CRAN doesn't?"
+   ],
+   "ans": "For bulk RNA-seq statistics I'd use R, because DESeq2, edgeR and limma are the reference implementations and Bioconductor packages come with vignettes, versioning and tested methods. For pipeline glue, single-cell at scale with scanpy, or anything going into a product, Python. In practice I use both, keeping the statistical step in R and the rest in Python, and move data through anndata or reticulate. Mainly, I match the team's stack so the work stays reproducible."
+  },
+  {
+   "id": "bio-tidyverse-dplyr",
+   "topic": "Python & R for biology",
+   "lv": [
+    0,
+    3
+   ],
+   "d": 2,
+   "q": "In R, how would you take a counts table and a sample sheet and produce mean expression per gene per condition?",
+   "kp": [
+    "join the long-format counts with the sample metadata by sample ID",
+    "group_by(gene, condition) then summarise(mean = mean(count))",
+    "pivot_longer if counts are in wide matrix form",
+    "check for unmatched sample names before joining (anti_join)",
+    "in Python: pandas melt, merge, groupby().mean()"
+   ],
+   "fu": [
+    "What would you check before the join?",
+    "Why is long format easier here?"
+   ],
+   "ans": "Reshape the counts matrix to long format with pivot_longer so each row is gene, sample, count, then join the sample sheet on the sample ID, group by gene and condition, and summarise the mean. Before joining I'd check that the sample names match on both sides, with anti_join in both directions, because a silent mismatch drops samples. In pandas it's melt, merge and groupby."
+  },
+  {
+   "id": "bio-nextflow-why",
+   "topic": "Linux & pipelines",
+   "lv": [
+    1,
+    4
+   ],
+   "d": 2,
+   "q": "Why use Nextflow or Snakemake instead of a bash script that runs the tools in order?",
+   "kp": [
+    "dependency graph and resumability (-resume) after a failure",
+    "parallel execution across samples, cluster or cloud executors with one config change",
+    "containers per process (Docker, Singularity) for reproducibility",
+    "logging, provenance, reports (trace, timeline)",
+    "scales from laptop to HPC to AWS",
+    "nf-core gives peer-reviewed pipelines"
+   ],
+   "fu": [
+    "What does -resume actually do?",
+    "When is a bash script good enough?"
+   ],
+   "ans": "A workflow manager builds the dependency graph, so it runs independent samples in parallel, resumes from the last successful step after a failure instead of rerunning everything, and switches between laptop, SLURM and cloud by changing the executor config. Each process can run in its own container, which makes it reproducible and auditable, and you get trace and timeline reports. For a one-off three-command analysis a bash script is fine; for anything run repeatedly or clinically, it isn't."
+  },
+  {
+   "id": "bio-containers",
+   "topic": "Linux & pipelines",
+   "lv": [
+    1,
+    4
+   ],
+   "d": 2,
+   "q": "Why do bioinformatics teams use Docker or Singularity? What's the difference, and why do HPC clusters prefer Singularity?",
+   "kp": [
+    "pin exact tool versions and dependencies: same result next year",
+    "Docker needs a daemon and root-equivalent access: a security problem on shared clusters",
+    "Singularity/Apptainer runs as the user, image is a single file, good for HPC",
+    "conda/mamba environments are lighter but less isolated",
+    "version tags, not 'latest'; store images and record digests for accreditation"
+   ],
+   "fu": [
+    "Why is 'latest' a bad tag for a clinical pipeline?",
+    "Where does conda still make sense?"
+   ],
+   "ans": "Containers pin the exact tool versions and system libraries, so a pipeline gives the same answer two years later and on someone else's machine. Docker needs a root daemon, which cluster admins won't allow on shared nodes, so HPC uses Singularity or Apptainer, which runs as the invoking user from a single image file. Conda environments are lighter and fine for development, but less isolated. I'd always pin a version tag and record the image digest, never use latest."
+  },
+  {
+   "id": "bio-cloud-cost",
+   "topic": "Linux & pipelines",
+   "lv": [
+    2,
+    4
+   ],
+   "d": 3,
+   "q": "Your team is moving genomics analysis to AWS and the bill is higher than expected. Where would you look?",
+   "kp": [
+    "storage: keeping FASTQ on hot S3 instead of Glacier or CRAM compression",
+    "idle or oversized instances; not terminating after jobs",
+    "data egress charges when moving results out",
+    "spot instances for fault-tolerant steps",
+    "right-sizing memory-heavy steps (STAR needs RAM, not cores)",
+    "lifecycle policies, tagging and monitoring per project"
+   ],
+   "fu": [
+    "Why convert BAM to CRAM?",
+    "Which steps are safe to run on spot instances?"
+   ],
+   "ans": "Usually storage and idle compute. FASTQs and BAMs sitting in hot S3 cost a lot, so I'd convert to CRAM, which is much smaller with the reference, and move archives to Glacier with lifecycle rules. Then check that instances terminate after jobs and are sized to each step's actual need, since alignment is memory-hungry and other steps aren't. Spot instances suit re-runnable steps, and egress charges are worth checking before exporting large results."
+  },
+  {
+   "id": "bio-git-for-science",
+   "topic": "Linux & pipelines",
+   "lv": [
+    1,
+    4
+   ],
+   "d": 2,
+   "q": "How do you keep an analysis reproducible six months later when a reviewer asks for a change?",
+   "kp": [
+    "code in git with meaningful commits and a tag per analysis version",
+    "environment captured: container image or conda lock file",
+    "parameters and sample sheet in config files, not hard-coded in scripts",
+    "never edit results by hand; scripts regenerate everything",
+    "record input data versions (reference genome build, annotation release)",
+    "README with the exact command to rerun; workflow manager reports"
+   ],
+   "fu": [
+    "Why does the annotation release matter?",
+    "Where do you keep large data, if not in git?"
+   ],
+   "ans": "Everything in git with a tag for the version used in the manuscript, the environment in a container or a conda lock file, and parameters in a config file rather than edited into scripts. No manual edits to outputs, so rerunning the workflow reproduces every figure. I record the reference genome build and annotation release because gene models change between releases and counts shift. Large data stays outside git, referenced by path and checksum, with the README giving the exact rerun command."
+  },
+  {
+   "id": "bio-design-variant-pipeline",
+   "topic": "Pipeline design",
+   "lv": [
+    1,
+    4
+   ],
+   "d": 3,
+   "q": "Design a germline variant calling pipeline for a panel of 50 genes, run on 40 patients a week, in a NABL-accredited lab.",
+   "kp": [
+    "demultiplex, FastQC, trim; align (BWA-MEM) to a fixed reference build",
+    "mark duplicates (or UMI consensus if used), BQSR, call with HaplotypeCaller or DeepVariant restricted to the panel BED",
+    "QC gates: mean and per-base coverage over the panel, at least 20x for every reportable base, contamination, sex check, sample fingerprint",
+    "annotate (VEP or Annovar), filter by frequency and gene list, push to an interpretation interface",
+    "validated with reference samples; versions locked in containers; audit trail and sign-off",
+    "throughput and storage sizing; re-run policy for failed samples"
+   ],
+   "fu": [
+    "What's your rule for reporting a base with 15x coverage?",
+    "How do you detect a sample swap?"
+   ],
+   "ans": "Demultiplex and QC, align with BWA-MEM to a fixed reference, mark duplicates, call with HaplotypeCaller or DeepVariant restricted to the panel BED, then annotate and filter into an interpretation interface. I'd put hard QC gates before reporting: mean panel coverage, every reportable base at 20x or more with gaps listed, contamination estimate, sex check and a fingerprint SNP panel to catch swaps. Everything version-locked in containers, validated against reference samples, with an audit trail and a second reviewer's sign-off."
+  },
+  {
+   "id": "bio-design-biobank",
+   "topic": "Pipeline design",
+   "lv": [
+    2,
+    4
+   ],
+   "d": 3,
+   "q": "Your institute is starting a biobank that will sequence 10,000 Indian genomes over three years. What would you build?",
+   "kp": [
+    "sample tracking and consent metadata (LIMS), phenotype capture standards (HPO, ICD)",
+    "scalable storage plan: CRAM plus gVCF, tiered storage, checksums",
+    "joint genotyping strategy (gVCF then joint calling, or a scalable alternative)",
+    "QC dashboard per sample and per batch; relatedness and ancestry checks",
+    "access control, ethics approvals, de-identification, DPDP compliance",
+    "compute: cloud or HPC, cost per genome, reproducible containerised workflows",
+    "plan for re-analysis as references and knowledge improve"
+   ],
+   "fu": [
+    "Why store gVCFs rather than just VCFs?",
+    "How would you handle related individuals in the cohort?"
+   ],
+   "ans": "A LIMS that ties samples to consent and standardised phenotypes, then a reproducible containerised pipeline producing CRAM plus per-sample gVCF, because gVCFs let you joint-genotype later as the cohort grows. Tiered storage with checksums, a QC dashboard covering coverage, contamination, sex, relatedness and ancestry per batch, and access control with ethics approval and DPDP-compliant de-identification. I'd budget compute per genome, and plan for periodic re-analysis as the reference and variant knowledge improve."
+  },
+  {
+   "id": "bio-design-lims-integration",
+   "topic": "Pipeline design",
+   "lv": [
+    2,
+    4
+   ],
+   "d": 3,
+   "q": "The wet lab enters sample details in Excel, and errors keep reaching your pipeline. How would you fix this properly?",
+   "kp": [
+    "root cause: free-text entry, no validation, no single source of truth",
+    "sample sheet schema with validation at entry (controlled vocabularies, barcodes)",
+    "LIMS or a simple web form writing to a database; barcode scanning instead of typing",
+    "pipeline validates the sheet and fails fast with a clear message",
+    "reconciliation: sex check and fingerprints catch mislabels downstream",
+    "train the team, and make the right way easier than Excel"
+   ],
+   "fu": [
+    "What checks would you put in the pipeline itself?",
+    "How do you get the wet lab to adopt it?"
+   ],
+   "ans": "I'd stop accepting free text: define a sample sheet schema with controlled values, barcode-scanned IDs and validation at the point of entry, ideally a small web form writing to the LIMS database rather than Excel. The pipeline then validates the sheet against the schema and fails immediately with a readable error rather than producing wrong results. Downstream, sex checks and fingerprint SNPs catch mislabelled samples. And I'd make the new way quicker than Excel, or nobody will use it."
+  },
+  {
+   "id": "bio-debug-batch-pca",
+   "topic": "Troubleshooting",
+   "lv": [
+    1,
+    4
+   ],
+   "d": 2,
+   "q": "In a PCA of your RNA-seq samples, PC1 explains 60% of the variance and separates samples by the date they were processed, not by treatment. What now?",
+   "kp": [
+    "likely batch effect; confirm by colouring PCA by every metadata column",
+    "check whether batch is confounded with treatment",
+    "if not confounded: include batch in the design (DESeq2 ~ batch + condition)",
+    "for visualisation only, removeBatchEffect or ComBat",
+    "check library size, RIN and mapping rate as the real driver",
+    "if fully confounded, report honestly; you cannot separate them"
+   ],
+   "fu": [
+    "What if one batch also has lower RIN?",
+    "Why not just ComBat the counts and run DESeq2?"
+   ],
+   "ans": "First I'd colour the PCA by every metadata field, including RIN, library size and mapping rate, to see what really drives PC1. If batch and treatment aren't confounded, the clean fix is to model it: put batch in the DESeq2 design. Batch-corrected values are for plots only, not for feeding into DESeq2, which needs raw counts. If every treated sample was processed on one day, the effects are inseparable and I'd say so rather than produce a confident wrong answer."
+  },
+  {
+   "id": "bio-debug-rerun-diff",
+   "topic": "Troubleshooting",
+   "lv": [
+    1,
+    4
+   ],
+   "d": 2,
+   "q": "You rerun last month's pipeline on the same FASTQ files and get slightly different variant calls. How do you track that down?",
+   "kp": [
+    "check tool versions: container digest, conda environment, reference genome build and annotation release",
+    "non-deterministic steps: multithreading order, random seeds (downsampling, MarkDuplicates tie-breaking)",
+    "check the exact command line and config used (workflow trace, logs)",
+    "compare intermediate files stage by stage to find where they diverge",
+    "fix: pin versions, set seeds, record digests; deterministic mode where available"
+   ],
+   "fu": [
+    "Which steps are commonly non-deterministic?",
+    "How would you prevent this in a clinical pipeline?"
+   ],
+   "ans": "I'd compare the environment first: container digest, tool versions, reference and annotation release, and the exact command line from the workflow trace. Then diff intermediates stage by stage to see where the two runs diverge. Common culprits are thread-order effects, unseeded downsampling and tie-breaking in duplicate marking. The fix is pinning every version by digest, setting seeds, and for a clinical pipeline, locking the whole environment and re-validating whenever anything changes."
+  },
+  {
+   "id": "bio-debug-contamination",
+   "topic": "Troubleshooting",
+   "lv": [
+    1,
+    4
+   ],
+   "d": 2,
+   "q": "A sample's variant calls contain a surprising number of heterozygous sites, and its allele fractions cluster around 30% and 70%. What's your hypothesis?",
+   "kp": [
+    "contamination from another sample: extra alleles create apparent heterozygotes with skewed fractions",
+    "quantify with VerifyBamID or similar (FREEMIX)",
+    "alternative: tumour-in-normal, or a mixed sample (transplant, twin)",
+    "check fingerprint SNPs against the expected genotype",
+    "check library prep batch: index hopping or physical contamination",
+    "repeat from the original sample; don't report until resolved"
+   ],
+   "fu": [
+    "What level of contamination would make you reject a clinical sample?",
+    "How do fingerprint SNPs help?"
+   ],
+   "ans": "That pattern, excess heterozygotes with allele fractions pulled away from 50%, looks like contamination from another sample. I'd run VerifyBamID to estimate the fraction, check fingerprint SNPs against the patient's expected genotype, and look at whether neighbouring wells or indexes in that run are implicated. Other explanations are a transplant recipient or tumour content in a normal sample. Clinical labs usually reject above a small threshold, around 3-5%, and repeat from the original material."
+  },
+  {
+   "id": "bio-debug-enrichment-junk",
+   "topic": "Troubleshooting",
+   "lv": [
+    1,
+    4
+   ],
+   "d": 2,
+   "q": "Your pathway enrichment returns 'ribosome', 'translation' and 'mitochondrion' as the top hits in every comparison you run. Is that biology?",
+   "kp": [
+    "very common artefact: highly expressed housekeeping gene sets",
+    "drivers: RNA degradation, differing cell viability, ambient RNA in single cell, library size or composition bias",
+    "check the wrong background gene set (whole genome instead of expressed genes)",
+    "check normalisation and QC metrics (RIN, mito percent)",
+    "look at effect sizes and direction, not just p-values",
+    "consider removing ribosomal and mitochondrial genes or testing with them regressed out"
+   ],
+   "fu": [
+    "Why does the background gene set cause this?",
+    "How would you test whether it's degradation?"
+   ],
+   "ans": "It's usually technical. Ribosomal, translation and mitochondrial genes are very highly expressed, so degradation, cell stress, viability differences or ambient RNA shift them together in every comparison. Using the whole genome as the enrichment background instead of expressed genes also inflates these terms. I'd check RIN and mitochondrial percentage against sample groups, fix the background set, look at the actual effect sizes, and if needed exclude or regress out these gene families before interpreting."
+  },
+  {
+   "id": "bio-debug-job-killed",
+   "topic": "Troubleshooting",
+   "lv": [
+    1,
+    4
+   ],
+   "d": 2,
+   "q": "Your STAR alignment job on the cluster dies with 'Killed' and no other message. What happened and what do you do?",
+   "kp": [
+    "almost always out-of-memory: the scheduler killed it (OOM killer)",
+    "STAR loads the genome index into RAM: about 30 GB for human",
+    "check the scheduler's accounting (sacct MaxRSS) and the job's memory request",
+    "fix: request enough memory, use --genomeLoad shared, or a lower-memory aligner (HISAT2)",
+    "other causes: walltime limit, disk quota on the temp directory",
+    "read the scheduler logs, not just stdout"
+   ],
+   "fu": [
+    "How would you confirm it's memory and not walltime?",
+    "What if you only have a 16 GB machine?"
+   ],
+   "ans": "'Killed' with no traceback is almost always the kernel or scheduler killing the job for memory. STAR loads the human index into about 30 GB of RAM, so if the job requested less it dies. I'd check sacct for MaxRSS and the exit state to distinguish memory from a walltime limit, then request enough memory. On a small machine I'd use HISAT2, which needs a few GB, or quantify with Salmon instead of aligning."
+  },
+  {
+   "id": "bio-out-dict-count",
+   "topic": "Output prediction",
+   "lv": [
+    0,
+    3
+   ],
+   "d": 1,
+   "q": "Look at the code on your screen. What does it print?",
+   "kp": [
+    "Counter counts each base",
+    "most_common(1) returns a list of one tuple",
+    "prints [('A', 4)] not just A",
+    "common mistake: forgetting it's a list of tuples"
+   ],
+   "fu": [
+    "How would you print just the base?"
+   ],
+   "ans": "most_common(1) returns a list containing one (element, count) tuple, so it prints [('A', 4)]. To get just the base you'd take [0][0].",
+   "type": "output",
+   "code": "from collections import Counter\nseq = \"AAGTACGA\"\nprint(Counter(seq).most_common(1))"
+  },
+  {
+   "id": "bio-out-pandas-groupby",
+   "topic": "Output prediction",
+   "lv": [
+    1,
+    4
+   ],
+   "d": 2,
+   "q": "Look at the code on your screen. What's the output, and what surprises people here?",
+   "kp": [
+    "groupby mean of counts per gene",
+    "by default groupby drops rows where the key is NaN",
+    "gene C row is dropped, so only A and B appear",
+    "dropna=False would keep it"
+   ],
+   "fu": [
+    "How would you include the NaN group?",
+    "Where does this bite you in real data?"
+   ],
+   "ans": "groupby silently drops rows whose key is NaN, so the row with a missing gene name disappears and you get means for A (15.0) and B (30.0) only. With a real annotation file where some IDs fail to map, you lose those rows without warning. Pass dropna=False to keep them.",
+   "type": "output",
+   "code": "import pandas as pd\nimport numpy as np\ndf = pd.DataFrame({\"gene\": [\"A\", \"A\", \"B\", np.nan], \"count\": [10, 20, 30, 40]})\nprint(df.groupby(\"gene\")[\"count\"].mean())"
+  },
+  {
+   "id": "bio-out-r-factor",
+   "topic": "Output prediction",
+   "lv": [
+    1,
+    4
+   ],
+   "d": 2,
+   "q": "Look at the code on your screen. This is R. What does it print, and why do people get burned by this?",
+   "kp": [
+    "as.numeric on a factor returns the integer codes, not the labels",
+    "levels are sorted: 10, 2, 5 becomes levels '10','2','5' in character order",
+    "prints the level indices, not 2 5 10",
+    "correct way: as.numeric(as.character(f))"
+   ],
+   "fu": [
+    "How would you get the real numbers?",
+    "Where does this happen in practice?"
+   ],
+   "ans": "as.numeric on a factor gives the internal level codes, not the labels. The levels are sorted as strings, so '10' comes first, and it prints 1 2 3 rather than the numbers. The fix is as.numeric(as.character(f)). It bites when a column of numbers is read in as a factor from a sample sheet.",
+   "type": "output",
+   "code": "f <- factor(c(\"10\", \"2\", \"5\"))\nprint(as.numeric(f))"
   }
  ]
 }

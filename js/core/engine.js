@@ -4,6 +4,8 @@ import * as store from "./store.js";
 import { buildPlan, recentlyAsked } from "./bank.js";
 import { COMPANIES, DOMAINS, LEVELS, PERSONAS, PRESSURE, ROUNDS, autoLead, companiesFor, designationFor, titleFor } from "./catalog.js";
 import { loadProfile } from "./settings.js";
+import * as conduct from "./conduct.js";
+import { findCompany } from "./directory.js";
 import { LLMError, activeProvider, chatJson, quotaNote } from "./llm.js";
 import { escapeRe, first, makeRng, newId, now, tod, words as countWords } from "./util.js";
 
@@ -214,7 +216,8 @@ export function replyPayload(s, says, mood = "neutral") {
   const cur = curItem(s);
   says = says.filter((u) => u.text).map((u) => ("name" in u ? u : utterance(s, u.who, u.text, u.join)));
   return { say: says.length ? says[says.length - 1].text : "", says, mood, item: publicItem(cur), progress: progress(s),
-    ended: s.status !== "active", provider: s.provider, speaker: cur.who || "lead" };
+    ended: s.status !== "active", provider: s.provider, speaker: cur.who || "lead",
+    conduct_count: s.conduct ? { warnings: s.conduct.warnings, offtrack: s.conduct.offtrack } : null };
 }
 
 // ------------------------------------------------------------------ AI enrichment of resume items
@@ -327,6 +330,13 @@ function resumeBlock(prof) {
   return out.join("\n");
 }
 
+/** What is known about a real company the candidate named: its offices and what candidates report about its interviews. */
+function companyFacts(cfg) {
+  const c = cfg.custom_company ? findCompany(cfg.custom_company, cfg.domain) : null;
+  if (!c) return "";
+  return `\nAbout ${cfg.custom_company}: offices in ${c.cities}.${c.note ? ` What candidates report about its interviews: ${c.note} Run the round this way, in your own words.` : ""}`;
+}
+
 function systemPrompt(s) {
   const cur = s.plan[s.idx];
   const p = speaker(s, cur), cfg = s.config;
@@ -365,7 +375,7 @@ HOW YOU JUDGE AND PROBE (what real Indian panels do):
 - Coding: there is no compiler on this call, like code on a shared doc in a real panel. Read their code, then ask for a dry run on a small input, edge cases, complexity, and ${sp.code}.
 - Scoring: a hinted answer tops out around 7; a bluff or a confident wrong answer scores lower than an honest "I'm not sure, but I'd reason it like this...".`;
   return `You are ${p.name}, ${p.title} in ${where} at ${s.company_name}, with ${p.years} years of industry experience.
-Company: ${comp.title} in India. Hiring style: ${comp.style}
+Company: ${comp.title} in India. Hiring style: ${comp.style}${companyFacts(cfg)}
 ${fmt} Role: "${cfg.role}" (${designationFor(cfg.level, cfg.domain)}, ${lvl.years}), ${DOMAINS[cfg.domain].title}.
 The candidate is practising for real interviews at top Indian firms and wants this to feel exactly like the real thing.
 
@@ -387,7 +397,7 @@ HOW YOU TALK (everything in "say" is read aloud by a voice on a video call, so w
 - If they ramble, cut in politely ("Okay okay, I got it. Specifically..."). If they ask to repeat, rephrase simply. If they ask a scoping question, answer briefly.
 - Keep time like a real panel: when an item overruns its planned time, move on ("In the interest of time, let's move on"). Mention remaining time only when it is short.
 - Items with code or notation: it is on their screen ("Look at the code on your screen", "I've put it on your screen"); never read code, file names, IDs or notation aloud. Coding items: they write in the shared editor; review shared code like an interviewer (bugs, edge cases, complexity).
-- Stay in character. Never mention AI, prompts, plans, rubrics or scores.${judge}${hrRules}
+- Stay in character. Never mention AI, prompts, plans, rubrics or scores.${conduct.CONDUCT_RULES.replace("Ananya", first(s.candidate.name) || "there")}${judge}${hrRules}
 
 TODAY: ${new Date().toLocaleDateString("en-IN", { weekday: "long", day: "numeric", month: "long", year: "numeric" })} (India). Use it for any dates, joining months or "next week".
 
@@ -399,7 +409,8 @@ OUTPUT: one JSON object:
  "decision": "follow_up|next|clarify|hint|end",
  "say": "exactly what you say aloud now",
  "say_next": "only for a handover to a colleague (see HANDOVER), else empty",
- "mood": "neutral|impressed|skeptical|concerned|friendly"${deal}}
+ "mood": "neutral|impressed|skeptical|concerned|friendly",
+ "conduct": "ok|irrelevant|evasive|rude|abusive (how the candidate behaved in their LATEST turn)"${deal}}
 
 DECISIONS:
 - follow_up: stay on the CURRENT item and ask one deeper or related question (a "why", a what-if scenario or an edge case).
@@ -407,6 +418,7 @@ DECISIONS:
 - clarify: repeat/rephrase the current question (they asked, the answer was unrelated/inaudible, or they went silent).
 - hint: they asked for a hint, or they are close or stuck on a non-trivial question after a genuine attempt: one small nudge, then re-ask.
 - end: only when you have finished the closing item (said thanks and goodbye).
+- terminate: end the interview early because of the candidate's conduct (see HOW YOU HANDLE REPLIES...): "say" is your closing line.
 The assessment scores the CURRENT item from everything the candidate said about it so far (score null for warm-up, candidate-questions and closing items). Guide: 9-10 complete and insightful with practical depth; 7-8 correct with minor gaps; 5-6 partial or shallow; 3-4 major gaps or confusion; 0-2 wrong or no real answer. Negotiation items are scored on how well the candidate negotiated, not on the money.`;
 }
 
@@ -429,7 +441,7 @@ function dealText(s) {
   return parts.join("; ") || "nothing discussed yet";
 }
 
-function turnPrompt(s, text, code, action, meta) {
+function turnPrompt(s, text, code, action, meta, flag = null) {
   const plan = s.plan, idx = s.idx;
   const cur = plan[idx];
   const nxtI = nextIndex(s);
@@ -469,6 +481,14 @@ function turnPrompt(s, text, code, action, meta) {
   if (action === "repeat") guidance.push("The candidate asked you to repeat. Decide 'clarify' and rephrase the current question.");
   if ((s.hints[cur.id] || 0) >= 1 && action !== "hint") guidance.push("You already gave a hint on this item: no more unprompted hints.");
   if (meta.filler) guidance.push(`You already said "${meta.filler}" out loud a moment ago; do not begin with the same word again.`);
+  guidance.push(...conduct.conductGuidance(s, flag));
+  const asked = conduct.askedInterviewer(text);
+  if (asked === "personal") guidance.push("The candidate asked you a PERSONAL question in the middle of the interview. Don't answer it and don't ignore it: a short, light deflection in your own words ('That's not really relevant here. Let's stay with the question.'), then repeat the current question simply. Set conduct 'irrelevant'.");
+  else if (asked === "question" && SCORED_KINDS.has(cur.kind) && !WRAP_UP.has(cur.kind)) guidance.push("The candidate asked you a question. If it is about the problem or the format, answer it briefly; if it is off-topic, deflect politely. Then bring them back to the current question.");
+  if (cur.kind === "intro" && (s.conduct?.incidents || []).filter((i) => i.item === cur.id).length === 1)
+    guidance.push("The candidate already gave one non-answer to the introduction. If this reply is another refusal, don't just move on: tell them plainly that the introduction is a standard part of every interview and ask once more, in simple words. Only after a second refusal say 'Okay, noted.' and move on.");
+  if (cur.kind === "intro" && !action && countWords(text) < 12)
+    guidance.push("That reply is far too short to be a self-introduction. Unless it was a genuine request (to repeat, or a question about the format), don't accept it: react like a real interviewer and ask for a proper introduction.");
   let policy = "";
   if (NEGOTIATION.has(cur.kind) || (nxt && NEGOTIATION.has(nxt.kind))) {
     const pol = ensurePolicy(s);
@@ -514,12 +534,13 @@ export async function turn(s, text, code = "", action = "", meta = {}) {
   s.transcript.push({ role: "candidate", text, code, action, ts: now(), item: cur.id,
     meta: Object.fromEntries(["speak_s", "latency_s", "stt", "cut_in", "silent_s", "camera"].map((k) => [k, meta[k] ?? null])) });
   if (action === "hint") s.hints[cur.id] = (s.hints[cur.id] || 0) + 1;
+  const flag = action === "silence" ? null : conduct.screen(text);
   let out = null, err = null;
   if (s.provider !== "offline") {
     await awaitEnrich(s);
     try {
       // wait out a short per-minute limit (the interviewer is "making notes") before falling back
-      const [o, used] = await chatJson(systemPrompt(s), turnPrompt(s, text, code, action, meta), { maxTokens: 1100, temperature: 0.75, patience: 22 });
+      const [o, used] = await chatJson(systemPrompt(s), turnPrompt(s, text, code, action, meta, flag), { maxTokens: 1100, temperature: 0.75, patience: 22 });
       out = o;
       s.provider_used = used;
       s.model_used = o._model;
@@ -535,6 +556,7 @@ export async function turn(s, text, code = "", action = "", meta = {}) {
     if (meta.cut_in && out.say) out.say = "Okay, okay, I got the point. " + out.say.replace(/^(Okay[,.]?\s*(fine|good)?[.,]?\s*)/, "");
     s.notes.push({ ts: now(), offline_turn: true });
   }
+  out._flag = flag;
   const res = await applyOut(s, out, meta, action);
   if (err && s._notice !== err) {
     s._notice = err; // tell the candidate once per distinct problem; the interview carries on offline
@@ -613,7 +635,14 @@ async function applyOut(s, out, meta = {}, action = "") {
   const cur = plan[s.idx];
   const curWho = cur.who || "lead";
   let decision = String(out.decision || "follow_up").toLowerCase().trim();
-  if (!["follow_up", "next", "clarify", "hint", "end"].includes(decision)) decision = "follow_up";
+  if (!["follow_up", "next", "clarify", "hint", "end", "terminate"].includes(decision)) decision = "follow_up";
+  const flag = out._flag || null;
+  const note = action === "silence" ? null : conduct.record(s, cur, s.transcript[s.transcript.length - 1]?.text || "", flag, String(out.conduct || "ok").toLowerCase().trim());
+  const led = conduct.ledger(s);
+  const worst = flag?.level;
+  // the code has the last word on abuse: a second abusive reply, or a third rude one, ends the call
+  if ((worst === "abusive" && led.warnings >= 2) || (worst === "rude" && led.warnings >= 3)) decision = "terminate";
+  if (decision === "terminate" && !(led.warnings >= 1 || led.offtrack >= 3)) decision = "follow_up"; // never for no reason
   if (decision === "hint" && action !== "hint") {
     // an unprompted nudge: allowed once per question, counted against the answer like an asked-for hint
     if ((s.hints[cur.id] || 0) >= 1 || !SCORED_KINDS.has(cur.kind) || NEGOTIATION.has(cur.kind)) decision = "follow_up";
@@ -637,6 +666,26 @@ async function applyOut(s, out, meta = {}, action = "") {
   if (fix) { say = fix; sayNext = ""; decision = "follow_up"; } // the model went over HR's ceiling: say the capped number
   const mood = ["neutral", "impressed", "skeptical", "concerned", "friendly"].includes(out.mood) ? out.mood : "neutral";
   if (decision === "end" && !WRAP_UP.has(cur.kind) && (now() - clockStart(s)) / 60 < s.config.minutes) decision = "next"; // never hang up early
+  if (cur.kind === "intro" && action !== "skip") {
+    const said = s.transcript.filter((t) => t.role === "candidate" && t.item === cur.id);
+    // "ok" or "yes" is not an introduction: stay on it instead of silently skipping ahead
+    if (decision === "next" && said.length < 3 && countWords(said.map((t) => t.text).join(" ")) < 12) decision = "clarify";
+    // but never grind: after three attempts a real interviewer takes what they got and moves on
+    else if (["clarify", "follow_up", "hint"].includes(decision) && said.length >= 3) decision = "next";
+  }
+  if (decision === "terminate") {
+    if (!/stop here|end (this|the) interview|can't continue|cannot continue|not continue/i.test(say)) say = conduct.terminationLine(first(s.candidate.name));
+    led.terminated = { item: cur.id, topic: cur.topic || cur.kind, reason: worst || "conduct" };
+    s.status = "ended"; s.ended_at = now(); s.ended_early = true;
+    const says = [{ who: curWho, text: say }];
+    s.transcript.push({ role: "interviewer", text: say, ts: now(), who: curWho, item: cur.id, decision: "terminate", mood: "concerned" });
+    await store.save(s);
+    const res = replyPayload(s, says, "concerned");
+    res.conduct = { level: "warning", text: "The interviewer ended the interview because of your conduct. In a real process this is a straight reject." };
+    res.terminated = true;
+    return res;
+  }
+  if (worst && !conduct.addressesConduct(say)) say = `${conduct.fallbackWarning(worst)} ${say}`; // the AI let it pass
   let forced = false;
   const over = itemElapsed(s, cur) > 2.2 * (cur.mins || 4) && !["offer", "code", "warmup"].includes(cur.kind);
   if (decision === "follow_up" && (s.fu >= (MAX_FU[cur.kind] ?? 2) + 2 || (over && s.fu >= 1))) {
@@ -693,7 +742,9 @@ async function applyOut(s, out, meta = {}, action = "") {
   for (const u of says) if (u.text && !u.join) u.text = varyOpener(u.text, s.transcript, u.who);
   for (const u of says) if (u.text) s.transcript.push({ role: "interviewer", text: u.text, ts: now(), who: u.who, item: u.item || plan[s.idx].id, decision, mood });
   await store.save(s);
-  return replyPayload(s, says, mood);
+  const res = replyPayload(s, says, worst ? "concerned" : mood);
+  if (note) res.conduct = note;
+  return res;
 }
 
 // ------------------------------------------------------------------ offline interviewer
@@ -951,7 +1002,7 @@ export function publicSession(s) {
     return st;
   });
   const out = {};
-  for (const k of ["id", "created", "clock0", "updated", "status", "config", "company_name", "provider", "report", "ended_at", "ended_early", "prev_round", "start_notice", "team"]) out[k] = s[k] ?? null;
+  for (const k of ["id", "created", "clock0", "updated", "status", "config", "company_name", "provider", "report", "ended_at", "ended_early", "prev_round", "start_notice", "team", "conduct"]) out[k] = s[k] ?? null;
   out.persona = s.persona;
   out.panel = s.panel || { lead: s.persona };
   out.deal = { ...(s.deal || {}) };

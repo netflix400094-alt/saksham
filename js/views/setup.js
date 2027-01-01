@@ -1,7 +1,8 @@
 import { api } from "../api.js";
 import { autoLead, companiesFor, designationFor, titleFor } from "../core/catalog.js";
 import { go, prefs } from "../router.js";
-import { DOMAIN_ICON, ROUND_ICON, avatar, h, icon, seg, toast, toggle } from "../ui.js";
+import { DOMAIN_ICON, ROUND_ICON, avatar, companyPicker, h, icon, seg, toast, toggle } from "../ui.js";
+import { findCompany, searchCompanies } from "../core/directory.js";
 import { mic, speak, stopSpeaking, unlockAudio } from "../voice.js";
 
 export function autoPersona(cfg) {
@@ -20,7 +21,12 @@ export async function render(ctx) {
   if (q.get("round") && meta.rounds[q.get("round")]) cfg.round = q.get("round");
   if (q.get("focus")) cfg.focus_topics = q.get("focus").split("|");
   else if (!q.get("keepfocus")) cfg.focus_topics = [];
-  if (!meta.domains[cfg.domain].roles.includes(cfg.role)) cfg.role = meta.domains[cfg.domain].roles[0];
+  // a role typed by hand stays; a stock role of another field is swapped for this field's first one
+  const otherRole = (r) => Object.entries(meta.domains).some(([k, d]) => k !== cfg.domain && d.roles.includes(r)) && !meta.domains[cfg.domain].roles.includes(r);
+  if (!String(cfg.role || "").trim() || otherRole(cfg.role)) cfg.role = meta.domains[cfg.domain].roles[0];
+  const known = findCompany(cfg.custom_company, cfg.domain);
+  if (known?.inDomain) cfg.company = known.type;
+  else if (known) cfg.custom_company = ""; // e.g. Flipkart left over from a data-science setup, now on bioinformatics
   if (!companiesFor(cfg.domain).includes(cfg.company)) cfg.company = companiesFor(cfg.domain)[0];
   cfg.minutes = q.get("round") || !last.minutes ? meta.rounds[cfg.round].minutes : last.minutes;
   let mode = prefs.get("mode");
@@ -44,10 +50,23 @@ export async function render(ctx) {
     const dom = meta.domains[cfg.domain];
     const topics = meta.topics[cfg.domain] || [];
     cfg.focus_topics = cfg.focus_topics.filter((t) => topics.includes(t) || !topics.length);
+    const fam = meta.domains[cfg.domain].family;
+    const hintFor = (k) => k?.note ? `Known for: ${k.note}` : k ? `${meta.companies[k.type]?.title || ""} · offices in ${k.cities}.` :
+      cfg.custom_company ? "Not in our list: pick the kind of company below so the round matches it." : `Leave empty to use a fictional "${meta.companies[cfg.company].fictional}".`;
+    const companyHint = h("span", { class: "hint" }, hintFor(findCompany(cfg.custom_company, cfg.domain)));
+    const typeGrid = h("div", { class: "grid g3" });
+    const paintTypes = () => typeGrid.replaceChildren(...companiesFor(cfg.domain).map((id) => [id, meta.companies[id]]).map(([id, c]) =>
+      opt(cfg.company === id, () => { cfg.company = id; paintTypes(); renderSummary(); }, [
+        h("b", {}, c.title), h("span", { class: "d" }, `Like ${c.like_by?.[fam] || c.like}`)])));
+    paintTypes();
 
     body.replaceChildren(
       step(1, "Domain", "", h("div", { class: "grid g3" }, Object.entries(meta.domains).map(([id, d]) =>
-        opt(cfg.domain === id, () => { cfg.domain = id; cfg.role = d.roles[0]; cfg.focus_topics = []; if (!companiesFor(id).includes(cfg.company)) cfg.company = companiesFor(id)[0]; rerender(); }, [
+        opt(cfg.domain === id, () => {
+          cfg.domain = id; cfg.role = d.roles[0]; cfg.focus_topics = [];
+          const k = findCompany(cfg.custom_company, id);
+          if (k?.inDomain) cfg.company = k.type; else { if (k) cfg.custom_company = ""; if (!companiesFor(id).includes(cfg.company)) cfg.company = companiesFor(id)[0]; }
+          rerender(); }, [
           h("div", { class: "row", style: `color:${d.color}` }, icon(DOMAIN_ICON[id]), h("b", { style: "color:var(--text)" }, d.title)),
           h("span", { class: "d" }, d.blurb)], d.color)))),
 
@@ -57,20 +76,32 @@ export async function render(ctx) {
             h("div", { class: "row" }, icon(ROUND_ICON[id] || "layers"), h("b", {}, r.title)),
             h("span", { class: "d" }, r.blurb), h("span", { class: "t" }, `${r.minutes} min`)]))))
       ,
-      step(3, "Company style", "Shapes the questions and the interviewer's priorities",
+      step(3, "Company", "Pick the company you're targeting; its type shapes the questions, the interviewer's priorities and the salary band",
         h("div", {},
-          h("div", { class: "grid g3" }, companiesFor(cfg.domain).map((id) => [id, meta.companies[id]]).map(([id, c]) =>
-            opt(cfg.company === id, () => { cfg.company = id; rerender(); }, [
-              h("b", {}, c.title), h("span", { class: "d" }, `Like ${c.like_by?.[meta.domains[cfg.domain].family] || c.like}`)]))),
-          h("div", { class: "field mt" },
-            h("label", { for: "cc" }, "Target company name (optional)"),
-            h("input", { id: "cc", class: "input", placeholder: `Leave empty to use "${meta.companies[cfg.company].fictional}"`, value: cfg.custom_company, oninput: (e) => { cfg.custom_company = e.target.value; renderSummary(); } }),
-            h("span", { class: "hint" }, "The interviewer will introduce themselves as being from this company.")))),
+          h("div", { class: "field" },
+            h("label", { for: "cc" }, "Company name"),
+            companyPicker({ id: "cc", domain: cfg.domain, value: cfg.custom_company, search: searchCompanies,
+              placeholder: `Search ${searchCompanies("", cfg.domain, 999).length}+ companies hiring for ${dom.short}, or type any name`,
+              typeTitle: (t) => meta.companies[t]?.title || t,
+              onPick: (name, entry) => {
+                cfg.custom_company = name;
+                const k = entry || findCompany(name, cfg.domain);
+                if (k?.inDomain !== false && k && companiesFor(cfg.domain).includes(k.type) && k.type !== cfg.company) { cfg.company = k.type; paintTypes(); }
+                companyHint.textContent = hintFor(k);
+                renderSummary();
+              } }),
+            companyHint),
+          h("div", { class: "muted small mt" }, "Kind of company"),
+          typeGrid)),
 
       step(4, "Role and level", "", h("div", { class: "grid g2" },
-        h("div", { class: "field" }, h("label", {}, "Role"),
-          h("select", { class: "select", onchange: (e) => { cfg.role = e.target.value; renderSummary(); } },
-            dom.roles.map((r) => h("option", { value: r, selected: r === cfg.role }, r)))),
+        h("div", { class: "field" }, h("label", { for: "role" }, "Role"),
+          h("input", { id: "role", class: "input", list: "role-dl", value: cfg.role, placeholder: "Pick or type the job title",
+            oninput: (e) => { cfg.role = e.target.value; renderSummary(); },
+            onfocus: (e) => { e.target.dataset.was = e.target.value; e.target.value = ""; },
+            onblur: (e) => { if (!e.target.value.trim()) { e.target.value = e.target.dataset.was || dom.roles[0]; cfg.role = e.target.value; renderSummary(); } } }),
+          h("datalist", { id: "role-dl" }, dom.roles.map((r) => h("option", { value: r }))),
+          h("span", { class: "hint" }, `${dom.roles.length} common ${dom.short} titles, or type the exact one from the job post.`)),
         h("div", { class: "field" }, h("label", {}, "Experience level"),
           seg(meta.levels.map((l) => [l.id, l.title]), cfg.level, (v) => { cfg.level = v; renderSummary(); }),
           h("span", { class: "hint" }, `${meta.levels[cfg.level].years} · ${designationFor(cfg.level, cfg.domain)}`)))),

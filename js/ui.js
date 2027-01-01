@@ -193,3 +193,29 @@ export function toggle(checked, onChange, label) {
 
 export const DOMAIN_ICON = { embedded: "chip", robotics: "bot", adas: "car", bio: "dna", datasci: "chart", software: "braces" };
 export const ROUND_ICON = { screening: "phone", tech1: "layers", tech2: "target", coding: "code", managerial: "briefcase", hr: "user" };
+
+/** Searchable company field: type a name, pick a real company for this field, or keep any name you typed.
+ *  onPick(name, entry|null) fires on a pick (entry from the directory) and on free typing (entry null). */
+export function companyPicker({ id, domain, value = "", placeholder = "", search, typeTitle, onPick }) {
+  const list = h("div", { class: "cpick-list", role: "listbox", hidden: true });
+  let items = [], active = -1;
+  const input = h("input", { id, class: "input", autocomplete: "off", placeholder, value, role: "combobox", "aria-expanded": "false",
+    oninput: () => { onPick(input.value, null); open(); },
+    onfocus: () => open(),
+    onblur: () => setTimeout(close, 150),
+    onkeydown: (e) => {
+      if (list.hidden) return;
+      if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); active = (active + (e.key === "ArrowDown" ? 1 : -1) + items.length) % items.length; paint(); }
+      else if (e.key === "Enter" && active >= 0) { e.preventDefault(); pick(items[active]); }
+      else if (e.key === "Escape") close();
+    } });
+  function pick(c) { input.value = c.name; onPick(c.name, c); close(); }
+  function open() { items = search(input.value, domain); active = -1; paint(); list.hidden = !items.length; input.setAttribute("aria-expanded", String(!list.hidden)); }
+  function close() { list.hidden = true; input.setAttribute("aria-expanded", "false"); }
+  function paint() {
+    list.replaceChildren(...items.map((c, i) => h("div", { class: `cpick-item ${i === active ? "on" : ""}`, role: "option",
+      onmousedown: (e) => { e.preventDefault(); pick(c); } },
+      h("b", {}, c.name), h("span", {}, `${typeTitle(c.type)} · ${c.cities}`))));
+  }
+  return h("div", { class: "cpick" }, input, list);
+}

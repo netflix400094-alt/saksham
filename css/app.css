@@ -676,3 +676,15 @@ svg.inline-ic { width: 16px; height: 16px; vertical-align: -3px; color: var(--pr
   .qr-wrap { grid-template-columns: 1fr; justify-items: start; }
   .qr-img { width: 180px; height: 180px; }
 }
+
+/* live conduct feedback in the interview room */
+.conduct-chip.bad { background: rgba(248, 113, 113, .16); color: #fca5a5; border-color: rgba(248, 113, 113, .45); }
+.conduct-chip.meh { background: rgba(251, 191, 36, .14); color: #fcd34d; border-color: rgba(251, 191, 36, .4); }
+
+/* searchable company picker */
+.cpick { position: relative; }
+.cpick-list { position: absolute; z-index: 30; left: 0; right: 0; top: calc(100% + 4px); max-height: 320px; overflow-y: auto;
+  background: var(--surface-2); border: 1px solid var(--line-2); border-radius: 12px; box-shadow: 0 12px 32px rgba(0,0,0,.35); padding: 4px; }
+.cpick-item { display: flex; flex-direction: column; gap: 2px; padding: 8px 10px; border-radius: 8px; cursor: pointer; }
+.cpick-item span { font-size: 12px; color: var(--muted, #9aa3b2); }
+.cpick-item:hover, .cpick-item.on { background: var(--primary-soft); }

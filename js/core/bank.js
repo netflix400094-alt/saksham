@@ -56,6 +56,57 @@ function item(kind, q = null, extra = {}) {
   return Object.assign(it, extra);
 }
 
+// Keyword hints from the job title to the topics that role actually gets asked about. The role field is free text,
+// so we match on words rather than an exact title, and several hints can apply at once (e.g. "ML Ops Engineer").
+const ROLE_TOPIC_HINTS = [
+  [/\b(bioinformatics|bioinformatician)\b/, ["Python & R for biology", "Linux & pipelines", "NGS technology", "Sequence alignment", "Pipeline design", "Troubleshooting"]],
+  [/\b(variant|clinical genom|genetic counsel|curation|curator)\b/, ["Variant calling & interpretation", "Clinical genomics & reporting", "Molecular biology & genetics", "Population genetics & GWAS"]],
+  [/\b(ngs|sequencing|genomics)\b/, ["NGS technology", "Variant calling & interpretation", "Sequence alignment", "Molecular biology & genetics"]],
+  [/\b(rna|transcriptom|single.?cell|scrna)\b/, ["RNA-seq & expression", "Single-cell & multi-omics", "Biostatistics", "Python & R for biology"]],
+  [/\b(cheminformatic|computational chem|drug discovery|structural|molecular modell?ing|cadd)\b/, ["Structural bioinformatics & drug discovery", "Immunoinformatics & biologics", "ML on biological data"]],
+  [/\b(biostatistic|statistician|clinical (data|trial)|sas\b)\b/, ["Biostatistics", "Clinical trials & real-world evidence", "Statistics & probability", "Databases & SQL"]],
+  [/\b(microbiom|metagenom|pathogen|amr)\b/, ["Genome assembly & metagenomics", "Linux & pipelines", "Molecular biology & genetics"]],
+  [/\b(pipeline|workflow|devops|infrastructur|platform)\b/, ["Linux & pipelines", "Pipeline design", "Big data tools", "Troubleshooting", "Testing & delivery"]],
+  [/\b(data scien|decision scien)\b/, ["Statistics & probability", "Classical ML", "SQL & data wrangling", "Experimentation & A/B tests", "Product & business sense"]],
+  [/\b(data analyst|business analyst|bi |analytics (analyst|consultant))\b/, ["SQL & data wrangling", "SQL", "Product & business sense", "Statistics & probability", "Data engineering for DS"]],
+  [/\b(data engineer|etl|warehouse)\b/, ["Data engineering for DS", "Big data tools", "SQL", "Databases & SQL", "Pipeline design"]],
+  [/\b(machine learning|ml engineer|mlops|ai engineer)\b/, ["Classical ML", "ML system design", "Deep learning & GenAI", "SQL & data wrangling", "Troubleshooting"]],
+  [/\b(nlp|llm|generative|genai)\b/, ["Deep learning & GenAI", "ML system design", "Responsible AI", "Classical ML"]],
+  [/\b(computer vision|cv engineer|perception)\b/, ["Deep learning & GenAI", "ML system design", "SQL & data wrangling"]],
+  [/\b(product (analyst|manager)|growth|experimentation)\b/, ["Experimentation & A/B tests", "Product & business sense", "SQL & data wrangling", "Statistics & probability"]],
+  [/\b(backend|back.?end|api|microservice|java developer|spring|node)\b/, ["Backend & APIs", "System design", "DBMS & SQL", "OOP & design", "Language internals"]],
+  [/\b(frontend|front.?end|react|ui engineer)\b/, ["Language internals", "OOP & design", "Output prediction", "System design"]],
+  [/\b(full.?stack|software (engineer|developer)|sde|programmer analyst|systems engineer)\b/, ["Data structures & algorithms", "OOP & design", "DBMS & SQL", "System design", "OS & concurrency"]],
+  [/\b(sre|site reliability|cloud|infrastructure engineer)\b/, ["OS & concurrency", "Computer networks", "System design", "Testing & delivery", "Troubleshooting"]],
+  [/\b(qa|test engineer|sdet|automation)\b/, ["Testing & delivery", "Testing & validation", "Output prediction", "Troubleshooting"]],
+  [/\b(database|dba|sql developer)\b/, ["DBMS & SQL", "Databases & SQL", "SQL", "Data engineering for DS"]],
+  [/\b(security|appsec)\b/, ["Testing & delivery", "Computer networks", "Backend & APIs"]],
+  [/\b(firmware|embedded)\b/, ["Embedded C", "Interrupts & MCU", "RTOS", "Communication protocols", "Debugging"]],
+  [/\b(autosar|automotive|vehicle)\b/, ["AUTOSAR & safety", "CAN & automotive networks", "Functional safety", "Vehicle networks"]],
+  [/\b(adas|autonomous|self.?driving)\b/, ["ADAS fundamentals", "Sensor fusion", "Perception", "Functional safety"]],
+  [/\b(robot|ros|manipulat|drone|uav)\b/, ["ROS 2", "SLAM & localisation", "Autonomy architecture", "State estimation", "C++ for robotics"]],
+  [/\b(control|motion planning)\b/, ["Control", "Vehicle dynamics & control", "State estimation", "Planning"]],
+  [/\b(research|scientist|phd)\b/, ["Project and domain judgement", "Biostatistics", "Statistics & probability", "ML on biological data"]],
+];
+
+/** Topics worth weighting up for this job title (free text, so keyword-matched). */
+export function roleTopics(role) {
+  const r = String(role || "").toLowerCase();
+  if (!r) return [];
+  const out = [];
+  for (const [re, ts] of ROLE_TOPIC_HINTS) if (re.test(r)) for (const t of ts) if (!out.includes(t)) out.push(t);
+  return out;
+}
+
+/** Junior titles should not get principal-level design questions, and vice versa. */
+function roleDifficultyShift(role) {
+  const r = String(role || "").toLowerCase();
+  if (/\b(intern|trainee|fresher|graduate engineer trainee|get)\b/.test(r)) return -0.5;
+  if (/\b(junior|associate|analyst i\b)\b/.test(r)) return -0.25;
+  if (/\b(senior|sr\.?|lead|principal|staff|architect|manager|head)\b/.test(r)) return 0.4;
+  return 0;
+}
+
 function targetDifficulty(level, difficulty) {
   const base = { 0: 1.0, 1: 1.5, 2: 2.0, 3: 2.5, 4: 2.8 }[level] ?? 2.0;
   return Math.max(1, Math.min(3, base + ({ easy: -0.7, standard: 0, hard: 0.7 }[difficulty] ?? 0)));
@@ -80,8 +131,8 @@ const COMPANY_TOPIC_BOOST = {
   techstartup: ["System design", "Troubleshooting", "ML system design", "Backend & APIs", "Product & business sense", "Pipeline design"],
 };
 
-function pick(pool, n, { level, difficulty, company, focus, avoid, kinds = null, rng, used }) {
-  const target = targetDifficulty(level, difficulty);
+function pick(pool, n, { level, difficulty, company, focus, avoid, kinds = null, rng, used, roleT = [], roleShift = 0 }) {
+  const target = Math.max(1, Math.min(3, targetDifficulty(level, difficulty) + roleShift));
   const boost = COMPANY_TOPIC_BOOST[company] || [];
   const cands = [];
   for (const q of pool) {
@@ -94,6 +145,7 @@ function pick(pool, n, { level, difficulty, company, focus, avoid, kinds = null,
     if (q.topic === "Puzzles & aptitude" && !["gcc", "services", "bigtech", "itservices", "analytics"].includes(company)) continue;
     let score = 3.0 - Math.abs((q.d || 1) - target) * 1.4;
     if (boost.includes(q.topic)) score += 0.8;
+    if (roleT.includes(q.topic)) score += 1.5; // the job title pulls its own topics up
     if (focus.length && (focus.includes(q.topic) || focus.includes(q.id))) score += 3.0;
     score -= 1.6 * (avoid[q.id] || 0);
     score += rng() * 1.6;
@@ -210,7 +262,9 @@ export function buildPlan(cfg, profile, avoid = {}, seed = null) {
   const codingPool = all.filter(isCode);
   const common = Object.fromEntries(allQuestions("common").map((q) => [q.id, q]));
   const n = (base) => Math.max(1, Math.round(base * scale));
-  const kw = { level, difficulty, company, focus, avoid, rng, used };
+  const roleT = roleTopics(cfg.role);
+  const roleShift = roleDifficultyShift(cfg.role);
+  const kw = { level, difficulty, company, focus, avoid, rng, used, roleT, roleShift };
   const outputPool = () => [...pool, ...codingPool.filter((q) => q.type === "output")];
   const plan = [item("warmup", null, { topic: "Warm-up" })];
 

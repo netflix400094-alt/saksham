@@ -780,6 +780,1382 @@
    "ans": "var creates one i for the whole function, and the timeouts run after the loop has finished, so each callback sees 3: it prints 3, 3, 3. With let each iteration gets its own binding, giving 0, 1, 2.",
    "type": "output",
    "code": "for (var i = 0; i < 3; i++) {\n  setTimeout(() => console.log(i), 0);\n}"
+  },
+  {
+   "id": "sw-two-pointer",
+   "topic": "Data structures & algorithms",
+   "lv": [
+    0,
+    3
+   ],
+   "d": 1,
+   "q": "Given a sorted array, find two numbers that add up to a target. What's better than checking every pair?",
+   "kp": [
+    "brute force is O(n squared)",
+    "two pointers from both ends: move left up if the sum is too small, right down if too big",
+    "O(n) time, O(1) space, works because the array is sorted",
+    "unsorted array: hash set of complements, O(n) time and O(n) space",
+    "handle duplicates and no-solution cases",
+    "binary search per element is O(n log n): worse than two pointers"
+   ],
+   "fu": [
+    "What changes if the array isn't sorted?",
+    "Why is it safe to move a pointer inward?"
+   ],
+   "ans": "Two pointers, one at each end. If the sum is below the target, move the left pointer right to increase it; if above, move the right pointer left. That's linear time and constant space, and it's correct because sortedness guarantees that any pair using the discarded element would be even further off. For an unsorted array I'd use a hash set of complements in one pass, trading space for time."
+  },
+  {
+   "id": "sw-linked-list-cycle",
+   "topic": "Data structures & algorithms",
+   "lv": [
+    0,
+    3
+   ],
+   "d": 2,
+   "q": "How do you detect a cycle in a linked list, and then find where the cycle starts?",
+   "kp": [
+    "Floyd's tortoise and hare: slow moves one, fast moves two; they meet inside a cycle",
+    "O(n) time, O(1) space; hash set of visited nodes is O(n) space",
+    "to find the start: reset one pointer to head, advance both one step at a time; they meet at the cycle entry",
+    "the maths: distance from head to entry equals distance from meeting point to entry around the loop",
+    "handle empty list and single node"
+   ],
+   "fu": [
+    "Why do the two pointers meet at the entry in the second phase?",
+    "When would you prefer the hash set version?"
+   ],
+   "ans": "Floyd's algorithm: a slow pointer moving one node and a fast one moving two. If there's a cycle the fast pointer laps the slow one and they meet; if it reaches null there's no cycle. To find the entry, put one pointer back at the head and advance both one step at a time: the distance from head to entry equals the distance from the meeting point to the entry going round, so they meet exactly at the start. Linear time, constant space."
+  },
+  {
+   "id": "sw-sorting-choice",
+   "topic": "Data structures & algorithms",
+   "lv": [
+    1,
+    4
+   ],
+   "d": 2,
+   "q": "Quicksort, mergesort and heapsort are all O(n log n) on average. When would you pick each?",
+   "kp": [
+    "quicksort: fastest in practice (cache-friendly, in-place), but worst case O(n squared) on bad pivots; randomised or median-of-three mitigates",
+    "mergesort: stable, guaranteed O(n log n), needs O(n) extra space, good for linked lists and external sorting",
+    "heapsort: in-place and guaranteed O(n log n) but poor cache behaviour and not stable",
+    "real libraries use hybrids: introsort (quick plus heap plus insertion), Timsort (merge plus insertion)",
+    "stability matters when sorting by a second key"
+   ],
+   "fu": [
+    "What is a stable sort and when do you need it?",
+    "Why do standard libraries use hybrids?"
+   ],
+   "ans": "Quicksort is usually fastest because it's in-place and cache-friendly, but adversarial or sorted input can degrade it to quadratic unless you randomise the pivot. Mergesort gives a guaranteed bound and is stable, which matters when you sort by one key after another, but needs extra space; it's also what you use for data that doesn't fit in memory. Heapsort is in-place with a guaranteed bound but slow in practice and unstable. That's why libraries use introsort or Timsort, which switch strategies."
+  },
+  {
+   "id": "sw-bfs-dfs-choice",
+   "topic": "Data structures & algorithms",
+   "lv": [
+    1,
+    4
+   ],
+   "d": 2,
+   "q": "When would you use BFS over DFS, and vice versa?",
+   "kp": [
+    "BFS finds the shortest path in an unweighted graph: explores by distance",
+    "BFS memory is the frontier width, which can be huge in wide graphs",
+    "DFS uses memory proportional to depth; natural for recursion, cycle detection, topological sort, connected components",
+    "DFS can get lost down deep or infinite branches; iterative deepening combines the two",
+    "weighted graphs need Dijkstra, not BFS"
+   ],
+   "fu": [
+    "What if the graph has weighted edges?",
+    "Why can DFS blow the stack?"
+   ],
+   "ans": "BFS when I need the shortest path in terms of number of edges, since it explores level by level, or when the answer is likely close to the source. Its cost is memory: the queue holds an entire level, which is huge in a wide graph. DFS when I'm exploring structure, detecting cycles, doing a topological sort or finding components; memory is proportional to depth, but deep recursion can overflow the stack, so I'd use an explicit stack. With weighted edges, neither: Dijkstra."
+  },
+  {
+   "id": "sw-hash-collision",
+   "topic": "Data structures & algorithms",
+   "lv": [
+    1,
+    4
+   ],
+   "d": 2,
+   "q": "What happens inside a hash map when two keys collide, and what makes lookups degrade to O(n)?",
+   "kp": [
+    "chaining: bucket holds a list (or tree in Java 8 and later after a threshold)",
+    "open addressing: probe for the next free slot (linear, quadratic, double hashing)",
+    "load factor triggers resize and rehash, which is amortised O(1) but an occasional expensive operation",
+    "degrades when many keys hash to the same bucket: poor hash function or adversarial input (hash DoS)",
+    "mutable keys, or equals and hashCode inconsistency, break lookups entirely"
+   ],
+   "fu": [
+    "What happens if you mutate a key after inserting it?",
+    "What is hash flooding?"
+   ],
+   "ans": "Collisions are resolved by chaining, where a bucket holds a list that Java converts to a tree past a threshold, or by open addressing, probing for the next free slot. As the load factor rises, the map resizes and rehashes, which is amortised constant. Lookups degrade when too many keys land in one bucket, from a weak hash or deliberately crafted keys. The subtler killers are mutating a key after insertion, or a class that overrides equals without hashCode, which makes entries unfindable."
+  },
+  {
+   "id": "sw-dp-vs-greedy",
+   "topic": "Data structures & algorithms",
+   "lv": [
+    2,
+    4
+   ],
+   "d": 3,
+   "q": "How do you know whether a problem needs dynamic programming or whether a greedy choice works?",
+   "kp": [
+    "greedy works when the problem has the greedy-choice property and optimal substructure: a locally optimal choice is part of a global optimum",
+    "DP needs optimal substructure plus overlapping subproblems",
+    "classic contrast: fractional knapsack is greedy, 0/1 knapsack needs DP",
+    "prove greedy with an exchange argument, or find a counterexample",
+    "DP forms: memoised recursion (top-down) or tabulation (bottom-up); watch space optimisation"
+   ],
+   "fu": [
+    "Prove or disprove greedy for coin change with coins 1, 3 and 4.",
+    "How would you reduce a 2D DP table's memory?"
+   ],
+   "ans": "Both need optimal substructure. Greedy additionally needs the greedy-choice property, that taking the locally best option never rules out the global optimum, which you prove with an exchange argument; if you can find one counterexample it fails. DP is for when choices interact, and it pays off when subproblems repeat. Coin change with 1, 3 and 4 shows the difference: greedy makes 6 as 4 plus 1 plus 1, three coins, while DP finds 3 plus 3, two coins."
+  },
+  {
+   "id": "sw-lru-design",
+   "topic": "Data structures & algorithms",
+   "lv": [
+    2,
+    4
+   ],
+   "d": 3,
+   "q": "Design an LRU cache with O(1) get and put. What structures do you use?",
+   "kp": [
+    "hash map from key to node, plus a doubly linked list ordered by recency",
+    "get: look up in the map, move node to the head",
+    "put: insert at head; if over capacity, evict the tail and remove from the map",
+    "doubly linked so removal from the middle is O(1)",
+    "Java: LinkedHashMap with accessOrder; Python: OrderedDict or functools.lru_cache",
+    "thread safety needs locking or a concurrent design"
+   ],
+   "fu": [
+    "Why doubly linked and not singly?",
+    "How would you make it thread-safe?"
+   ],
+   "ans": "A hash map from key to list node, plus a doubly linked list where the head is most recent. On get, find the node through the map and move it to the head; on put, add at the head and if capacity is exceeded, drop the tail node and delete its key from the map. It must be doubly linked so you can unlink a node found through the map in constant time without walking the list. For thread safety you'd guard it with a lock or shard the cache."
+  },
+  {
+   "id": "sw-string-algos",
+   "topic": "Data structures & algorithms",
+   "lv": [
+    1,
+    4
+   ],
+   "d": 2,
+   "q": "Given a long text and a pattern, how do you find all occurrences efficiently?",
+   "kp": [
+    "naive is O(n times m)",
+    "KMP: precompute the failure function, O(n + m), never backtracks in the text",
+    "Rabin-Karp: rolling hash, good for multiple patterns, needs collision checking",
+    "Aho-Corasick for many patterns at once",
+    "built-in library functions are usually well optimised; use them unless there's a reason",
+    "practical: consider suffix automaton or indexes for repeated queries on the same text"
+   ],
+   "fu": [
+    "What does the KMP failure function store?",
+    "What if you'll search the same text thousands of times?"
+   ],
+   "ans": "KMP in linear time: precompute for each prefix the longest proper prefix that's also a suffix, so after a mismatch you shift the pattern without re-reading text. Rabin-Karp with a rolling hash is neat when searching for many patterns, and Aho-Corasick builds an automaton for a whole dictionary in one pass. In production I'd use the library's search unless profiling says otherwise, and if the same text is queried repeatedly, build an index like a suffix array instead."
+  },
+  {
+   "id": "sw-heap-topk",
+   "topic": "Data structures & algorithms",
+   "lv": [
+    1,
+    4
+   ],
+   "d": 2,
+   "q": "You have a stream of a billion numbers and need the top 100. How?",
+   "kp": [
+    "min-heap of size 100: push, and pop the smallest when the size exceeds 100",
+    "O(n log k) time, O(k) space; one pass, suits a stream",
+    "sorting everything is O(n log n) and needs all the data in memory",
+    "quickselect is O(n) average but needs the full array",
+    "distributed: top 100 per partition then merge"
+   ],
+   "fu": [
+    "Why a min-heap and not a max-heap?",
+    "How would you do it across 20 machines?"
+   ],
+   "ans": "Keep a min-heap of size 100. For each number, if the heap has fewer than 100 push it, otherwise compare with the root, and if it's larger, pop and push. The root is the smallest of the current top 100, so one comparison decides each element. That's n log k time and constant memory in k, and it works on a stream where you can't hold everything. Distributed, each machine computes its own top 100 and a final merge takes the global top 100."
+  },
+  {
+   "id": "sw-recursion-stack",
+   "topic": "Data structures & algorithms",
+   "lv": [
+    1,
+    4
+   ],
+   "d": 2,
+   "q": "Your recursive solution works on small inputs and crashes with a stack overflow on large ones. What are your options?",
+   "kp": [
+    "convert to iteration with an explicit stack",
+    "tail recursion helps only if the language optimises it (Java and Python do not)",
+    "memoisation may reduce depth in some problems; bottom-up DP avoids recursion entirely",
+    "increase stack size as a last resort (thread stack size, sys.setrecursionlimit in Python is not the real fix)",
+    "check for a missing base case or an accidental infinite recursion first"
+   ],
+   "fu": [
+    "Does Python optimise tail calls?",
+    "How deep can you typically recurse in Java?"
+   ],
+   "ans": "First make sure it's genuine depth and not a missing base case. Then the real fix is converting to an iterative form with an explicit stack, or reformulating as bottom-up dynamic programming so there's no recursion at all. Tail-call optimisation would help but Java and Python don't do it, and raising the recursion limit in Python just moves the crash into the C stack. Increasing the thread stack size is a last resort, not a design."
+  },
+  {
+   "id": "sw-composition-inheritance",
+   "topic": "OOP & design",
+   "lv": [
+    1,
+    4
+   ],
+   "d": 2,
+   "q": "Why do people say 'prefer composition over inheritance'? Give an example where inheritance goes wrong.",
+   "kp": [
+    "inheritance couples subclass to the parent's implementation: fragile base class problem",
+    "deep hierarchies are rigid; changes ripple",
+    "classic failure: Square extends Rectangle breaks the Liskov substitution principle when setWidth is called",
+    "composition: hold a collaborator and delegate; swap behaviour at runtime (strategy pattern)",
+    "inheritance is fine for genuine is-a relationships with stable contracts",
+    "interfaces for polymorphism without implementation coupling"
+   ],
+   "fu": [
+    "Explain the square-rectangle problem.",
+    "When is inheritance still the right call?"
+   ],
+   "ans": "Inheritance ties a subclass to the parent's internals, so a change in the base class silently breaks subclasses, and deep hierarchies become hard to change. The textbook failure is Square extending Rectangle: code that sets width and height independently, which is valid for a rectangle, breaks for a square, violating Liskov substitution. Composition lets you hold a collaborator and delegate, and swap it at runtime. I'd still use inheritance for genuine is-a relationships with a stable contract, usually through interfaces."
+  },
+  {
+   "id": "sw-lld-elevator",
+   "topic": "OOP & design",
+   "lv": [
+    2,
+    4
+   ],
+   "d": 3,
+   "q": "Design the classes for an elevator system in a 20-floor building with three lifts.",
+   "kp": [
+    "entities: Building, Elevator, Request (external with direction, internal with destination), Controller/Dispatcher, Door, DisplayPanel",
+    "Elevator state: current floor, direction, state enum (idle, moving, doors open), request queue",
+    "Dispatcher strategy: nearest lift going the right way; pluggable scheduling strategy",
+    "handle edge cases: overload, emergency stop, maintenance mode, door obstruction",
+    "state pattern for the lift, strategy for dispatching, observer for displays",
+    "concurrency: requests arrive while lifts move"
+   ],
+   "fu": [
+    "How would you choose which lift answers a call?",
+    "What happens if a lift goes into maintenance mid-journey?"
+   ],
+   "ans": "I'd model Elevator with a current floor, direction and a state enum, a Request type distinguishing hall calls with a direction from car calls with a destination, and a Dispatcher that assigns requests to lifts. The scheduling rule goes behind a strategy interface so it can change: a reasonable default picks the nearest lift already moving that way, falling back to the nearest idle one. The lift itself is a state machine, displays observe it, and I'd handle overload, door obstruction, emergency stop and maintenance as explicit states rather than flags."
+  },
+  {
+   "id": "sw-interface-abstract",
+   "topic": "OOP & design",
+   "lv": [
+    0,
+    3
+   ],
+   "d": 1,
+   "q": "Interface or abstract class: how do you decide?",
+   "kp": [
+    "interface: a contract, no state, multiple implementation allowed (a class can implement many)",
+    "abstract class: shared state and partial implementation, single inheritance",
+    "Java 8 default methods blur it but interfaces still cannot hold instance state",
+    "design guidance: interface for capability (Comparable, Serializable), abstract class for a partially built family",
+    "favour interfaces for testability and mocking"
+   ],
+   "fu": [
+    "Can an interface have state in Java?",
+    "Which is easier to evolve without breaking users?"
+   ],
+   "ans": "An interface declares a capability with no instance state, and a class can implement several, which is why it's the right tool for contracts and for testability. An abstract class carries shared state and partially implemented behaviour for a family of related classes, but a class can only extend one. Java 8 default methods let interfaces ship behaviour, though still no instance fields. Adding a method to an interface breaks implementers unless it has a default, so I'd design the contract carefully."
+  },
+  {
+   "id": "sw-immutability",
+   "topic": "OOP & design",
+   "lv": [
+    1,
+    4
+   ],
+   "d": 2,
+   "q": "Why are immutable objects useful? How would you make a class immutable in Java?",
+   "kp": [
+    "thread-safe by construction: no shared mutable state to synchronise",
+    "safe to use as map keys and to cache; easier reasoning and testing",
+    "make the class final, fields private final, no setters, initialise in the constructor",
+    "defensive copies of mutable fields in and out (arrays, collections, Date)",
+    "cost: object churn; use builders for many fields; records in modern Java"
+   ],
+   "fu": [
+    "What breaks if you return the internal list directly?",
+    "What's the cost of immutability?"
+   ],
+   "ans": "Immutable objects can't change after construction, so they're inherently thread-safe, safe as hash map keys, freely cacheable and much easier to reason about. In Java: make the class final, all fields private and final, no setters, set everything in the constructor, and take defensive copies of any mutable field both when storing and when returning it, or callers can mutate your internals through the reference. The cost is allocating a new object per change, which builders and records make manageable."
+  },
+  {
+   "id": "sw-dependency-injection",
+   "topic": "OOP & design",
+   "lv": [
+    1,
+    4
+   ],
+   "d": 2,
+   "q": "What problem does dependency injection solve? Show me with an example.",
+   "kp": [
+    "a class that constructs its own dependencies is hard to test and tightly coupled",
+    "inject collaborators through the constructor instead of calling new inside",
+    "lets you substitute a fake or mock in tests, and swap implementations by configuration",
+    "frameworks (Spring) wire it automatically, but the pattern doesn't need a framework",
+    "constructor injection preferred over field injection: explicit, immutable, testable",
+    "risk: over-abstraction, interfaces with one implementation everywhere"
+   ],
+   "fu": [
+    "Why is constructor injection better than field injection?",
+    "Do you need Spring to do DI?"
+   ],
+   "ans": "If a service calls new on its database client inside itself, you can't test it without a database and can't swap the implementation. Injecting the dependency through the constructor means the test passes a fake and production passes the real one. Spring automates the wiring, but the pattern is just passing collaborators in. I prefer constructor injection because the dependencies are explicit, the object is fully built and can be final, whereas field injection hides them and needs reflection to test."
+  },
+  {
+   "id": "sw-design-patterns-real",
+   "topic": "OOP & design",
+   "lv": [
+    1,
+    4
+   ],
+   "d": 2,
+   "q": "Tell me a design pattern you've actually used, what problem it solved, and what it cost you.",
+   "kp": [
+    "a specific, real use rather than a textbook list",
+    "common honest answers: strategy for pluggable rules, factory for object creation by type, observer for events, builder for many parameters, adapter for a third-party API",
+    "trade-off: indirection, more classes, harder to follow for newcomers",
+    "recognising when a pattern was overkill is a strong answer",
+    "singleton misuse: global state, hard to test"
+   ],
+   "fu": [
+    "Would you use it again?",
+    "What's wrong with the singleton pattern?"
+   ],
+   "ans": "The good answer names a specific situation, the problem it solved, and what it cost in indirection. Strategy for business rules that vary by client, factory when construction depends on a type code, adapter to wrap an awkward third-party API. Admitting a pattern was overkill shows judgement, as does naming singleton's cost: it's global mutable state, which makes tests order-dependent and hides dependencies."
+  },
+  {
+   "id": "sw-transaction-isolation",
+   "topic": "DBMS & SQL",
+   "lv": [
+    2,
+    4
+   ],
+   "d": 3,
+   "q": "Explain the transaction isolation levels and the anomalies each one allows.",
+   "kp": [
+    "read uncommitted: dirty reads",
+    "read committed: no dirty reads, but non-repeatable reads possible (default in Postgres)",
+    "repeatable read: same row reads consistent, phantoms possible (MySQL InnoDB default, which also avoids phantoms via gap locks)",
+    "serializable: as if transactions ran one at a time, costliest",
+    "trade-off: higher isolation means more locking or more aborts to retry",
+    "choose per use case: reporting can tolerate less, money movement cannot"
+   ],
+   "fu": [
+    "What's a phantom read?",
+    "Which level would you use for a bank transfer?"
+   ],
+   "ans": "Read uncommitted allows dirty reads of uncommitted data. Read committed removes those but lets the same query return different rows within one transaction: a non-repeatable read. Repeatable read keeps row reads stable but can still see phantoms, new rows matching your condition, though InnoDB blocks those with gap locks. Serializable behaves as if transactions ran one after another, at the cost of locking or retries. For money movement I'd use serializable or explicit locking; for a dashboard, read committed is fine."
+  },
+  {
+   "id": "sw-deadlock-db",
+   "topic": "DBMS & SQL",
+   "lv": [
+    2,
+    4
+   ],
+   "d": 3,
+   "q": "Two transactions deadlock in production every night during a batch job. How do you fix it?",
+   "kp": [
+    "deadlock: each holds a lock the other needs",
+    "most common cause: different transactions lock rows in different orders",
+    "fix: acquire locks in a consistent order (sort the IDs before updating)",
+    "keep transactions short; don't do network calls or user input inside a transaction",
+    "reduce lock scope: smaller batches, narrower indexes, appropriate isolation level",
+    "handle it: retry with backoff on deadlock errors, since the database kills a victim",
+    "read the deadlock log to see the exact statements"
+   ],
+   "fu": [
+    "Why does locking in a consistent order help?",
+    "Should the application retry automatically?"
+   ],
+   "ans": "A deadlock means two transactions each hold something the other wants. The usual cause in a batch job is updating rows in different orders, so the fix is to sort the keys and always acquire locks in the same order. Alongside that, keep transactions short, never hold one across a network call, and process in smaller batches. The database's deadlock log names the exact statements. Since deadlocks can still happen, the application should catch the error and retry with backoff, as the victim transaction is safely rolled back."
+  },
+  {
+   "id": "sw-n-plus-one",
+   "topic": "DBMS & SQL",
+   "lv": [
+    1,
+    4
+   ],
+   "d": 2,
+   "q": "An API endpoint is slow. The logs show 500 nearly identical SELECT statements per request. What's happening?",
+   "kp": [
+    "N+1 query problem: one query for the list, then one per row for a related entity",
+    "typical with ORMs and lazy loading",
+    "fix: eager loading with a join or fetch join, or batch the IDs into one IN query",
+    "or denormalise or cache if the related data is static",
+    "verify with query logs or an APM trace; add a test asserting the query count",
+    "beware the opposite: over-eager fetching pulling huge object graphs"
+   ],
+   "fu": [
+    "How do you prevent this reappearing later?",
+    "When is N+1 actually acceptable?"
+   ],
+   "ans": "That's the N+1 problem: the ORM fetched the parent list with one query and then lazily loaded a relation per row. The fix is to fetch them together with a join or fetch join, or to collect the IDs and issue a single IN query. To stop it coming back, I'd add a test that asserts the number of queries for that endpoint, since the regression is invisible in normal code review. It only matters at scale, so for a page that always shows three rows it's not worth the complexity."
+  },
+  {
+   "id": "sw-index-tradeoff",
+   "topic": "DBMS & SQL",
+   "lv": [
+    1,
+    4
+   ],
+   "d": 2,
+   "q": "If indexes make queries fast, why not index every column?",
+   "kp": [
+    "indexes cost storage and slow down writes: every insert, update and delete maintains them",
+    "the optimiser may pick a worse plan with too many choices",
+    "low-cardinality columns rarely benefit (a boolean flag)",
+    "composite index column order matters: leftmost prefix rule",
+    "covering indexes can avoid table lookups entirely",
+    "measure with the query plan and real workload, don't guess"
+   ],
+   "fu": [
+    "Why does column order matter in a composite index?",
+    "What is a covering index?"
+   ],
+   "ans": "Because indexes aren't free: each one must be updated on every write, consuming IO and storage, and a write-heavy table slows noticeably. They also help little on low-cardinality columns where a scan is as cheap. For composite indexes, order matters because the index can only be used from the leftmost column onward, so an index on (a, b) helps a query filtering on a, but not one filtering only on b. I'd design indexes from the actual query plans rather than adding them speculatively."
+  },
+  {
+   "id": "sw-sharding",
+   "topic": "DBMS & SQL",
+   "lv": [
+    2,
+    4
+   ],
+   "d": 3,
+   "q": "Your single Postgres instance can't handle the write load any more. What are your options, in order?",
+   "kp": [
+    "first: optimise queries and indexes, connection pooling, batch writes, check for hot rows",
+    "vertical scaling: bigger machine, often the cheapest next step",
+    "read replicas offload reads but not writes",
+    "partitioning within one database for large tables",
+    "sharding by key across instances: big complexity jump (cross-shard joins, transactions, rebalancing)",
+    "choose a shard key carefully: even distribution, avoids cross-shard queries",
+    "consider a different store for the hot workload (time series, key-value)"
+   ],
+   "fu": [
+    "What makes a good shard key?",
+    "What breaks once you shard?"
+   ],
+   "ans": "In order of cost: first tune the workload, indexes, connection pooling, batched writes and hot-row contention, since most instances aren't actually maxed out. Then scale vertically, which is boring and effective. Read replicas help only if reads dominate. Then table partitioning. Sharding last, because it's a step change in complexity: cross-shard joins and transactions stop working, and rebalancing is painful. The shard key has to spread load evenly and keep common queries within one shard."
+  },
+  {
+   "id": "sw-nosql-choice",
+   "topic": "DBMS & SQL",
+   "lv": [
+    2,
+    4
+   ],
+   "d": 3,
+   "q": "When would you choose a document store, a key-value store or a graph database over a relational one?",
+   "kp": [
+    "relational: structured data with relationships, transactions, ad hoc queries. Default choice",
+    "document (MongoDB): flexible evolving schema, data read as a whole object, fewer joins",
+    "key-value (Redis, DynamoDB): simple lookups by key at very high throughput, caching, sessions",
+    "graph (Neo4j): relationship-heavy traversals, recommendations, fraud rings, many-hop queries",
+    "wide-column (Cassandra): huge write volume, time series, known query patterns",
+    "polyglot persistence: the right store per workload, at the cost of operational overhead"
+   ],
+   "fu": [
+    "What kind of query makes a graph database clearly better?",
+    "What do you lose moving off SQL?"
+   ],
+   "ans": "Relational is the default, because transactions and ad hoc queries cover most needs. A document store suits objects whose shape varies and that you read whole. A key-value store is for very high-throughput lookups by key: caching, sessions, counters. A graph database wins when queries are traversals several hops deep, like mutual connections or fraud rings, which become brutal recursive joins in SQL. What you usually give up is join flexibility, strong cross-entity transactions and a mature query language."
+  },
+  {
+   "id": "sw-context-switch",
+   "topic": "OS & concurrency",
+   "lv": [
+    1,
+    4
+   ],
+   "d": 2,
+   "q": "What actually happens during a context switch, and why does it matter for performance?",
+   "kp": [
+    "save the current process or thread's registers, program counter and stack pointer; load the next one's",
+    "kernel scheduler decides; mode switch into the kernel",
+    "cost: direct save and restore, plus indirect cost from cache and TLB pollution",
+    "too many threads cause thrashing: more time switching than working",
+    "that's why thread pools size near the core count for CPU-bound work",
+    "IO-bound work benefits from more threads, or better, async IO"
+   ],
+   "fu": [
+    "How would you size a thread pool?",
+    "Why is async IO cheaper than many threads?"
+   ],
+   "ans": "The kernel saves the running thread's registers, program counter and stack pointer, switches the memory context if it's a different process, and restores the next thread's state. The direct cost is small, but the indirect cost is large: the new thread's working set isn't in cache and the TLB may be flushed. So with far more runnable threads than cores you spend time switching rather than computing. CPU-bound pools are sized near the core count; for IO-bound work, async IO avoids paying a thread per waiting operation."
+  },
+  {
+   "id": "sw-mutex-semaphore",
+   "topic": "OS & concurrency",
+   "lv": [
+    1,
+    4
+   ],
+   "d": 2,
+   "q": "Mutex, semaphore and spinlock: what's the difference and when would you use each?",
+   "kp": [
+    "mutex: mutual exclusion, one holder, ownership (only the locker unlocks); blocks",
+    "semaphore: a counter permitting N concurrent holders; also used for signalling between threads",
+    "spinlock: busy-waits instead of sleeping; only sensible for very short critical sections on multiple cores",
+    "blocking costs a context switch; spinning costs CPU",
+    "binary semaphore is not a mutex: no ownership, so no priority inheritance",
+    "condition variables for waiting on a state change"
+   ],
+   "fu": [
+    "Why is a binary semaphore not the same as a mutex?",
+    "When is spinning better than sleeping?"
+   ],
+   "ans": "A mutex enforces one holder at a time and has ownership, so only the locking thread unlocks it, which also enables priority inheritance. A semaphore is a counter allowing up to N holders, useful for limiting concurrency to a resource pool or for signalling between threads; a binary semaphore looks like a mutex but has no ownership, so it can be released by another thread. A spinlock busy-waits rather than sleeping, which is only worth it when the critical section is shorter than a context switch and you have multiple cores."
+  },
+  {
+   "id": "sw-memory-leak-prod",
+   "topic": "OS & concurrency",
+   "lv": [
+    2,
+    4
+   ],
+   "d": 3,
+   "q": "A Java service's memory grows steadily until it's killed, every few days. How do you find the cause?",
+   "kp": [
+    "confirm it's heap, not native or metaspace: GC logs, heap after full GC trending up",
+    "take heap dumps at intervals, compare dominator trees (Eclipse MAT, VisualVM)",
+    "typical causes: unbounded caches and collections, listeners not deregistered, ThreadLocal in a pool, classloader leaks on redeploy",
+    "check for an unbounded queue or growing session store",
+    "reproduce in staging with load; monitor with JFR",
+    "fix plus a bound: caches with eviction, weak references where appropriate"
+   ],
+   "fu": [
+    "Why compare two heap dumps rather than read one?",
+    "What's a classloader leak?"
+   ],
+   "ans": "First confirm where it's growing: GC logs showing the live set after full GC rising means a heap leak, while a flat heap with growing RSS points to native memory or metaspace. Then take heap dumps hours apart and compare dominator trees, because one dump tells you what's big, while two tell you what's growing. The usual culprits are unbounded caches, collections that only get added to, listeners never removed, and ThreadLocals in a pooled thread. The fix is always a bound plus eviction, not just clearing it once."
+  },
+  {
+   "id": "sw-async-await",
+   "topic": "OS & concurrency",
+   "lv": [
+    2,
+    4
+   ],
+   "d": 3,
+   "q": "Explain the difference between concurrency and parallelism, and where async/await fits.",
+   "kp": [
+    "concurrency: dealing with many things at once (structure); parallelism: doing many things at once (execution)",
+    "single core can be concurrent but not parallel",
+    "async/await is concurrency on one thread: the task yields while waiting on IO so the thread serves others",
+    "good for IO-bound workloads (network, disk); useless for CPU-bound work",
+    "CPU-bound parallelism needs threads or processes (Python: multiprocessing, because of the GIL)",
+    "blocking call inside an async function stalls the whole event loop"
+   ],
+   "fu": [
+    "What happens if you call a blocking library inside async code?",
+    "Why doesn't async help CPU-bound work?"
+   ],
+   "ans": "Concurrency is about structuring a program so multiple tasks are in flight; parallelism is actually executing them simultaneously on multiple cores. Async/await gives concurrency on a single thread: when a task awaits IO it yields control and the event loop runs others, which is ideal for network-heavy services. It does nothing for CPU-bound work, which needs real parallelism via threads or processes. And a blocking call inside an async function freezes the entire event loop, which is the classic bug."
+  },
+  {
+   "id": "sw-filesystem-page-cache",
+   "topic": "OS & concurrency",
+   "lv": [
+    2,
+    4
+   ],
+   "d": 3,
+   "q": "Your application reads the same 2 GB file repeatedly and you worry about disk IO. What does the OS already do?",
+   "kp": [
+    "page cache: the kernel caches file pages in free RAM; repeated reads hit memory",
+    "free memory being 'used' by cache is normal and good",
+    "write-back caching and fsync semantics for durability",
+    "mmap maps the file into the address space, sharing page cache pages",
+    "direct IO bypasses the cache when the application manages its own (databases)",
+    "measure before adding an application-level cache: you may be caching a cache"
+   ],
+   "fu": [
+    "When would you use direct IO?",
+    "Is an application-level cache still worth it?"
+   ],
+   "ans": "The kernel already caches file pages in the page cache, so after the first read those 2 GB are served from RAM as long as there's free memory. That's why 'low free memory' on Linux is usually fine. mmap lets you address the file directly, sharing those pages. Databases often use direct IO to bypass the page cache because they manage their own buffer pool and don't want double caching. So I'd measure first, since an application cache over an already-cached file buys little."
+  },
+  {
+   "id": "sw-https-handshake",
+   "topic": "Computer networks",
+   "lv": [
+    1,
+    4
+   ],
+   "d": 2,
+   "q": "What happens in a TLS handshake, and what does the certificate actually prove?",
+   "kp": [
+    "client hello with supported versions and ciphers, server hello with its choice and certificate",
+    "certificate proves the server controls that domain, signed by a trusted CA; client verifies the chain and expiry and hostname",
+    "key exchange (ECDHE) produces a shared secret with forward secrecy",
+    "symmetric encryption for the session after the handshake",
+    "TLS 1.3 reduces round trips",
+    "it proves identity and provides encryption, not that the site is trustworthy or bug-free"
+   ],
+   "fu": [
+    "What is forward secrecy?",
+    "What does a certificate NOT prove?"
+   ],
+   "ans": "The client offers versions and cipher suites, the server picks and sends its certificate, they do an ephemeral Diffie-Hellman key exchange to agree a shared secret, then switch to symmetric encryption; TLS 1.3 does this in one round trip. The certificate proves that the server controls that domain name and that a CA the client trusts vouched for it, with the client checking the chain, expiry and hostname. Ephemeral keys give forward secrecy, so a later key compromise doesn't decrypt past traffic. It proves identity, not honesty."
+  },
+  {
+   "id": "sw-load-balancer",
+   "topic": "Computer networks",
+   "lv": [
+    1,
+    4
+   ],
+   "d": 2,
+   "q": "What does a load balancer do beyond spreading traffic, and what's the difference between L4 and L7?",
+   "kp": [
+    "L4: routes by IP and port, fast, protocol-agnostic, no visibility into HTTP",
+    "L7: understands HTTP, can route by path, host or header, terminate TLS, retry, rewrite",
+    "health checks remove unhealthy instances",
+    "algorithms: round robin, least connections, consistent hashing for cache affinity",
+    "sticky sessions versus stateless services",
+    "also: TLS termination, rate limiting, observability"
+   ],
+   "fu": [
+    "Why would you avoid sticky sessions?",
+    "When does consistent hashing matter?"
+   ],
+   "ans": "Beyond distribution, it health-checks backends and takes unhealthy ones out, terminates TLS, retries failed requests and gives you a place for rate limiting and metrics. Layer 4 balances on IP and port, which is fast and works for any TCP protocol but can't see the request. Layer 7 understands HTTP, so it can route by path or header, do canary releases and rewrite requests. I'd avoid sticky sessions where possible, since they undo the stateless design and make deploys and failover lumpy."
+  },
+  {
+   "id": "sw-idempotent-http",
+   "topic": "Computer networks",
+   "lv": [
+    1,
+    4
+   ],
+   "d": 2,
+   "q": "Which HTTP methods are idempotent and safe, and why does it matter for retries?",
+   "kp": [
+    "safe: GET, HEAD, OPTIONS (no side effects)",
+    "idempotent: GET, HEAD, PUT, DELETE, OPTIONS; repeating gives the same result state",
+    "POST is neither: retrying can create duplicates",
+    "matters because clients, proxies and load balancers retry on timeout",
+    "fix for POST: idempotency keys, deduplicate server-side",
+    "PATCH is not idempotent in general"
+   ],
+   "fu": [
+    "How would you make a payment POST safe to retry?",
+    "Is DELETE idempotent if it returns 404 the second time?"
+   ],
+   "ans": "Safe methods, GET, HEAD and OPTIONS, have no side effects. Idempotent ones, which also include PUT and DELETE, leave the same resource state however many times you repeat them. POST is neither, so a client retry after a timeout can create two orders. That matters because timeouts are ambiguous: the request may have succeeded. For payments I'd require an idempotency key that the server records, so a repeat returns the original result. DELETE is still considered idempotent even if the second call returns 404, since the end state is the same."
+  },
+  {
+   "id": "sw-debug-intermittent",
+   "topic": "Troubleshooting",
+   "lv": [
+    2,
+    4
+   ],
+   "d": 3,
+   "q": "A bug happens in production roughly once a day and never in staging. How do you approach it?",
+   "kp": [
+    "gather evidence first: logs, traces, metrics around the occurrences; find what's common (time, host, user, payload)",
+    "intermittent usually means concurrency, timing, resource exhaustion, or a specific data shape",
+    "add targeted logging or tracing rather than guessing",
+    "check environmental differences: scale, data volume, concurrency, config, third-party calls",
+    "try to reproduce with load or the exact payload; write a failing test once reproduced",
+    "mitigate (retry, circuit breaker) while investigating, but keep hunting the cause"
+   ],
+   "fu": [
+    "What differences between staging and production matter most?",
+    "When would you add a retry rather than fix it?"
+   ],
+   "ans": "I'd start from evidence rather than theories: pull logs, traces and metrics around each occurrence and look for what's shared, the time of day, the host, the user, the payload shape. Once-a-day bugs are usually concurrency, a timing window, resource exhaustion or one unusual record. Staging differs in scale, concurrency and real data, which is why it hides. I'd add targeted logging, try to reproduce under load with the suspect payload, and turn it into a failing test. A retry or circuit breaker can stop the bleeding, but it isn't the fix."
+  },
+  {
+   "id": "sw-debug-slow-query-api",
+   "topic": "Troubleshooting",
+   "lv": [
+    1,
+    4
+   ],
+   "d": 2,
+   "q": "Users report the app is slow. Where do you start?",
+   "kp": [
+    "define slow: which endpoint, which users, when, how slow; get numbers not impressions",
+    "look at percentiles (p95, p99), not averages",
+    "trace one slow request end to end: client, network, load balancer, app, database, third-party",
+    "common causes: slow query, N+1, missing cache, a slow downstream, GC pauses, undersized pool",
+    "check whether it correlates with a deploy or traffic increase",
+    "fix the biggest contributor, measure again"
+   ],
+   "fu": [
+    "Why percentiles rather than averages?",
+    "What if it's only slow for users in one city?"
+   ],
+   "ans": "First turn 'slow' into numbers: which endpoint, for whom, since when, and how slow at the 95th and 99th percentiles, since averages hide the users who are actually suffering. Then trace a single slow request across the stack to see where the time goes, rather than guessing. Usual suspects are a slow or unindexed query, an N+1 pattern, a cold cache, a slow third-party call, GC pauses or an exhausted connection pool. I'd also check whether it started with a deploy or a traffic change, fix the largest contributor, and measure again."
+  },
+  {
+   "id": "sde-design-chat",
+   "topic": "System design",
+   "lv": [
+    2,
+    4
+   ],
+   "d": 3,
+   "q": "Design a one-to-one chat feature for a mobile app with 10 million users.",
+   "kp": [
+    "requirements first: delivery guarantees, ordering, read receipts, online presence, history, media, scale estimate",
+    "persistent connections (WebSocket) via a gateway layer; fall back to long polling",
+    "message flow: client to gateway to service to durable store, then fan out to the recipient's connection or push notification if offline",
+    "storage: messages keyed by conversation with a time-ordered clustering (Cassandra or similar); pagination of history",
+    "ordering and deduplication: client-generated message IDs, sequence numbers per conversation",
+    "presence is a separate, lossy, high-churn concern",
+    "scale: connection count per gateway node, sharding by conversation, backpressure"
+   ],
+   "fu": [
+    "How do you guarantee ordering when two messages arrive together?",
+    "What happens when the recipient is offline?"
+   ],
+   "ans": "I'd pin the requirements first: at-least-once delivery with deduplication, per-conversation ordering, read receipts and history. Clients hold a WebSocket to a gateway layer; a message goes to the chat service, is written durably keyed by conversation with a monotonic sequence, then pushed to the recipient's live connection or turned into a push notification if they're offline. Ordering comes from the per-conversation sequence, and deduplication from client-generated message IDs. Presence I'd treat separately since it's high-churn and can be approximate, and I'd shard by conversation ID and plan connection capacity per gateway node."
+  },
+  {
+   "id": "sde-design-rate-limiter",
+   "topic": "System design",
+   "lv": [
+    2,
+    4
+   ],
+   "d": 3,
+   "q": "Design a rate limiter for an API: 100 requests per minute per API key, across 20 servers.",
+   "kp": [
+    "algorithms: fixed window (simple, burst at boundaries), sliding window log (exact, memory heavy), sliding window counter, token bucket (allows bursts, smooth)",
+    "distributed: shared counter in Redis with atomic INCR and expiry, or a Lua script for atomicity",
+    "latency: Redis call per request; local token buckets with periodic sync as an approximation",
+    "failure mode: if Redis is down, fail open or closed? Usually fail open for availability",
+    "return 429 with Retry-After; communicate limits in headers",
+    "per-key hot spots and sharding"
+   ],
+   "fu": [
+    "Why does the fixed window allow double the rate at boundaries?",
+    "Fail open or fail closed if Redis is unavailable?"
+   ],
+   "ans": "I'd use a token bucket or sliding-window counter rather than a fixed window, because a fixed window lets a client send 100 at the end of one minute and 100 at the start of the next, 200 in two seconds. Across 20 servers the state has to be shared, so a Redis counter per key and window updated atomically with a Lua script, with TTL for cleanup. That adds a Redis round trip per request, so at high volume I'd hold local buckets synced periodically and accept slight overshoot. I'd return 429 with Retry-After, and usually fail open if Redis dies, since blocking all traffic is worse than briefly unlimited traffic."
+  },
+  {
+   "id": "sde-design-payment",
+   "topic": "System design",
+   "lv": [
+    2,
+    4
+   ],
+   "d": 3,
+   "q": "Design the backend for accepting UPI payments in an e-commerce checkout. What are the hard parts?",
+   "kp": [
+    "the hard part is consistency with an external provider you don't control",
+    "order and payment as separate states; never mark paid from the client's word",
+    "idempotency keys on payment initiation so retries don't double charge",
+    "asynchronous webhooks from the PSP are the source of truth; verify signatures",
+    "webhooks can arrive late, out of order or twice: idempotent handlers and state machine transitions",
+    "reconciliation job against the PSP's settlement file for missed webhooks",
+    "timeouts and pending states; refunds and partial failures; audit log of every transition"
+   ],
+   "fu": [
+    "What if the webhook never arrives?",
+    "How do you stop a double charge when the user taps twice?"
+   ],
+   "ans": "The hard part isn't the happy path, it's that the payment lives in a system you don't control. The order and the payment are separate entities with an explicit state machine, and payment status only changes from verified provider signals, never from the client. Initiation carries an idempotency key so a double tap or retry doesn't create two charges. Webhooks are the source of truth, signature-verified, and handled idempotently since they arrive late, twice or out of order. Because they can also be lost, a reconciliation job compares against the provider's settlement report, and every state transition is audit-logged."
+  },
+  {
+   "id": "sde-design-feed",
+   "topic": "System design",
+   "lv": [
+    2,
+    4
+   ],
+   "d": 3,
+   "q": "Design a social feed. Would you fan out on write or on read?",
+   "kp": [
+    "fan-out on write: precompute each user's timeline on post; fast reads, expensive for users with millions of followers",
+    "fan-out on read: gather from followed users at request time; cheap writes, slower reads",
+    "hybrid: fan out for normal users, pull for celebrities, merge at read time",
+    "caching recent timeline in Redis; pagination by cursor, not offset",
+    "ranking versus chronological changes the design",
+    "consistency: eventual is fine here"
+   ],
+   "fu": [
+    "What breaks when a celebrity with 50 million followers posts?",
+    "Why cursor pagination rather than offset?"
+   ],
+   "ans": "A hybrid. Fan-out on write precomputes each follower's timeline, so reads are a single lookup, which is right for the vast majority of users. But a celebrity post would mean tens of millions of writes, so for high-follower accounts I'd fan out on read and merge their recent posts into the timeline at request time. Recent timelines live in a cache, paginated by cursor rather than offset so new posts don't shift pages. Eventual consistency is acceptable here, which buys a lot of freedom."
+  },
+  {
+   "id": "sde-design-file-upload",
+   "topic": "System design",
+   "lv": [
+    2,
+    4
+   ],
+   "d": 3,
+   "q": "Users need to upload 2 GB video files from flaky mobile networks. How do you design that?",
+   "kp": [
+    "don't proxy through the application server: pre-signed URLs direct to object storage",
+    "chunked or resumable upload (multipart) so a dropped connection resumes, not restarts",
+    "client-side checksum per chunk; verify on completion",
+    "background processing triggered by an upload-complete event (transcoding queue)",
+    "progress reporting, retry with backoff, expiry on abandoned multipart uploads",
+    "limits and validation: size, type, virus scanning; authorisation on the pre-signed URL"
+   ],
+   "fu": [
+    "Why pre-signed URLs rather than uploading via your API?",
+    "How do you clean up abandoned uploads?"
+   ],
+   "ans": "The client uploads directly to object storage with a short-lived pre-signed URL, so the app servers never carry 2 GB of traffic, and uses multipart upload so each chunk is retried independently and a dropped connection resumes rather than restarting. Each chunk gets a checksum and the complete call verifies the whole object. Completion fires an event into a processing queue for transcoding rather than blocking the request. Then lifecycle rules expire abandoned multipart uploads, and the pre-signed URL encodes the authorisation and a tight expiry."
+  },
+  {
+   "id": "sde-cap-theorem",
+   "topic": "System design",
+   "lv": [
+    2,
+    4
+   ],
+   "d": 3,
+   "q": "Explain CAP in practical terms. What does 'choosing AP' actually mean for a product?",
+   "kp": [
+    "under a network partition you must choose availability or consistency; partitions will happen",
+    "CP: refuse some requests rather than serve stale or conflicting data (banking ledger)",
+    "AP: keep serving, reconcile later; needs conflict resolution (last write wins, CRDTs, vector clocks)",
+    "not a binary switch: consistency is a spectrum per operation",
+    "most systems mix: strong consistency for money, eventual for likes and feeds",
+    "latency matters too (PACELC)"
+   ],
+   "fu": [
+    "Give an operation in one product that needs CP and another that can be AP.",
+    "What is last-write-wins and what does it lose?"
+   ],
+   "ans": "Partitions happen, so the real question is what you do during one: keep answering with possibly stale data, or refuse to answer. Choosing AP means users keep using the product and you reconcile conflicts afterwards, which needs a resolution strategy, last-write-wins, CRDTs or application merge logic, and last-write-wins silently discards data. In practice it's per operation, not per system: in the same e-commerce app, the payment ledger must be CP while the product view counter and recommendations can happily be AP."
+  },
+  {
+   "id": "sde-design-urls-scale",
+   "topic": "System design",
+   "lv": [
+    2,
+    4
+   ],
+   "d": 3,
+   "q": "Your service does 50,000 reads and 500 writes per second. How does that shape the architecture?",
+   "kp": [
+    "read-heavy: caching is the main lever (CDN, application cache, Redis), read replicas",
+    "cache strategy: cache-aside with TTL, invalidation on write; watch thundering herd and stampedes",
+    "writes small enough for a single primary, probably no sharding needed",
+    "denormalise for read paths; precompute what is expensive",
+    "measure cache hit ratio; a 95% hit ratio turns 50k into 2.5k database reads",
+    "monitor p99 latency and origin load"
+   ],
+   "fu": [
+    "What is a cache stampede and how do you prevent it?",
+    "What would change at 50,000 writes per second?"
+   ],
+   "ans": "A hundred-to-one read-to-write ratio says cache aggressively. I'd put a CDN in front of anything public, a Redis layer for hot objects with cache-aside and sensible TTLs, and invalidate on write. If the cache holds 95%, the database only sees around 2,500 reads a second, which one primary with read replicas handles easily, and 500 writes a second needs no sharding. The risks are stampedes when a hot key expires, which I'd handle with request coalescing or jittered TTLs. At 50,000 writes a second the conversation changes entirely: partitioning, write batching and probably a different store."
+  },
+  {
+   "id": "sde-api-versioning",
+   "topic": "Backend & APIs",
+   "lv": [
+    1,
+    4
+   ],
+   "d": 2,
+   "q": "You need to change an API response that mobile apps already depend on. How do you do it safely?",
+   "kp": [
+    "old app versions live for years: you cannot force an update",
+    "additive changes are safe; removing or renaming fields is not",
+    "versioning: URL path (/v2/), header, or field-level with deprecation",
+    "support both versions during a migration window; measure usage per version before removing",
+    "communicate deprecation with timelines; log clients still on v1",
+    "consider a translation layer rather than duplicating logic"
+   ],
+   "fu": [
+    "How do you know when it's safe to delete v1?",
+    "Why not just version everything from the start?"
+   ],
+   "ans": "Assume old clients never update. Adding a field is safe; renaming or removing one isn't, so a breaking change needs a new version, typically a path version, with both served during a migration window. The important part is measurement: log requests per version and per client build, so the decision to remove v1 is based on real traffic, not hope. I'd implement v1 as a thin translation over v2 rather than maintaining two code paths, and publish a deprecation timeline."
+  },
+  {
+   "id": "sde-rest-vs-grpc",
+   "topic": "Backend & APIs",
+   "lv": [
+    2,
+    4
+   ],
+   "d": 3,
+   "q": "When would you choose gRPC over REST, or GraphQL over either?",
+   "kp": [
+    "REST over JSON: universal, cacheable, human-debuggable, browser-friendly",
+    "gRPC: binary protobuf, HTTP/2 streaming, typed contracts, low latency: good for internal service-to-service",
+    "gRPC is awkward from browsers (needs grpc-web) and harder to debug",
+    "GraphQL: clients choose fields, good for varied mobile clients and avoiding over-fetching; costs caching simplicity and adds query-complexity risks",
+    "consistency across the org matters more than the best choice per service"
+   ],
+   "fu": [
+    "What problems does GraphQL create server-side?",
+    "Why is caching harder with GraphQL?"
+   ],
+   "ans": "REST for public and browser-facing APIs, because it's cacheable, debuggable and universally supported. gRPC for internal service-to-service calls where typed contracts, HTTP/2 streaming and binary encoding give real latency and safety wins. GraphQL when many different clients need different slices of data and over-fetching hurts, typically mobile, accepting that HTTP caching no longer works naturally, that you need query depth and complexity limits, and that the N+1 problem moves into resolvers."
+  },
+  {
+   "id": "sde-transactions-microservices",
+   "topic": "Backend & APIs",
+   "lv": [
+    2,
+    4
+   ],
+   "d": 3,
+   "q": "An order must reserve inventory, charge payment and create a shipment, each in a different service. How do you keep it consistent?",
+   "kp": [
+    "no distributed ACID transaction across services in practice (two-phase commit is fragile and blocking)",
+    "saga pattern: a sequence of local transactions with compensating actions",
+    "choreography (events) versus orchestration (a coordinator); orchestration is easier to reason about for complex flows",
+    "compensations are business actions, not rollbacks (refund, release reservation)",
+    "idempotency and retries at every step; persist saga state",
+    "eventual consistency must be visible in the product (order pending state)"
+   ],
+   "fu": [
+    "What's a compensating transaction for a payment?",
+    "Choreography or orchestration, and why?"
+   ],
+   "ans": "You don't get one ACID transaction across services, so I'd use a saga: each service does its own local transaction and publishes the result, and if a later step fails, earlier ones are undone with compensating business actions, a refund for the charge, releasing the inventory hold. For a three-step flow with real money I'd use an orchestrator holding persisted saga state, because the flow is explicit and debuggable. Every step needs to be idempotent and retryable, and the product must expose a pending state, since the order genuinely isn't final for a few seconds."
+  },
+  {
+   "id": "sde-queue-semantics",
+   "topic": "Backend & APIs",
+   "lv": [
+    2,
+    4
+   ],
+   "d": 3,
+   "q": "Your consumer occasionally processes the same message twice. Is the queue broken?",
+   "kp": [
+    "no: most queues give at-least-once delivery by design",
+    "duplicates arise when a consumer crashes after processing but before acknowledging, or on visibility timeout expiry",
+    "exactly-once end to end is effectively a myth without idempotent consumers or transactional outbox",
+    "make handlers idempotent: deduplication key, upsert semantics, state checks",
+    "ordering guarantees are per partition or per group, not global",
+    "dead letter queues for poison messages, and alerting on them"
+   ],
+   "fu": [
+    "How would you make a 'send email' handler idempotent?",
+    "What is a transactional outbox?"
+   ],
+   "ans": "No, that's normal: almost all queues guarantee at-least-once, so a consumer that crashes after doing the work but before acknowledging will see the message again. The answer isn't to chase exactly-once delivery, it's to make the handler idempotent: deduplicate on a message ID, use upserts, or check the target state before acting. For emails I'd record the message ID before sending and skip if it's already there. Ordering is only guaranteed within a partition, and poison messages go to a dead letter queue with an alert."
+  },
+  {
+   "id": "sde-graceful-shutdown",
+   "topic": "Backend & APIs",
+   "lv": [
+    2,
+    4
+   ],
+   "d": 3,
+   "q": "During deploys, some user requests fail. The health check passes. What's likely wrong?",
+   "kp": [
+    "pods or instances are killed while still serving in-flight requests",
+    "need graceful shutdown: stop accepting new connections, finish in-flight work, then exit; handle SIGTERM",
+    "readiness probe must fail before the container stops, with a delay for the load balancer to deregister",
+    "connection draining on the load balancer; preStop hook sleep",
+    "long-running requests need a termination grace period longer than the longest request",
+    "also check for in-memory state or sticky sessions lost on restart"
+   ],
+   "fu": [
+    "Why does the readiness probe need to fail before shutdown?",
+    "What if a request takes 2 minutes?"
+   ],
+   "ans": "Instances are being killed with requests still in flight. The process should catch SIGTERM, stop accepting new connections, finish what's running and then exit, and critically the readiness probe must start failing first, with a short delay, so the load balancer deregisters before traffic stops being accepted. Without that gap the balancer keeps sending requests to a dying instance. The termination grace period has to exceed the longest normal request, and any work longer than that should be a background job, not an HTTP request."
+  },
+  {
+   "id": "sde-auth-tokens",
+   "topic": "Backend & APIs",
+   "lv": [
+    2,
+    4
+   ],
+   "d": 3,
+   "q": "Why do JWTs usually come with short expiry and a refresh token? What's the trade-off against server-side sessions?",
+   "kp": [
+    "JWT is self-contained and verified by signature: no database lookup, scales well, but cannot be revoked before expiry",
+    "short access token expiry limits the damage window; refresh token is stored and revocable",
+    "server-side sessions are instantly revocable but need a shared store lookup per request",
+    "token storage on clients: httpOnly cookies versus localStorage (XSS exposure)",
+    "rotation and reuse detection for refresh tokens",
+    "never put sensitive data in a JWT payload: it's signed, not encrypted"
+   ],
+   "fu": [
+    "How do you log someone out immediately with JWTs?",
+    "Is a JWT payload encrypted?"
+   ],
+   "ans": "Because a signed JWT is verified locally without a database lookup, which is why it scales, but that also means you can't revoke it before it expires. Keeping the access token short-lived, a few minutes, bounds that window, and the long-lived refresh token is stored server-side so it can be revoked, with rotation and reuse detection. Server-side sessions flip the trade: instant revocation, but a store lookup per request. For immediate logout with JWTs you need a revocation list, which partly defeats the point. And the payload is only base64, not encrypted, so nothing sensitive goes in it."
+  },
+  {
+   "id": "sde-java-hashmap-internals",
+   "topic": "Language internals",
+   "lv": [
+    2,
+    4
+   ],
+   "d": 3,
+   "q": "What happens inside Java's HashMap when you put an entry, and what changed in Java 8?",
+   "kp": [
+    "hash the key, spread the bits, index into the bucket array",
+    "collisions chained in a linked list; Java 8 converts a bucket to a red-black tree past 8 entries (with capacity at least 64)",
+    "resize at load factor 0.75, doubling capacity and rehashing",
+    "treeification bounds worst case from O(n) to O(log n): a defence against hash collision attacks",
+    "not thread-safe: concurrent puts could previously cause an infinite loop; use ConcurrentHashMap",
+    "equals and hashCode contract is essential"
+   ],
+   "fu": [
+    "Why was treeification added?",
+    "What goes wrong using HashMap from multiple threads?"
+   ],
+   "ans": "The key's hash is spread and masked to pick a bucket. Entries colliding in a bucket form a linked list, and since Java 8 a bucket with more than eight entries in a table of at least 64 becomes a red-black tree, so worst-case lookup is logarithmic rather than linear, which also blunts deliberate hash-collision attacks. At 75% load the table doubles and everything is rehashed. It isn't thread-safe: concurrent writes can corrupt the structure, historically even spinning forever during resize, so concurrent use needs ConcurrentHashMap."
+  },
+  {
+   "id": "sde-java-memory-model",
+   "topic": "Language internals",
+   "lv": [
+    2,
+    4
+   ],
+   "d": 3,
+   "q": "What does the volatile keyword actually guarantee in Java, and what doesn't it give you?",
+   "kp": [
+    "visibility: a write is visible to other threads on subsequent reads; prevents caching in registers",
+    "ordering: establishes a happens-before edge, prevents certain reorderings",
+    "does NOT give atomicity for compound operations: count++ is read-modify-write and still races",
+    "for atomic compound updates: synchronized, AtomicInteger, or locks",
+    "typical correct use: a status or stop flag",
+    "final fields and safe publication also matter"
+   ],
+   "fu": [
+    "Is volatile int count; count++ thread-safe?",
+    "When would you use AtomicInteger instead?"
+   ],
+   "ans": "It guarantees visibility and ordering: a write to a volatile field is immediately visible to other threads, and it creates a happens-before edge that prevents reordering around it. What it does not give is atomicity for compound operations, so an increment, which is a read, modify and write, still loses updates under contention. It's the right tool for a stop flag read by many threads, while counters need AtomicInteger or a lock."
+  },
+  {
+   "id": "sde-python-mutable-default",
+   "topic": "Language internals",
+   "lv": [
+    0,
+    3
+   ],
+   "d": 2,
+   "q": "Why is a mutable default argument dangerous in Python, and what's the idiom to avoid it?",
+   "kp": [
+    "default arguments are evaluated once at function definition, not per call",
+    "a list or dict default is shared across all calls: accumulates state",
+    "idiom: default to None and create inside the function",
+    "same for class attributes versus instance attributes",
+    "not a bug, a consequence of how defaults bind"
+   ],
+   "fu": [
+    "When is a mutable default actually useful?",
+    "Does the same apply to class attributes?"
+   ],
+   "ans": "Because the default object is created once when the function is defined, not per call, so a list default is shared by every call and silently accumulates. The idiom is to default to None and build the list inside the function. The same trap appears with a mutable class attribute, which is shared across instances unless assigned in __init__. It's occasionally used deliberately as a cache, but that's better written explicitly."
+  },
+  {
+   "id": "sde-gc-tuning",
+   "topic": "Language internals",
+   "lv": [
+    2,
+    4
+   ],
+   "d": 3,
+   "q": "Your Java service has 200 ms pauses that hurt p99 latency. What do you look at?",
+   "kp": [
+    "confirm they're GC pauses: GC logs, JFR, pause duration and frequency",
+    "generational behaviour: high allocation rate causing frequent young collections, or full GCs from promotion",
+    "heap sizing: too small causes frequent GC, too large increases pause length with some collectors",
+    "collector choice: G1 with a pause target, ZGC or Shenandoah for low-pause requirements",
+    "reduce allocation: object churn, boxing, large temporary collections, string concatenation in loops",
+    "also check it's not a safepoint or swap issue"
+   ],
+   "fu": [
+    "Why might a bigger heap make latency worse?",
+    "What would you try before changing the collector?"
+   ],
+   "ans": "First confirm they actually are GC pauses from the GC log or a flight recording, since safepoints, swapping or a blocked thread pool look similar. Then look at allocation rate and whether these are young collections or full ones caused by promotion. Often the real fix is in the application: reducing object churn, avoiding boxing and huge temporaries. On configuration, G1 with a pause target is a good default, and ZGC or Shenandoah if single-digit-millisecond pauses matter. A bigger heap reduces frequency but can lengthen individual pauses with older collectors."
+  },
+  {
+   "id": "sde-python-gil-practical",
+   "topic": "Language internals",
+   "lv": [
+    1,
+    4
+   ],
+   "d": 2,
+   "q": "Your Python script processes 10,000 images and uses one core out of eight. How do you speed it up?",
+   "kp": [
+    "CPU-bound work is limited by the GIL: threads don't help",
+    "multiprocessing or concurrent.futures.ProcessPoolExecutor to use all cores",
+    "libraries releasing the GIL in C (NumPy, OpenCV, Pillow operations) can benefit from threads",
+    "IO-bound parts (reading files, network) benefit from threads or async",
+    "overhead: process startup and pickling data between processes; batch the work",
+    "alternatives: vectorise, use a compiled library, or a job queue across machines"
+   ],
+   "fu": [
+    "When would threads actually help in Python?",
+    "What's the cost of multiprocessing?"
+   ],
+   "ans": "Image processing is CPU-bound, and the GIL means threads won't use more cores, so I'd use a ProcessPoolExecutor to spread batches across the eight cores. Threads do help for the IO parts and for library calls that release the GIL internally, which many NumPy and OpenCV operations do. The cost of multiprocessing is process startup and pickling data between processes, so I'd pass file paths rather than image arrays and batch the work to amortise it."
+  },
+  {
+   "id": "sde-test-pyramid",
+   "topic": "Testing & delivery",
+   "lv": [
+    1,
+    4
+   ],
+   "d": 2,
+   "q": "What should the mix of unit, integration and end-to-end tests look like, and why?",
+   "kp": [
+    "many fast unit tests, fewer integration tests, very few end-to-end",
+    "E2E tests are slow, flaky and expensive to maintain, but they're the only ones testing the real system",
+    "integration tests catch wiring and SQL issues that mocked unit tests miss",
+    "test behaviour, not implementation, or refactoring breaks tests",
+    "flaky tests destroy trust: quarantine and fix, don't retry forever",
+    "coverage percentage is a weak target on its own"
+   ],
+   "fu": [
+    "Why is 100% coverage not a good goal?",
+    "What do you do with a flaky test?"
+   ],
+   "ans": "Mostly unit tests because they're fast and precise, a solid layer of integration tests that hit a real database and real wiring since that's where most production bugs actually live, and only a handful of end-to-end tests covering critical journeys, because they're slow and flaky. I'd test behaviour rather than implementation so refactoring doesn't break the suite. Coverage percentage alone is a poor target: it measures lines executed, not assertions that matter. A flaky test is worse than no test, so it gets fixed or quarantined, never blindly retried."
+  },
+  {
+   "id": "sde-code-review",
+   "topic": "Testing & delivery",
+   "lv": [
+    1,
+    4
+   ],
+   "d": 2,
+   "q": "What do you look for when reviewing someone's pull request?",
+   "kp": [
+    "correctness first: does it do what it claims, edge cases, error handling",
+    "tests: do they cover the change and would they catch a regression",
+    "security and data handling: injection, authorisation, secrets, PII in logs",
+    "readability and naming; will someone understand it in six months",
+    "scope: unrelated changes bundled in, dead code",
+    "performance implications at real scale; backward compatibility",
+    "tone: ask questions, separate blocking issues from preferences"
+   ],
+   "fu": [
+    "How do you give feedback someone will act on?",
+    "What's a blocking comment versus a nitpick?"
+   ],
+   "ans": "Correctness and edge cases first, then whether the tests would actually catch a regression, then security and data handling: authorisation checks, injection, secrets and PII in logs. After that readability, since the code will be read far more than written, and scope, because unrelated changes bundled in make review and rollback harder. I mark clearly which comments block merging and which are preferences, and phrase things as questions where I might be missing context, because review is about the code working, not about winning."
+  },
+  {
+   "id": "sde-ci-cd",
+   "topic": "Testing & delivery",
+   "lv": [
+    1,
+    4
+   ],
+   "d": 2,
+   "q": "Describe a deployment pipeline you'd be comfortable running for a production service.",
+   "kp": [
+    "on every commit: build, unit and integration tests, lint, security scan, artefact build",
+    "same immutable artefact promoted through environments, not rebuilt per environment",
+    "configuration per environment, secrets from a vault, never in the image",
+    "automated deploy to staging, smoke tests, then production with canary or blue-green",
+    "fast rollback, ideally automated on error-rate alerts",
+    "database migrations handled separately: backwards-compatible, expand then contract"
+   ],
+   "fu": [
+    "How do you deploy a breaking database migration safely?",
+    "What makes rollback hard in practice?"
+   ],
+   "ans": "Every commit builds once and runs unit and integration tests, lint and dependency scanning, producing one immutable artefact that's promoted through environments with configuration and secrets injected rather than baked in. Staging gets it automatically with smoke tests, then production through a canary or blue-green with automatic rollback on error-rate or latency alerts. Database migrations are the hard part: they go separately and backwards-compatibly, expand the schema, deploy code that writes both ways, backfill, then contract, so the old version still runs if you roll back."
+  },
+  {
+   "id": "sde-observability",
+   "topic": "Testing & delivery",
+   "lv": [
+    2,
+    4
+   ],
+   "d": 3,
+   "q": "What would you instrument in a new service so that you can debug it at 3 a.m.?",
+   "kp": [
+    "structured logs with a correlation or trace ID across services, no PII",
+    "metrics: RED (rate, errors, duration) per endpoint, plus saturation of pools and queues",
+    "distributed tracing across service boundaries",
+    "health and readiness endpoints distinct from each other",
+    "alerts on symptoms users feel (error rate, latency), not on every resource metric",
+    "dashboards and a runbook per alert; log sampling to control cost"
+   ],
+   "fu": [
+    "Why alert on symptoms rather than CPU?",
+    "What's the difference between liveness and readiness?"
+   ],
+   "ans": "Structured logs carrying a trace ID that flows across services, so one request can be reconstructed, with no PII in them. Metrics for rate, errors and duration per endpoint, plus saturation of thread pools, connection pools and queues, since those predict failures. Distributed tracing to see where the time goes. Alerts should fire on what users feel, error rate and latency, not on CPU, which is noisy and often harmless, and each alert needs a runbook. Readiness says 'send me traffic', liveness says 'I'm not wedged'; conflating them causes restart loops."
+  },
+  {
+   "id": "sde-security-basics",
+   "topic": "Testing & delivery",
+   "lv": [
+    1,
+    4
+   ],
+   "d": 2,
+   "q": "What are the most common security mistakes you'd check for in a web application?",
+   "kp": [
+    "SQL injection: use parameterised queries, never string concatenation",
+    "broken access control: checking authorisation on every request, not just hiding UI (IDOR)",
+    "secrets in code or git history; use a vault and rotate",
+    "XSS: escape output, Content Security Policy; CSRF tokens for state-changing requests",
+    "storing passwords: bcrypt or Argon2 with salt, never plain or MD5",
+    "outdated dependencies with known CVEs; logging sensitive data",
+    "rate limiting on auth endpoints"
+   ],
+   "fu": [
+    "What is an IDOR?",
+    "Why isn't hiding a button enough?"
+   ],
+   "ans": "Injection, fixed by parameterised queries rather than string building. Broken access control is the one I'd check hardest: every request must verify that this user may act on this object, because hiding a button in the UI stops nothing when the ID in the URL can be changed, which is an insecure direct object reference. Then secrets committed to git, password storage with bcrypt or Argon2 rather than a fast hash, XSS through unescaped output, missing CSRF protection on state-changing endpoints, unpatched dependencies, and sensitive data in logs."
+  },
+  {
+   "id": "sde-debug-works-locally",
+   "topic": "Troubleshooting",
+   "lv": [
+    1,
+    4
+   ],
+   "d": 2,
+   "q": "'It works on my machine' but fails in production. How do you narrow it down systematically?",
+   "kp": [
+    "list the differences: OS and library versions, environment variables and config, data volume and shape, concurrency, network boundaries and permissions, time zone and locale",
+    "check the actual error and stack trace in production, don't guess",
+    "reproduce in an environment closer to production (container, staging with production-like data)",
+    "containerise to remove environment drift",
+    "feature flags to test safely in production",
+    "common culprits: config differences, missing env var, file paths, timezone, case-sensitive filesystem"
+   ],
+   "fu": [
+    "Which difference bites most often?",
+    "How would containers have prevented this?"
+   ],
+   "ans": "Enumerate the differences rather than theorise: library and runtime versions, configuration and environment variables, data volume and shape, concurrency, network and IAM permissions, timezone and locale, and a case-sensitive filesystem in production versus a case-insensitive one locally. Then read the actual production error and trace. I'd reproduce in a container matching production, ideally with production-like data volumes, since many of these bugs only appear at scale. Containerising the build removes most environment drift permanently."
+  },
+  {
+   "id": "sde-debug-cpu-spike",
+   "topic": "Troubleshooting",
+   "lv": [
+    2,
+    4
+   ],
+   "d": 3,
+   "q": "One service instance is pinned at 100% CPU while its siblings are idle. What do you do?",
+   "kp": [
+    "capture evidence before restarting: thread dump or CPU profile, top by thread",
+    "find the hot thread and map it to code (jstack with the thread ID, or a profiler flame graph)",
+    "common causes: infinite or tight loop on unexpected input, regex catastrophic backtracking, GC thrashing, a poison message being retried forever",
+    "check if it's stuck on one request or one queue message",
+    "short term: take it out of the load balancer rather than kill it, so you can investigate",
+    "then fix: input validation, timeouts, bounded retries"
+   ],
+   "fu": [
+    "Why remove it from the load balancer rather than restart?",
+    "What is catastrophic backtracking?"
+   ],
+   "ans": "Capture evidence before anything else, because a restart destroys it: take a CPU profile or thread dump and find which thread is burning the CPU, then map that to code. Typical causes are a tight loop on malformed input, a regular expression backtracking catastrophically, GC thrashing from a memory leak, or one poison message being retried forever. The right operational move is to take the instance out of the load balancer but leave it running, so users are unaffected while I investigate. The permanent fix is usually input validation, a timeout and bounded retries."
+  },
+  {
+   "id": "sde-out-java-integer-cache",
+   "topic": "Output prediction",
+   "lv": [
+    1,
+    4
+   ],
+   "d": 2,
+   "q": "Look at the code on your screen. This is Java. What does it print, and why does it surprise people?",
+   "kp": [
+    "Integer caches boxed values from -128 to 127",
+    "a == b compares references: true for 127 because both point to the cached object",
+    "c == d is false for 128: two different objects",
+    "always use equals() for boxed types",
+    "prints true then false"
+   ],
+   "fu": [
+    "What's the correct way to compare them?",
+    "Why does the cache exist?"
+   ],
+   "ans": "It prints true then false. Java caches boxed Integer objects from minus 128 to 127, so both references for 127 point to the same cached object and == is true. At 128 two separate objects are created, so == compares different references and gives false. The values are equal either way: you must use equals for boxed types.",
+   "type": "output",
+   "code": "Integer a = 127, b = 127;\nInteger c = 128, d = 128;\nSystem.out.println(a == b);\nSystem.out.println(c == d);"
+  },
+  {
+   "id": "sde-out-python-late-binding",
+   "topic": "Output prediction",
+   "lv": [
+    1,
+    4
+   ],
+   "d": 2,
+   "q": "Look at the code on your screen. What does it print?",
+   "kp": [
+    "the lambdas capture the variable i, not its value at creation",
+    "by the time they're called, the loop has finished and i is 2",
+    "prints [4, 4, 4], not [0, 1, 4]",
+    "fix: default argument lambda x, i=i: i*i, or functools.partial"
+   ],
+   "fu": [
+    "How would you fix it?",
+    "Where does this bite in real code?"
+   ],
+   "ans": "It prints [4, 4, 4]. Each lambda closes over the variable i, not its value at the time it was created, and after the loop ends i is 2, so all three return 4. The usual fix is binding it as a default argument, lambda i=i: i*i. It bites when building callbacks or handlers inside a loop.",
+   "type": "output",
+   "code": "fs = []\nfor i in range(3):\n    fs.append(lambda: i * i)\nprint([f() for f in fs])"
+  },
+  {
+   "id": "sde-out-js-async-order",
+   "topic": "Output prediction",
+   "lv": [
+    1,
+    4
+   ],
+   "d": 2,
+   "q": "Look at the code on your screen. This is JavaScript. In what order do the lines print?",
+   "kp": [
+    "synchronous code runs first: 'start' then 'end'",
+    "microtasks (promise callbacks) run before macrotasks (setTimeout)",
+    "so 'promise' prints before 'timeout' even with a 0 ms delay",
+    "order: start, end, promise, timeout",
+    "event loop: call stack, then microtask queue, then the next macrotask"
+   ],
+   "fu": [
+    "Why does the promise beat a 0 ms timeout?",
+    "What is the microtask queue?"
+   ],
+   "ans": "start, end, promise, timeout. The synchronous lines run first. Then the event loop drains the microtask queue, where resolved promise callbacks live, before taking the next macrotask, so the promise callback runs before the zero-millisecond timeout.",
+   "type": "output",
+   "code": "console.log(\"start\");\nsetTimeout(() => console.log(\"timeout\"), 0);\nPromise.resolve().then(() => console.log(\"promise\"));\nconsole.log(\"end\");"
   }
  ]
 }

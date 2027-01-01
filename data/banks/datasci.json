@@ -826,6 +826,1404 @@
    "ans": "b is the same object as a, so appending to b changes a; c is a shallow copy made before the append. It prints [1, 2, 3, 4] [1, 2, 3, 4] [1, 2, 3]. For nested lists you'd need copy.deepcopy.",
    "type": "output",
    "code": "a = [1, 2, 3]\nb = a\nc = a[:]\nb.append(4)\nprint(a, b, c)"
+  },
+  {
+   "id": "ds-pvalue-explain",
+   "topic": "Statistics & probability",
+   "lv": [
+    0,
+    3
+   ],
+   "d": 1,
+   "q": "Explain a p-value to a marketing manager who has never done statistics.",
+   "kp": [
+    "probability of seeing data this extreme or more, IF there were no real effect",
+    "not the probability that the hypothesis is true",
+    "not the probability the result is a fluke in the everyday sense",
+    "small p means the data are surprising under the null",
+    "needs effect size and confidence interval to be useful",
+    "0.05 is a convention, not a law of nature"
+   ],
+   "fu": [
+    "So does p equals 0.04 mean there's a 96% chance the change works?",
+    "What would you show them instead?"
+   ],
+   "ans": "It's the chance of seeing a difference at least this big if the change actually did nothing. A small p-value means the result would be surprising under 'no effect', so we lean towards there being one. It is not the probability that the change works, and 0.05 is just a convention. I'd show them the effect size with a confidence interval instead, because a tiny, statistically significant lift can be commercially worthless."
+  },
+  {
+   "id": "ds-bayesian-ab",
+   "topic": "Statistics & probability",
+   "lv": [
+    2,
+    4
+   ],
+   "d": 3,
+   "q": "Your PM asks 'what's the probability B is better than A?'. A frequentist test can't answer that directly. What would you do?",
+   "kp": [
+    "frequentist p-value is about data under the null, not about the probability of a hypothesis",
+    "Bayesian A/B: posterior over the difference, gives P(B greater than A) directly",
+    "beta-binomial conjugate for conversion rates; priors matter when data are small",
+    "also report expected loss or risk of choosing wrongly",
+    "practical: decision rules like P(B better) above 95% and expected loss below a threshold",
+    "communicate uncertainty, not just a winner"
+   ],
+   "fu": [
+    "What prior would you choose for a conversion rate?",
+    "What's expected loss here?"
+   ],
+   "ans": "That question is naturally Bayesian. With conversion data I'd put beta priors on each rate, update with the observed conversions, and sample the posterior difference to report the probability that B beats A and by how much. I'd also report expected loss, which is how much we'd lose on average if we pick the wrong one, since a 96% probability with a negligible difference isn't worth shipping. Priors need care when data are thin, so I'd use weakly informative ones and say what they were."
+  },
+  {
+   "id": "ds-regression-assumptions",
+   "topic": "Statistics & probability",
+   "lv": [
+    1,
+    4
+   ],
+   "d": 2,
+   "q": "What assumptions does linear regression make, and how do you check them?",
+   "kp": [
+    "linearity of the relationship, independence of errors, homoscedasticity, approximately normal residuals (for inference), no perfect multicollinearity",
+    "checks: residuals versus fitted plot, QQ plot, scale-location, Cook's distance for influence",
+    "independence matters most: time series or clustered data break it",
+    "heteroscedasticity: robust standard errors or transform",
+    "multicollinearity: VIF, affects coefficient interpretation not prediction"
+   ],
+   "fu": [
+    "Which assumption matters most, and why?",
+    "What does a funnel shape in the residual plot tell you?"
+   ],
+   "ans": "Linearity, independent errors, constant variance, roughly normal residuals for inference, and no perfect collinearity. I check by plotting residuals against fitted values for curvature or a funnel shape, a QQ plot for the tails, and Cook's distance for influential points. Independence matters most, because correlated observations make standard errors far too small. Heteroscedasticity I'd handle with robust standard errors, and collinearity hurts coefficient interpretation rather than prediction."
+  },
+  {
+   "id": "ds-mle",
+   "topic": "Statistics & probability",
+   "lv": [
+    2,
+    4
+   ],
+   "d": 3,
+   "q": "What is maximum likelihood estimation, and how does it relate to minimising squared error in linear regression?",
+   "kp": [
+    "likelihood: probability of the observed data as a function of parameters",
+    "MLE picks parameters maximising that, usually via the log-likelihood",
+    "assuming Gaussian errors with constant variance, maximising likelihood equals minimising the sum of squared errors",
+    "logistic regression: MLE on a Bernoulli likelihood gives cross-entropy loss",
+    "regularisation corresponds to a prior (MAP): L2 is Gaussian, L1 is Laplace"
+   ],
+   "fu": [
+    "What loss does the Bernoulli likelihood give you?",
+    "How does an L2 penalty relate to a prior?"
+   ],
+   "ans": "MLE chooses the parameters that make the observed data most probable under the model, usually by maximising the log-likelihood. If you assume the errors are Gaussian with constant variance, the log-likelihood is a constant minus a multiple of the sum of squared errors, so maximising likelihood is exactly least squares. With a Bernoulli likelihood you get cross-entropy, which is logistic regression. Adding a Gaussian prior on the weights and taking the MAP estimate gives ridge, and a Laplace prior gives lasso."
+  },
+  {
+   "id": "ds-sampling-bias",
+   "topic": "Statistics & probability",
+   "lv": [
+    1,
+    4
+   ],
+   "d": 2,
+   "q": "Your survey says 80% of users love the new feature, but usage is down. What's going on?",
+   "kp": [
+    "survey respondents are self-selected: non-response bias",
+    "only engaged users answer; churned users don't",
+    "survivorship bias: people who hated it already left",
+    "question wording and leading questions; social desirability",
+    "fix: sample from all users including churned, weight responses, combine with behavioural data",
+    "behaviour beats stated preference"
+   ],
+   "fu": [
+    "How would you design the survey properly?",
+    "Which would you trust more, the survey or the usage data?"
+   ],
+   "ans": "The people who answered are the ones still using it. Users who disliked the feature churned or ignored the survey, so the sample is self-selected and survivorship-biased. I'd trust the usage data more, since behaviour beats stated preference, and then redesign the research: sample across all cohorts including churned users, reach out directly rather than in-product, weight responses by segment, and pair it with qualitative interviews on why people stopped."
+  },
+  {
+   "id": "ds-correlation-causation",
+   "topic": "Statistics & probability",
+   "lv": [
+    1,
+    4
+   ],
+   "d": 2,
+   "q": "Users who use our chat feature retain 3x better. Should we push everyone into chat?",
+   "kp": [
+    "correlation, not causation: selection effect (engaged users use more features)",
+    "reverse causality: retention drives usage, not the other way round",
+    "confounders: tenure, account size, use case",
+    "test it: randomised experiment, or an instrument or natural experiment",
+    "quasi-experimental: propensity matching, difference-in-differences; still assumptions",
+    "even if causal, the effect on forced users may differ from volunteers"
+   ],
+   "fu": [
+    "How would you design an experiment for this?",
+    "What is difference-in-differences?"
+   ],
+   "ans": "Not on that evidence. Users who already like the product try more features, so engagement causes both. The clean answer is an experiment: randomly prompt a subset towards chat and measure retention against a holdout. If an experiment isn't possible, propensity matching or difference-in-differences around a rollout gives a weaker answer with explicit assumptions. And even a real effect among volunteers may not hold for users pushed into it."
+  },
+  {
+   "id": "ds-monte-carlo",
+   "topic": "Statistics & probability",
+   "lv": [
+    1,
+    4
+   ],
+   "d": 2,
+   "q": "Your model's output feeds a business forecast. The CFO wants a single number. How do you handle uncertainty?",
+   "kp": [
+    "give a central estimate with a range, not false precision",
+    "simulate: Monte Carlo over input uncertainty and model error to get a distribution",
+    "quantify prediction intervals, not just point forecasts",
+    "scenario analysis: pessimistic, expected, optimistic with stated assumptions",
+    "explain which assumptions drive the spread most (sensitivity analysis)",
+    "agree a decision rule in advance"
+   ],
+   "fu": [
+    "How would you find which input drives the uncertainty?",
+    "What if they insist on one number?"
+   ],
+   "ans": "I'd give the number they asked for, but with a range and the assumptions behind it. I'd propagate uncertainty through the forecast with a Monte Carlo simulation over the uncertain inputs, report a central estimate with an interval, and run a sensitivity analysis to show which one or two assumptions drive most of the spread, since that's what they can actually act on. Then present three scenarios with their assumptions stated rather than pretending to precision we don't have."
+  },
+  {
+   "id": "ds-srm",
+   "topic": "Experimentation & A/B tests",
+   "lv": [
+    2,
+    4
+   ],
+   "d": 3,
+   "q": "Your 50-50 A/B test has 48,000 users in control and 52,000 in treatment. Would you trust the results?",
+   "kp": [
+    "sample ratio mismatch: the split should be close to 50-50",
+    "chi-square test on the counts: 48k vs 52k out of 100k is hugely significant, not chance",
+    "causes: bugs in assignment, redirect latency, bot filtering applied unevenly, logging loss",
+    "SRM invalidates the experiment: fix and rerun, don't analyse",
+    "always check SRM before looking at the metric"
+   ],
+   "fu": [
+    "Why can't you just adjust for the imbalance?",
+    "What usually causes SRM in practice?"
+   ],
+   "ans": "No. That's a sample ratio mismatch: with 100,000 users, a 48-52 split is far outside what randomisation produces by chance. It signals a bug in assignment, logging or filtering, which usually also biases who ended up in each arm, so the metric comparison is untrustworthy. You can't correct for it statistically because you don't know which users were lost. I'd check SRM before anything else, find the cause, and rerun."
+  },
+  {
+   "id": "ds-novelty-effect",
+   "topic": "Experimentation & A/B tests",
+   "lv": [
+    1,
+    4
+   ],
+   "d": 2,
+   "q": "A new UI shows a 15% lift in week 1 that fades to 2% by week 4. What's happening and what do you recommend?",
+   "kp": [
+    "novelty effect: existing users explore something new, then revert",
+    "primacy effect is the opposite: users initially confused, improve later",
+    "look at new users separately: they have no baseline to compare against",
+    "run longer, analyse by cohort and by week",
+    "the long-run effect is the decision-relevant one",
+    "holdback group to measure sustained impact"
+   ],
+   "fu": [
+    "How would you separate novelty from a real effect?",
+    "What would you measure for new users?"
+   ],
+   "ans": "That pattern is classic novelty: existing users click the new thing because it's new, then settle back. The decision should be based on the steady state, not week one. I'd look at new users separately, since they have no old version to react to and show the true effect, analyse by weekly cohort, and keep a long-term holdback group to measure sustained impact. Two percent may still be worth shipping, but the business case should use two, not fifteen."
+  },
+  {
+   "id": "ds-multiple-variants",
+   "topic": "Experimentation & A/B tests",
+   "lv": [
+    1,
+    4
+   ],
+   "d": 2,
+   "q": "You test five variants against control and one wins with p equals 0.03. Convinced?",
+   "kp": [
+    "multiple comparisons: five tests inflate the chance of a false positive to about 23% at alpha 0.05",
+    "correct: Bonferroni, Holm, or control FDR",
+    "p equals 0.03 does not survive Bonferroni with five comparisons (threshold 0.01)",
+    "pre-register the primary comparison",
+    "alternative: a single omnibus test first, or a bandit approach",
+    "replicate the winner in a confirmation test"
+   ],
+   "fu": [
+    "What's the chance of at least one false positive across five tests?",
+    "When would you use a bandit instead?"
+   ],
+   "ans": "Not yet. With five independent tests at 0.05, the chance of at least one false positive is about 23%, and 0.03 doesn't survive a Bonferroni threshold of 0.01. I'd correct for multiplicity, or better, pre-specify one primary variant and metric. If the winner still looks promising I'd run a clean confirmation test of that variant alone. Where the goal is to allocate traffic to the best option rather than produce a defensible inference, a bandit is a better design."
+  },
+  {
+   "id": "ds-guardrail",
+   "topic": "Experimentation & A/B tests",
+   "lv": [
+    2,
+    4
+   ],
+   "d": 3,
+   "q": "Your experiment raises conversion by 4% but increases page load time by 300 ms and support tickets by 10%. Ship it?",
+   "kp": [
+    "guardrail metrics exist to catch exactly this",
+    "quantify the trade-off in a common unit: revenue per user versus support cost and long-term churn risk",
+    "latency has known long-term effects on engagement not captured in a two-week test",
+    "consider whether the harm can be fixed (optimise the feature) before shipping",
+    "decision belongs to the business, informed by the numbers",
+    "propose a follow-up: ship with the latency fixed, measure again"
+   ],
+   "fu": [
+    "How would you estimate the long-term cost of 300 ms?",
+    "Who makes this call?"
+   ],
+   "ans": "That's what guardrails are for. I'd put everything into comparable terms: incremental revenue from the 4% against support cost per ticket and the known long-run engagement cost of added latency, which short tests underestimate. Then I'd ask whether the latency is intrinsic or just an unoptimised implementation, because usually it can be fixed. My recommendation would be to fix the regression and re-test rather than take the trade, but the call is the product owner's, made with those numbers."
+  },
+  {
+   "id": "ds-switchback",
+   "topic": "Experimentation & A/B tests",
+   "lv": [
+    2,
+    4
+   ],
+   "d": 3,
+   "q": "For a food-delivery pricing change, why might a standard user-level A/B test give the wrong answer, and what would you do instead?",
+   "kp": [
+    "interference: users share a supply pool of riders and restaurants (SUTVA violated)",
+    "treatment users taking riders affects control users' wait times",
+    "switchback or time-sliced randomisation: whole city in treatment or control in alternating windows",
+    "cluster randomisation by city or zone",
+    "fewer effective units: less power, needs careful variance estimation, correlation across periods",
+    "carry-over effects between windows"
+   ],
+   "fu": [
+    "What is SUTVA and how is it violated here?",
+    "How do you handle the loss of power?"
+   ],
+   "ans": "Because the two arms aren't independent: riders and restaurant capacity are shared, so treating some users changes the experience of the control users, which violates SUTVA. I'd randomise at the level of the shared resource: switchbacks where a whole city alternates between treatment and control in time windows, or cluster randomisation by zone. The cost is far fewer effective units and correlated periods, so I'd plan longer runs, use variance estimation that respects the clustering, and allow washout time for carry-over."
+  },
+  {
+   "id": "ds-sequential-test",
+   "topic": "Experimentation & A/B tests",
+   "lv": [
+    2,
+    4
+   ],
+   "d": 3,
+   "q": "The team wants to check results daily and stop as soon as it's significant. How do you let them do that safely?",
+   "kp": [
+    "repeated peeking at a fixed-horizon test inflates the false positive rate badly",
+    "sequential methods: always-valid p-values, mixture sequential probability ratio tests, group sequential with alpha spending (O'Brien-Fleming)",
+    "Bayesian approaches with decision rules also allow continuous monitoring",
+    "pre-specify the stopping rule and the maximum sample",
+    "explain the cost: slightly lower power or a higher bar at early looks"
+   ],
+   "fu": [
+    "What's wrong with peeking at a normal t-test?",
+    "What does alpha spending mean?"
+   ],
+   "ans": "Peeking at a fixed-horizon test and stopping at the first significant moment can push the false positive rate well above 5%. The fix is a design that expects monitoring: group sequential boundaries with alpha spending, where early looks need a much stronger result, or always-valid sequential p-values that stay correct under continuous monitoring. Either way we pre-specify the stopping rule and a maximum sample, and I'd explain the trade: safe early stopping costs a little power."
+  },
+  {
+   "id": "ds-model-choice",
+   "topic": "Classical ML",
+   "lv": [
+    1,
+    4
+   ],
+   "d": 2,
+   "q": "You have 50,000 rows, 30 mostly categorical features, and need to predict churn. What model would you start with and why?",
+   "kp": [
+    "baseline first: majority class and simple logistic regression for a reference score",
+    "gradient boosted trees (XGBoost, LightGBM, CatBoost) handle mixed types, non-linearity, missing values well",
+    "CatBoost or LightGBM handle high-cardinality categoricals natively",
+    "deep learning is overkill at this size on tabular data",
+    "interpretability matters for churn: feature importance, SHAP, or a monotonic model",
+    "validate with time-based split, not random"
+   ],
+   "fu": [
+    "Why a time-based split for churn?",
+    "When would logistic regression be the better final answer?"
+   ],
+   "ans": "I'd set a baseline with logistic regression on encoded features, then go to gradient boosted trees, probably LightGBM or CatBoost because they handle categorical variables and missing values natively and beat neural networks on tabular data this size. Churn is a business problem, so interpretability matters: I'd use SHAP to explain drivers and check they make sense. And I'd split by time, training on earlier periods and testing on later, because that's how the model will be used."
+  },
+  {
+   "id": "ds-calibration",
+   "topic": "Classical ML",
+   "lv": [
+    2,
+    4
+   ],
+   "d": 3,
+   "q": "Your churn model has great AUC but the business complains the probabilities are wrong. What's happening?",
+   "kp": [
+    "AUC measures ranking only, not calibration",
+    "a model can rank perfectly while all probabilities are off",
+    "causes: class weighting or resampling shifts probabilities, boosted trees are often overconfident, SVMs are not probabilistic",
+    "check: calibration plot (reliability diagram), Brier score, expected calibration error",
+    "fix: Platt scaling or isotonic regression on a held-out set",
+    "if you resampled, recalibrate back to the true base rate"
+   ],
+   "fu": [
+    "What does oversampling do to predicted probabilities?",
+    "When does calibration matter more than AUC?"
+   ],
+   "ans": "AUC only cares about ranking, so a model can order customers perfectly while saying 60% where the truth is 20%. Common causes are class re-balancing or weighting, which shifts the base rate, and boosted trees being overconfident. I'd plot a reliability diagram and compute the Brier score, then calibrate with Platt scaling or isotonic regression on held-out data, correcting back to the true base rate if I oversampled. Calibration matters whenever the probability feeds a decision, like expected value or a budget."
+  },
+  {
+   "id": "ds-threshold-choice",
+   "topic": "Classical ML",
+   "lv": [
+    1,
+    4
+   ],
+   "d": 2,
+   "q": "Your fraud model outputs a score. How do you pick the cutoff for blocking a transaction?",
+   "kp": [
+    "not 0.5 by default: depends on the cost of false positives versus false negatives",
+    "cost matrix: blocked genuine customer (churn, support cost) versus fraud loss",
+    "expected cost curve across thresholds; pick the minimum",
+    "capacity constraint: how many cases can the review team handle per day",
+    "consider multiple actions: block, challenge (OTP), review, allow",
+    "monitor and re-tune as fraud patterns shift"
+   ],
+   "fu": [
+    "What if the review team can only handle 500 cases a day?",
+    "Would one threshold suit all customer segments?"
+   ],
+   "ans": "By the costs, not by 0.5. I'd price a false negative as the average fraud loss and a false positive as the cost of blocking a genuine customer, including support and churn, then compute the expected cost across thresholds and take the minimum. In practice there's also a capacity limit, so the threshold may be set to produce as many reviews as the team can process. Usually you want tiers, such as allow, step-up authentication and block, rather than one cut, and you re-tune as fraud shifts."
+  },
+  {
+   "id": "ds-feature-engineering",
+   "topic": "Classical ML",
+   "lv": [
+    1,
+    4
+   ],
+   "d": 2,
+   "q": "For predicting whether a customer will repay a loan, what features would you build from their transaction history?",
+   "kp": [
+    "aggregates over windows: income credits, average balance, volatility, minimum balance over 30, 60, 90 days",
+    "behaviour: bounced payments, overdraft frequency, existing EMI outflows, cash withdrawals",
+    "trend features: is income rising or falling, recency",
+    "ratios: EMI to income, expense to income",
+    "stability: salary regularity, employer consistency",
+    "avoid leakage: only data available at decision time; beware post-application fields"
+   ],
+   "fu": [
+    "Which feature would you expect to be strongest?",
+    "How would you check for leakage?"
+   ],
+   "ans": "Windowed aggregates of the transaction history: income credits and their regularity over 30, 60 and 90 days, average and minimum balance, balance volatility, existing EMI outflows, bounced payments and overdraft frequency, plus ratios like EMI to income. Trends matter as much as levels, so I'd include direction of change. The discipline is to compute everything strictly as of the application date, because anything that leaks post-decision information, like later repayment behaviour or a field updated after approval, will look brilliant offline and fail in production."
+  },
+  {
+   "id": "ds-shap",
+   "topic": "Classical ML",
+   "lv": [
+    2,
+    4
+   ],
+   "d": 3,
+   "q": "A credit team asks why your model rejected a specific applicant. How do you answer, and what are the limits?",
+   "kp": [
+    "SHAP values give per-prediction feature contributions relative to a baseline",
+    "local explanation: which features pushed this score up or down",
+    "limits: correlated features split credit arbitrarily; SHAP explains the model, not reality",
+    "not a causal statement: changing the feature may not change the outcome",
+    "regulatory need: adverse action reasons must be accurate and intelligible",
+    "consider an inherently interpretable model where regulation is strict"
+   ],
+   "fu": [
+    "Is a SHAP explanation causal?",
+    "What would you do if regulation requires reason codes?"
+   ],
+   "ans": "I'd give the per-prediction SHAP contributions: which features pushed this applicant's score down relative to the average, translated into plain reasons. The limits matter though: SHAP explains the model's behaviour, not the world, so it isn't causal, and with correlated features the attribution between them is somewhat arbitrary. Where regulation requires accurate adverse-action reasons, I'd lean towards a simpler, inherently interpretable model, or at least validate that the reason codes are stable."
+  },
+  {
+   "id": "ds-time-series-cv",
+   "topic": "Classical ML",
+   "lv": [
+    2,
+    4
+   ],
+   "d": 3,
+   "q": "Why can't you use ordinary k-fold cross-validation for a demand forecasting model?",
+   "kp": [
+    "random folds let the model train on the future and test on the past: leakage",
+    "temporal dependence means rows are not exchangeable",
+    "use rolling origin or expanding window validation",
+    "respect the forecast horizon and any feature lag available at prediction time",
+    "beware features computed with future information (rolling means centred on the point)",
+    "report error by horizon, not just overall"
+   ],
+   "fu": [
+    "What is rolling-origin validation?",
+    "How would you handle a feature that is only known with a 7-day delay?"
+   ],
+   "ans": "Because random folds train on future data and test on the past, which the model will never have in production, so the score is optimistic. Instead I'd use rolling-origin or expanding-window validation: train up to a date, forecast the next horizon, roll forward, and average errors by horizon. I'd also check that every feature is computable at prediction time, and that rolling statistics only look backwards, since a centred moving average quietly leaks the future."
+  },
+  {
+   "id": "ds-overfit-signals",
+   "topic": "Classical ML",
+   "lv": [
+    0,
+    3
+   ],
+   "d": 1,
+   "q": "How would you tell that a model is overfitting, and what would you do about it?",
+   "kp": [
+    "training error much lower than validation error; validation error rising with more training",
+    "unrealistically high metric versus a sensible baseline",
+    "remedies: more data, simpler model, regularisation (L1, L2, dropout), early stopping, fewer features",
+    "cross-validation for a stable estimate",
+    "check for leakage first: extreme scores usually mean leakage, not genius",
+    "ensembling and bagging reduce variance"
+   ],
+   "fu": [
+    "Your model gets 99.9% accuracy. What's your first thought?",
+    "How does early stopping work?"
+   ],
+   "ans": "The training score is far better than validation, or validation error starts rising while training error keeps falling. First I'd suspect leakage rather than a brilliant model, especially if the score is near-perfect, and check whether any feature encodes the target. If it is genuine overfitting I'd regularise, simplify the model, reduce features, get more data, or use early stopping on a validation set, and confirm with cross-validation rather than a single split."
+  },
+  {
+   "id": "ds-concept-drift",
+   "topic": "Classical ML",
+   "lv": [
+    2,
+    4
+   ],
+   "d": 3,
+   "q": "Your model has been in production for a year. How do you know whether it still works?",
+   "kp": [
+    "monitor input distributions (data drift) and prediction distribution",
+    "monitor actual performance where labels arrive, with the label delay in mind",
+    "concept drift: the relationship changed even if inputs look similar",
+    "proxy metrics when labels are slow: approval rate, score distribution, business KPIs",
+    "alerting with thresholds; scheduled retraining and champion-challenger",
+    "log predictions and features for later analysis"
+   ],
+   "fu": [
+    "What if labels arrive six months late?",
+    "What is champion-challenger?"
+   ],
+   "ans": "Monitor three things: whether the input data has drifted, whether the prediction distribution has shifted, and wherever labels arrive, actual performance against the offline baseline. If labels are delayed, I'd lean on proxies like approval rates, score distributions and downstream business metrics, with alerts on sudden shifts. I'd log every prediction with its features for later evaluation, schedule periodic retraining, and run a challenger model alongside the champion so a replacement is evidence-based."
+  },
+  {
+   "id": "ds-naive-bayes",
+   "topic": "Classical ML",
+   "lv": [
+    1,
+    3
+   ],
+   "d": 2,
+   "q": "Why does Naive Bayes work well for text classification despite its assumption being obviously false?",
+   "kp": [
+    "assumes features are conditionally independent given the class: clearly untrue for words",
+    "but for classification you only need the correct ARGMAX, not correct probabilities",
+    "errors in probability estimates often don't change which class wins",
+    "very fast, works with little data, high-dimensional sparse text suits it",
+    "probabilities are badly calibrated: don't use them as confidence",
+    "smoothing (Laplace) is essential for unseen words"
+   ],
+   "fu": [
+    "Would you trust its probability output?",
+    "Why is smoothing necessary?"
+   ],
+   "ans": "Because classification only needs the right class to win, not correct probabilities. Word dependence badly distorts the probability estimates but often doesn't change which class has the highest score, so accuracy holds up. It's fast, handles sparse high-dimensional text and works with little data. The catch is the probabilities are wildly overconfident, so I wouldn't use them as calibrated confidence, and Laplace smoothing is essential or an unseen word zeroes out the whole product."
+  },
+  {
+   "id": "ds-svm-kernel",
+   "topic": "Classical ML",
+   "lv": [
+    2,
+    4
+   ],
+   "d": 3,
+   "q": "Explain the kernel trick in SVMs. When would you still use an SVM today?",
+   "kp": [
+    "SVM finds the maximum-margin separating hyperplane; support vectors define it",
+    "kernel trick: compute inner products in a high-dimensional space without mapping explicitly",
+    "RBF, polynomial kernels; C and gamma control margin and flexibility",
+    "good with small to medium data, high dimensions (text, omics), clear margins",
+    "poor scaling: training is roughly quadratic to cubic in samples",
+    "boosted trees usually win on large tabular data"
+   ],
+   "fu": [
+    "What do C and gamma control?",
+    "Why doesn't SVM scale to millions of rows?"
+   ],
+   "ans": "An SVM maximises the margin between classes, and the solution depends only on the inner products between points. The kernel trick replaces that inner product with a kernel function, which equals an inner product in a much higher-dimensional space, so you get non-linear boundaries without ever computing the mapping. C trades margin width against misclassification and gamma sets how local the RBF influence is. I'd still use one for small, high-dimensional problems like text or omics, but training cost grows roughly quadratically, so for large tabular data boosted trees win."
+  },
+  {
+   "id": "ds-ensembles",
+   "topic": "Classical ML",
+   "lv": [
+    1,
+    4
+   ],
+   "d": 2,
+   "q": "Bagging and boosting both combine weak models. What's the difference, and when does each help?",
+   "kp": [
+    "bagging: train independently on bootstrap samples, average; reduces variance (random forest)",
+    "boosting: train sequentially, each model fits the previous errors; reduces bias (XGBoost, LightGBM)",
+    "bagging is parallel and robust to overfitting; boosting is sequential and more sensitive to noise and hyperparameters",
+    "boosting usually wins on accuracy with tuning; random forest is a strong, low-effort baseline",
+    "stacking combines different model families with a meta-learner"
+   ],
+   "fu": [
+    "Which is more sensitive to noisy labels?",
+    "Why can't boosting be parallelised the same way?"
+   ],
+   "ans": "Bagging trains models independently on bootstrap samples and averages them, which mainly cuts variance; a random forest also decorrelates trees by sampling features. Boosting trains sequentially, each model correcting the previous ensemble's errors, which mainly cuts bias. Boosting usually reaches higher accuracy with tuning but is more sensitive to noisy labels and outliers, while a random forest is hard to break and a great baseline. Boosting can't be parallelised across trees because each depends on the last."
+  },
+  {
+   "id": "ds-clustering-eval",
+   "topic": "Classical ML",
+   "lv": [
+    1,
+    4
+   ],
+   "d": 2,
+   "q": "You clustered customers into five segments. How do you know five is right, and that the segments mean anything?",
+   "kp": [
+    "internal metrics: elbow on inertia, silhouette score, gap statistic, Davies-Bouldin",
+    "stability: rerun with different seeds and subsamples; do members stay together",
+    "external validation against held-out behaviour not used in clustering",
+    "business sense: are segments describable, distinct and actionable, and do they differ on outcomes?",
+    "k-means assumes spherical equal-size clusters; try other algorithms",
+    "scaling of features drives the result"
+   ],
+   "fu": [
+    "What if the business can only act on three segments?",
+    "Why does feature scaling matter so much in k-means?"
+   ],
+   "ans": "Numerically I'd look at silhouette scores and the elbow, plus stability: rerun with different seeds and subsamples and see whether the same customers stay together. But the real test is usefulness: the segments must be describable in a sentence, differ on outcomes we didn't cluster on, and be something the business can act on differently. If they can only run three campaigns, five statistically neat clusters are worth less than three actionable ones. And since k-means uses distances, feature scaling changes everything, so that's the first thing I'd check."
+  },
+  {
+   "id": "ds-anomaly-detection",
+   "topic": "Classical ML",
+   "lv": [
+    2,
+    4
+   ],
+   "d": 3,
+   "q": "You need to flag unusual transactions but have almost no labelled fraud. How would you approach it?",
+   "kp": [
+    "unsupervised or semi-supervised: isolation forest, local outlier factor, autoencoder reconstruction error, one-class SVM",
+    "rule-based baselines from domain knowledge first",
+    "build the normal profile per customer, not globally: personal baselines",
+    "output a ranked list for human review; use the reviews as labels to bootstrap supervision",
+    "evaluate with precision at k on reviewed cases",
+    "watch for drift and adversarial adaptation"
+   ],
+   "fu": [
+    "How do you evaluate it with no labels?",
+    "Why per-customer baselines?"
+   ],
+   "ans": "Start with domain rules as a baseline, then unsupervised scoring: isolation forest or an autoencoder's reconstruction error, profiled per customer rather than globally, because a 50,000 rupee transfer is normal for one person and extraordinary for another. The output is a ranked queue for the review team, and their decisions become labels, so within a few months you can train a supervised model. Until then I'd evaluate with precision at k on reviewed cases and track it over time, since fraudsters adapt."
+  },
+  {
+   "id": "ds-sql-second-highest",
+   "topic": "SQL & data wrangling",
+   "lv": [
+    0,
+    3
+   ],
+   "d": 1,
+   "q": "Write a query to find the second highest salary in an employees table. What if there's a tie?",
+   "kp": [
+    "DENSE_RANK() OVER (ORDER BY salary DESC) = 2 handles ties as one rank",
+    "alternatives: subquery with MAX of salaries below the MAX; LIMIT 1 OFFSET 1 on distinct salaries",
+    "RANK vs DENSE_RANK vs ROW_NUMBER differ exactly on ties",
+    "handle the case where there is no second salary (return NULL, not an error)",
+    "DISTINCT matters if duplicates exist"
+   ],
+   "fu": [
+    "What's the difference between RANK and DENSE_RANK here?",
+    "What does your query return if everyone earns the same?"
+   ],
+   "ans": "I'd use a window function: select salary from a subquery with DENSE_RANK over order by salary descending, filtered to rank 2. DENSE_RANK treats tied salaries as the same rank, which is usually what's wanted; ROW_NUMBER would pick an arbitrary one and RANK would skip the number. The simple alternative is selecting the max salary below the overall max. If everyone earns the same, it correctly returns nothing, and I'd decide whether the caller wants NULL instead."
+  },
+  {
+   "id": "ds-sql-gaps",
+   "topic": "SQL & data wrangling",
+   "lv": [
+    2,
+    4
+   ],
+   "d": 3,
+   "q": "Find users who logged in on three or more consecutive days. How would you write that?",
+   "kp": [
+    "classic gaps-and-islands problem",
+    "row_number over user ordered by date, subtract from the date: consecutive days give a constant group key",
+    "group by user and that key, count days, filter count at least 3",
+    "handle duplicate logins per day: use DISTINCT dates first",
+    "alternative: LAG over three rows and compare"
+   ],
+   "fu": [
+    "Why does date minus row_number work?",
+    "How would you handle several logins on the same day?"
+   ],
+   "ans": "It's gaps and islands. First reduce to one row per user per date. Then take row_number over each user ordered by date and subtract it from the date: within a run of consecutive days that difference is constant, so it becomes a group key. Group by user and that key, count the rows, and keep groups of three or more. It works because both the date and the row number increase by one each consecutive day, so the difference only changes when there's a gap."
+  },
+  {
+   "id": "ds-sql-pivot",
+   "topic": "SQL & data wrangling",
+   "lv": [
+    1,
+    4
+   ],
+   "d": 2,
+   "q": "You have a long table of (user_id, month, revenue) and need one row per user with one column per month. How would you do it in SQL and in pandas?",
+   "kp": [
+    "SQL: conditional aggregation, SUM(CASE WHEN month = 'Jan' THEN revenue END) AS jan, or PIVOT where supported",
+    "dynamic months need dynamic SQL or generating the query",
+    "pandas: df.pivot_table(index='user_id', columns='month', values='revenue', aggfunc='sum')",
+    "fill missing months with 0 or NULL deliberately",
+    "wide format is for reporting; keep long for analysis"
+   ],
+   "fu": [
+    "What if the set of months isn't known in advance?",
+    "Should missing months be 0 or NULL?"
+   ],
+   "ans": "In SQL, conditional aggregation: group by user and sum a CASE per month, or the PIVOT syntax where the database has it. If the months aren't fixed you need dynamic SQL generating the column list. In pandas it's a pivot_table indexed by user with month as columns and sum as the aggregation. The decision that matters is whether a missing month means zero revenue or unknown, because filling with zero when the user hadn't signed up yet distorts any average."
+  },
+  {
+   "id": "ds-sql-performance",
+   "topic": "SQL & data wrangling",
+   "lv": [
+    2,
+    4
+   ],
+   "d": 3,
+   "q": "A dashboard query over a billion-row events table takes four minutes. How would you speed it up?",
+   "kp": [
+    "read the execution plan first: full scan, bad join order, spill to disk?",
+    "partition or cluster by date; prune partitions with a date filter",
+    "columnar storage and only selecting needed columns",
+    "pre-aggregate into a daily summary table or materialised view",
+    "indexes on filter and join keys (for OLTP); avoid functions on indexed columns in WHERE",
+    "approximate functions (APPROX_COUNT_DISTINCT) where exactness isn't needed"
+   ],
+   "fu": [
+    "Why does wrapping a column in a function break the index?",
+    "When is a materialised view the right answer?"
+   ],
+   "ans": "Look at the query plan before changing anything: whether it's scanning the whole table, spilling, or joining in a bad order. Most dashboard queries over event tables are fixed by partitioning on date and filtering so partitions prune, selecting only needed columns from columnar storage, and pre-aggregating into a daily rollup or materialised view, since dashboards rarely need raw events. I'd also avoid wrapping filtered columns in functions, which prevents index and partition pruning, and use approximate distinct counts where precision isn't required."
+  },
+  {
+   "id": "ds-data-quality",
+   "topic": "SQL & data wrangling",
+   "lv": [
+    1,
+    4
+   ],
+   "d": 2,
+   "q": "You get a daily file from a partner. What checks would you run before loading it into the warehouse?",
+   "kp": [
+    "schema: expected columns, types, no new or missing fields",
+    "volume: row count within an expected range versus history",
+    "freshness: does the date column match today",
+    "nulls and duplicates on the key; referential integrity against dimensions",
+    "value ranges and category sets; currency and units",
+    "fail loudly, quarantine bad files, alert someone; never silently load partial data"
+   ],
+   "fu": [
+    "What would you do if the row count is half of normal?",
+    "Where would these checks live?"
+   ],
+   "ans": "Schema first: expected columns, types and no surprise additions. Then volume against the historical range, freshness of the date field, duplicate and null checks on the primary key, referential integrity against dimension tables, and sanity ranges on numeric and categorical fields. If the row count halves I'd quarantine the file, alert the owner and keep yesterday's data rather than overwrite with partial data. These belong in the pipeline as tests, with something like Great Expectations or dbt tests, not in someone's head."
+  },
+  {
+   "id": "ds-window-ranking",
+   "topic": "SQL & data wrangling",
+   "lv": [
+    1,
+    4
+   ],
+   "d": 2,
+   "q": "For each product category, find the top 3 products by revenue. Walk me through the query.",
+   "kp": [
+    "window function: ROW_NUMBER() OVER (PARTITION BY category ORDER BY revenue DESC)",
+    "wrap in a subquery or CTE and filter rank at most 3 (can't filter window functions in WHERE)",
+    "RANK or DENSE_RANK if ties should all be included",
+    "aggregate revenue per product first if the table is at transaction level",
+    "index or sort cost on large tables"
+   ],
+   "fu": [
+    "Why can't you put the window function in the WHERE clause?",
+    "Which ranking function for ties?"
+   ],
+   "ans": "Aggregate revenue per product and category first, then add ROW_NUMBER over a partition by category ordered by revenue descending, wrap that in a CTE and filter to rank at most three. You can't filter on a window function in WHERE because window functions are evaluated after WHERE, so it needs the subquery or a QUALIFY clause where supported. If ties should all be kept, DENSE_RANK instead of ROW_NUMBER."
+  },
+  {
+   "id": "ds-attention-math",
+   "topic": "Deep learning & GenAI",
+   "lv": [
+    2,
+    4
+   ],
+   "d": 3,
+   "q": "Explain self-attention. Why divide by the square root of the key dimension?",
+   "kp": [
+    "each token produces query, key and value vectors",
+    "attention weights: softmax of Q times K transposed, scaled, then weighted sum of V",
+    "scaling by sqrt(d_k) keeps the dot products from growing with dimension",
+    "without it, large dot products push softmax into saturation and gradients vanish",
+    "multi-head: several attention patterns in parallel subspaces",
+    "cost is quadratic in sequence length"
+   ],
+   "fu": [
+    "What's the computational cost in sequence length?",
+    "What do multiple heads buy you?"
+   ],
+   "ans": "Each token is projected into a query, a key and a value. The attention weight between two tokens is the dot product of one's query and the other's key, scaled by the square root of the key dimension, passed through a softmax, and used to take a weighted sum of values. The scaling matters because dot products of random vectors grow with dimension; without it the softmax saturates, gradients vanish and training stalls. Multiple heads let the model attend to different relationships at once, and the cost is quadratic in sequence length."
+  },
+  {
+   "id": "ds-embeddings",
+   "topic": "Deep learning & GenAI",
+   "lv": [
+    1,
+    4
+   ],
+   "d": 2,
+   "q": "What is an embedding, and how would you choose an embedding model for a search feature?",
+   "kp": [
+    "dense vector representation where similar items are close in the space",
+    "semantic search: embed query and documents, retrieve by cosine similarity",
+    "choice depends on domain, language, sequence length, dimension and latency",
+    "Indian use cases: multilingual and code-mixed text needs a multilingual model",
+    "evaluate on YOUR data with a labelled retrieval set (recall at k, MRR), not leaderboard scores",
+    "cost: dimension affects index size and latency; re-embedding on model change"
+   ],
+   "fu": [
+    "How would you evaluate two embedding models?",
+    "What's the cost of switching models later?"
+   ],
+   "ans": "An embedding maps text or items into a dense vector space where semantically similar things sit close together, so search becomes nearest-neighbour lookup. Choosing one depends on the domain, the languages, typical text length and the latency and index-size budget. For Indian products that means a multilingual model that handles Hinglish and code-mixing. The decision should come from a labelled set of real queries scored with recall at k and MRR, not a public leaderboard, and I'd remember that changing models later means re-embedding the entire corpus."
+  },
+  {
+   "id": "ds-rag-quality",
+   "topic": "Deep learning & GenAI",
+   "lv": [
+    2,
+    4
+   ],
+   "d": 3,
+   "q": "Your RAG chatbot gives confidently wrong answers. How do you diagnose and fix it?",
+   "kp": [
+    "split the problem: retrieval failure versus generation failure",
+    "check whether the correct chunk was retrieved at all (recall at k on a labelled set)",
+    "retrieval fixes: chunking strategy, hybrid search (BM25 plus vectors), reranker, query rewriting, metadata filters",
+    "generation fixes: prompt instructing to answer only from context and to say 'not in the documents', lower temperature, citations",
+    "evaluate: groundedness and faithfulness metrics, human review",
+    "guardrails: confidence threshold, refuse when retrieval score is low"
+   ],
+   "fu": [
+    "How do you tell retrieval from generation failure?",
+    "What would you log in production?"
+   ],
+   "ans": "First separate the two stages: take failing questions and check whether the right passage was retrieved at all. If not, it's retrieval, and I'd look at chunk size and overlap, add hybrid keyword plus vector search, a cross-encoder reranker, query rewriting and metadata filters. If the right passage was there and the model still invented something, it's generation: tighten the prompt to answer only from context and explicitly say when the answer isn't present, lower temperature, require citations, and refuse below a retrieval score threshold. Then measure groundedness on a held-out set and log query, retrieved chunks and answer so failures are reproducible."
+  },
+  {
+   "id": "ds-hallucination",
+   "topic": "Deep learning & GenAI",
+   "lv": [
+    2,
+    4
+   ],
+   "d": 3,
+   "q": "Why do LLMs hallucinate, and can you eliminate it?",
+   "kp": [
+    "they model the probability of the next token, not truth",
+    "fluent plausible continuations are rewarded; no intrinsic fact check",
+    "training data gaps, outdated knowledge, ambiguous prompts, pressure to answer",
+    "mitigations: retrieval grounding, citations, tool use for facts, lower temperature, fine-tuning for abstention",
+    "verification layers: a second model or rules checking claims against sources",
+    "cannot be eliminated entirely: design the product to tolerate it (human review, show sources)"
+   ],
+   "fu": [
+    "What would you do in a medical or legal product?",
+    "Does a bigger model fix it?"
+   ],
+   "ans": "Because the model predicts likely text, not true text: a plausible-sounding continuation scores well whether or not it's factual, and nothing in the objective checks facts. You reduce it by grounding answers in retrieved sources with citations, letting the model call tools for facts like dates or prices, lowering temperature, and training or prompting it to say when it doesn't know. You can't eliminate it, so in a high-stakes domain I'd design for it: show sources, require human review before action, and restrict the product to questions the retrieval corpus actually covers."
+  },
+  {
+   "id": "ds-finetune-decision",
+   "topic": "Deep learning & GenAI",
+   "lv": [
+    2,
+    4
+   ],
+   "d": 3,
+   "q": "When is fine-tuning the right answer instead of prompting or RAG?",
+   "kp": [
+    "RAG for knowledge that changes or is too large to memorise",
+    "prompting and few-shot for general capability with light steering",
+    "fine-tuning for consistent format, tone, domain-specific style, or a narrow task at lower cost and latency",
+    "fine-tuning teaches behaviour, not facts: it's a poor way to add knowledge",
+    "parameter-efficient methods (LoRA) cut cost; need a good labelled dataset",
+    "consider a small fine-tuned model replacing an expensive general one for a narrow task"
+   ],
+   "fu": [
+    "Why is fine-tuning bad for adding facts?",
+    "How much data would you need for a LoRA fine-tune?"
+   ],
+   "ans": "RAG when the issue is knowledge, especially knowledge that changes, because you can update the index without retraining. Prompting when a general model already has the capability and just needs steering. Fine-tuning when you need consistent output format or domain style, or you want a small cheap model to match a big one on one narrow task. Fine-tuning is a bad way to add facts: the model learns the pattern but still confabulates details, and the facts go stale. With LoRA, a few hundred to a few thousand good examples often suffice, and data quality matters far more than volume."
+  },
+  {
+   "id": "ds-llm-eval",
+   "topic": "Deep learning & GenAI",
+   "lv": [
+    2,
+    4
+   ],
+   "d": 3,
+   "q": "How would you evaluate an LLM feature before shipping it to users?",
+   "kp": [
+    "build a test set of real user queries with expected behaviour, not cherry-picked examples",
+    "task metrics: exact match or rubric scoring; LLM-as-judge with care and human calibration",
+    "check judge reliability against human labels; judges have biases (length, self-preference)",
+    "safety and abuse testing, prompt injection, PII leakage",
+    "latency, cost per query and failure modes",
+    "online: A/B with user satisfaction, deflection rate, escalation rate; log and review"
+   ],
+   "fu": [
+    "What are the risks of LLM-as-judge?",
+    "What offline metric correlates with user satisfaction?"
+   ],
+   "ans": "I'd build a test set of real queries covering the common cases and the nasty tail, define what a good answer is as a rubric, and score with human review plus an LLM judge calibrated against those human labels. Judges are biased towards longer answers and their own style, so they're a scaling tool, not the ground truth. Alongside quality I'd test prompt injection, PII leakage and abuse, measure latency and cost per query, then ship behind an A/B test and watch real signals like escalation and repeat-question rates."
+  },
+  {
+   "id": "ds-cnn-basics",
+   "topic": "Deep learning & GenAI",
+   "lv": [
+    1,
+    4
+   ],
+   "d": 2,
+   "q": "Why are convolutional networks suited to images? What do pooling and stride do?",
+   "kp": [
+    "local connectivity and weight sharing: far fewer parameters than dense layers",
+    "translation equivariance: a feature detector works anywhere in the image",
+    "hierarchical features: edges to textures to objects",
+    "stride reduces spatial size and compute; pooling summarises a neighbourhood for invariance",
+    "receptive field grows with depth",
+    "modern alternatives: vision transformers, but CNNs remain strong with less data"
+   ],
+   "fu": [
+    "What is a receptive field?",
+    "When would a vision transformer beat a CNN?"
+   ],
+   "ans": "Images have local structure and the same pattern can appear anywhere, so sharing a small filter across the image gives translation equivariance with far fewer parameters than a dense layer. Stacking layers builds a hierarchy from edges to objects and grows the receptive field. Stride skips positions to shrink the feature map and save compute, while pooling summarises a neighbourhood, adding a little invariance to small shifts. Vision transformers can beat CNNs, but they need much more data or heavy pretraining."
+  },
+  {
+   "id": "ds-transfer-learning",
+   "topic": "Deep learning & GenAI",
+   "lv": [
+    1,
+    4
+   ],
+   "d": 2,
+   "q": "You have 2,000 labelled images for a defect detection task. How would you build a model?",
+   "kp": [
+    "transfer learning: pretrained backbone (ImageNet or a domain model), replace the head",
+    "freeze early layers, fine-tune later ones; then unfreeze gradually with a low learning rate",
+    "heavy augmentation: flips, crops, rotation, colour jitter, matched to real variation",
+    "class imbalance: defects are rare, use weighted loss or focal loss; measure recall at fixed precision",
+    "cross-validation given small data; careful train-test split by production batch, not random",
+    "consider anomaly detection if defect types vary"
+   ],
+   "fu": [
+    "Why split by batch rather than randomly?",
+    "Which augmentations could actually hurt here?"
+   ],
+   "ans": "With 2,000 images I'd start from a pretrained backbone, replace the classification head, train that first and then unfreeze the upper layers with a low learning rate. Augmentation matters a lot, but only transformations that occur in reality: if defects are defined by orientation, flipping would destroy the label. Defects are usually rare, so I'd use a weighted or focal loss and report recall at a fixed precision rather than accuracy. And I'd split by production batch or day, not randomly, or near-duplicate frames leak between train and test."
+  },
+  {
+   "id": "ds-vanishing-grad",
+   "topic": "Deep learning & GenAI",
+   "lv": [
+    2,
+    4
+   ],
+   "d": 3,
+   "q": "What causes vanishing gradients, and what do modern architectures do about it?",
+   "kp": [
+    "repeated multiplication of small derivatives through many layers shrinks gradients",
+    "saturating activations (sigmoid, tanh) make it worse",
+    "fixes: ReLU and variants, careful initialisation (He, Xavier)",
+    "residual connections give gradients a short path",
+    "normalisation layers (batch, layer) stabilise activations",
+    "gradient clipping for exploding gradients, especially in RNNs"
+   ],
+   "fu": [
+    "Why do residual connections help specifically?",
+    "What's the opposite problem and its fix?"
+   ],
+   "ans": "Backpropagation multiplies derivatives layer by layer, so if each is below one, the gradient shrinks exponentially and early layers stop learning; saturating activations like sigmoid make it worse. The fixes are non-saturating activations like ReLU, good initialisation, and normalisation layers. Residual connections matter most: the identity path lets gradients flow straight through, so adding depth doesn't degrade the signal. The opposite problem, exploding gradients, is handled with clipping, which is standard in recurrent models."
+  },
+  {
+   "id": "ds-design-search-ranking",
+   "topic": "ML system design",
+   "lv": [
+    2,
+    4
+   ],
+   "d": 3,
+   "q": "Design the ranking system for an e-commerce search box.",
+   "kp": [
+    "two stages: cheap retrieval of candidates (inverted index plus vector) then expensive reranking",
+    "features: text match, popularity, personalisation, price, availability, seller rating, recency",
+    "training data from click logs with position bias correction; implicit feedback is biased",
+    "objective: clicks, add-to-cart or revenue; beware optimising clicks alone (clickbait)",
+    "latency budget: maybe 100-200 ms; caching, precomputation",
+    "online evaluation via interleaving or A/B; offline NDCG as a proxy",
+    "cold start for new products and queries; business rules for out-of-stock"
+   ],
+   "fu": [
+    "What is position bias and how would you correct it?",
+    "Why not train on clicks directly?"
+   ],
+   "ans": "Two stages: retrieve a few hundred candidates cheaply with a keyword index plus vector recall, then rerank with a learned model under a tight latency budget. Features combine text relevance, popularity, price and availability, seller quality and personalisation. The training data comes from click logs, which are biased because users click what was shown at the top, so I'd correct for position bias or use interleaving. I'd optimise towards purchases rather than clicks alone, handle cold-start items with content features, and validate online with A/B tests since offline NDCG is only a proxy."
+  },
+  {
+   "id": "ds-design-churn-system",
+   "topic": "ML system design",
+   "lv": [
+    2,
+    4
+   ],
+   "d": 3,
+   "q": "The business wants a churn prevention system, not just a churn model. What does that system look like?",
+   "kp": [
+    "prediction is the easy part: the value is in the action",
+    "define churn precisely and the prediction horizon",
+    "features from behaviour, support, billing; a feature store for train-serve consistency",
+    "batch scoring weekly is usually enough; feed a retention workflow (offers, outreach)",
+    "capacity: you can only contact so many; rank and target the persuadable, not just the likeliest to churn",
+    "uplift modelling: treat those whose behaviour changes with treatment",
+    "measure with a holdout: retained customers versus control, not model AUC"
+   ],
+   "fu": [
+    "What is uplift modelling and why does it matter here?",
+    "How would you prove the system made money?"
+   ],
+   "ans": "The model is a small part. You need a precise churn definition and horizon, a feature pipeline consistent between training and serving, weekly batch scoring, and a workflow that turns scores into actions: offers, calls, emails. The subtlety is that targeting the highest-risk customers wastes money on people who'll leave anyway, so you want uplift modelling, which targets those whose behaviour actually changes when treated. And success is measured with a randomised holdout comparing retention and margin against an untreated control, not AUC."
+  },
+  {
+   "id": "ds-design-feature-store",
+   "topic": "ML system design",
+   "lv": [
+    2,
+    4
+   ],
+   "d": 3,
+   "q": "What problem does a feature store solve, and do you always need one?",
+   "kp": [
+    "train-serve skew: features computed differently in the training pipeline and in production",
+    "reuse of features across models and teams",
+    "point-in-time correctness for training data (no future leakage)",
+    "online store for low-latency serving, offline store for training",
+    "overhead: a small team with one batch model probably doesn't need one",
+    "alternatives: shared libraries with the same transformation code in both paths"
+   ],
+   "fu": [
+    "What is point-in-time correctness?",
+    "When is a feature store overkill?"
+   ],
+   "ans": "Mainly train-serve skew: the same feature computed by a Spark job for training and by service code at inference quietly diverges and quality drops with no obvious error. A feature store defines each feature once, serves it from an online store at low latency and an offline store for training, and guarantees point-in-time correctness so training rows only use values known at that moment. For one batch model in a small team it's overhead; sharing the transformation code between both paths gets most of the benefit."
+  },
+  {
+   "id": "ds-design-recs-cold",
+   "topic": "ML system design",
+   "lv": [
+    2,
+    4
+   ],
+   "d": 3,
+   "q": "How would you handle cold start in a recommender, for both new users and new items?",
+   "kp": [
+    "new user: popularity and trending by region or segment, onboarding preference questions, contextual signals (device, source, time)",
+    "new item: content-based features (text, image, category, price) to place it near similar items",
+    "explore-exploit: reserve some impressions to learn about new items (bandits)",
+    "hybrid model combining collaborative and content signals",
+    "measure time-to-confidence for new items; avoid the rich-get-richer feedback loop",
+    "business rules for freshness or merchandising"
+   ],
+   "fu": [
+    "Why do you need explicit exploration?",
+    "What's the rich-get-richer problem?"
+   ],
+   "ans": "For a new user, fall back to popularity within their region and segment, use any context you have, and ask a few onboarding preferences. For a new item, use content features, text, images, category, to embed it near similar items the model already understands. Then deliberately explore: reserve a slice of impressions for new items through a bandit, because a pure exploitation loop only shows what's already popular and new items never get the data to compete. I'd track how long a new item takes to get a reliable estimate."
+  },
+  {
+   "id": "ds-design-pipeline-reliability",
+   "topic": "ML system design",
+   "lv": [
+    2,
+    4
+   ],
+   "d": 3,
+   "q": "Your daily model scoring job feeds a customer-facing feature. How do you make sure a bad run never reaches users?",
+   "kp": [
+    "validate inputs before scoring: schema, volume, freshness, drift checks",
+    "validate outputs: score distribution against yesterday, null rate, range checks",
+    "fail closed: keep yesterday's scores rather than publish garbage",
+    "canary or shadow a fraction before full publish",
+    "alerting with an owner and a runbook; idempotent reruns",
+    "version artefacts so you can roll back the model and the data"
+   ],
+   "fu": [
+    "What would you compare the output distribution against?",
+    "What does fail closed mean here?"
+   ],
+   "ans": "Gate the publish step. Before scoring, validate inputs for schema, row count, freshness and drift. After scoring, compare the output distribution with the previous days' and check nulls and ranges. If anything trips, fail closed: keep serving yesterday's scores and alert an owner with a runbook, because stale scores are almost always better than wrong ones. I'd publish to a canary slice first, keep every artefact versioned for rollback, and make reruns idempotent."
+  },
+  {
+   "id": "ds-case-revenue-drop",
+   "topic": "Product & business sense",
+   "lv": [
+    1,
+    4
+   ],
+   "d": 2,
+   "q": "Revenue for our app dropped 12% last Tuesday. Walk me through how you'd investigate.",
+   "kp": [
+    "first: is it real? check data pipeline, logging, double counting, timezone",
+    "segment: geography, platform, acquisition channel, new versus returning, payment method",
+    "decompose: revenue equals users times conversion times average order value, find which factor moved",
+    "external: holiday, competitor campaign, outage, payment gateway failure, app store issue",
+    "internal: a release, price change, experiment ramp",
+    "timeline correlation; then confirm with a targeted deep dive"
+   ],
+   "fu": [
+    "Where would you look first and why?",
+    "What if it was only on Android?"
+   ],
+   "ans": "First I'd check the data itself, since a logging or pipeline break looks exactly like a revenue drop. Then decompose: revenue is users times conversion times order value, so I find which term moved. Then segment by platform, city, channel and new versus returning to localise it, and line that up against deployments, experiment ramps and price changes, plus external events like a payment gateway outage or a festival. Usually the segmentation points straight at the cause, for example only Android and only after a release."
+  },
+  {
+   "id": "ds-case-metric-design",
+   "topic": "Product & business sense",
+   "lv": [
+    2,
+    4
+   ],
+   "d": 3,
+   "q": "Your company launches a new video feed. What single metric would you choose to judge success, and what would you watch alongside it?",
+   "kp": [
+    "tie the metric to the product's purpose and a clear time horizon",
+    "candidate: weekly retained viewers or time spent per active user, not raw video views",
+    "avoid vanity metrics and metrics easily gamed (autoplay counts as a view)",
+    "guardrails: session quality, complaints, churn of non-video users, creator supply",
+    "leading versus lagging indicators",
+    "state what would make you kill the feature"
+   ],
+   "fu": [
+    "Why not just use total watch time?",
+    "What would make you kill it?"
+   ],
+   "ans": "I'd pick something that reflects sustained value, like the share of weekly active users who return to the feed and watch meaningfully, rather than views, which autoplay inflates, or total watch time, which grows simply by showing more video and can cannibalise other parts of the product. Alongside it I'd watch guardrails: overall retention of users who never use the feed, complaint rates, and creator supply, since a feed with no content dies. And I'd agree upfront what result would mean we stop."
+  },
+  {
+   "id": "ds-case-pricing",
+   "topic": "Product & business sense",
+   "lv": [
+    2,
+    4
+   ],
+   "d": 3,
+   "q": "A SaaS product wants to raise prices 20%. How would you analyse whether to do it?",
+   "kp": [
+    "estimate price elasticity: historical price changes, competitor benchmarks, willingness-to-pay research (Van Westendorp, conjoint)",
+    "segment: new customers versus existing, by plan and usage intensity",
+    "model revenue as price times retained customers; break-even churn increase",
+    "test on new customers first; grandfather existing ones to limit churn",
+    "watch downgrade as well as churn; consider value-metric changes instead of a flat raise",
+    "competitive and contractual constraints"
+   ],
+   "fu": [
+    "What churn increase would make the rise break even?",
+    "Why test on new customers first?"
+   ],
+   "ans": "Start with the break-even: a 20% rise pays for itself unless you lose roughly a sixth of revenue-weighted customers, which frames the whole question. Then estimate elasticity from past changes, competitor pricing and willingness-to-pay research, segmented by plan and usage, since heavy users are less price-sensitive. The safe rollout is new customers first, with existing ones grandfathered or moved later, so you learn elasticity without risking the base. I'd also track downgrades, not just cancellations."
+  },
+  {
+   "id": "ds-case-guesstimate",
+   "topic": "Product & business sense",
+   "lv": [
+    1,
+    4
+   ],
+   "d": 2,
+   "q": "Estimate how many food delivery orders happen in Bengaluru on a typical weekday.",
+   "kp": [
+    "structure it: population, share who order, frequency",
+    "Bengaluru population about 13 million, maybe 4 million in the ordering demographic with smartphones and income",
+    "say 20-25% order in a given week, average 2 orders a week, so weekly orders around 1.6-2 million",
+    "divide for a weekday: maybe 250,000-350,000 a day, lower than weekends",
+    "sanity-check against known public figures and platform share",
+    "state assumptions, show the arithmetic, sanity check the answer"
+   ],
+   "fu": [
+    "Which assumption are you least confident in?",
+    "How would you sanity-check this?"
+   ],
+   "ans": "I'd go population down. Bengaluru is around 13 million, of whom perhaps 4 million are in the smartphone-owning, ordering-age, ordering-income group. If a quarter of them order in a given week at about two orders each, that's roughly 2 million orders a week, so 250,000 to 300,000 on a weekday with weekends higher. The number matters less than the structure: I'd flag that the ordering penetration is my weakest assumption and sanity-check against published platform order volumes."
+  },
+  {
+   "id": "ds-stakeholder-pushback",
+   "topic": "Product & business sense",
+   "lv": [
+    1,
+    4
+   ],
+   "d": 2,
+   "q": "You present an analysis and a senior stakeholder says 'that can't be right, my experience says otherwise'. What do you do?",
+   "kp": [
+    "don't get defensive; treat it as information: they may know a data issue or context",
+    "ask what they expected and why: a specific mechanism to check",
+    "verify: data quality, definitions, segment they're thinking of, time window",
+    "show the analysis at the level of their intuition (their segment, their region)",
+    "if the analysis holds, present the evidence and the limitations clearly",
+    "if they're right, fix it and say so"
+   ],
+   "fu": [
+    "What if they're right?",
+    "How would you present it differently next time?"
+   ],
+   "ans": "I'd take it seriously rather than defend: they often know something the data doesn't show. I'd ask what they expected and why, because a specific mechanism is testable, then check definitions, time window and whether their intuition is about a particular segment my aggregate hides. Often both are true: the overall number moved one way while their region moved the other. If they're right I fix it and say so plainly; if the analysis holds, I show it in their terms with the limitations stated."
+  },
+  {
+   "id": "ds-batch-vs-stream",
+   "topic": "Data engineering for DS",
+   "lv": [
+    2,
+    4
+   ],
+   "d": 3,
+   "q": "When does a use case need streaming rather than a nightly batch job?",
+   "kp": [
+    "decision latency: does the action need to happen in seconds (fraud block, personalisation) or is daily fine (reporting, churn outreach)",
+    "streaming costs more in complexity: state, exactly-once, late and out-of-order events, backfills",
+    "lambda or kappa architectures; many teams use micro-batch as a compromise",
+    "batch is easier to test, backfill and reason about",
+    "start batch, move to streaming when the business value is demonstrated"
+   ],
+   "fu": [
+    "What's hard about late-arriving events?",
+    "How do you backfill a streaming pipeline?"
+   ],
+   "ans": "Only when the decision itself is time-critical: blocking a fraudulent transaction, real-time personalisation, live operational dashboards. Reporting, weekly churn outreach and most model scoring are fine nightly. Streaming adds real cost: managing state, exactly-once semantics, out-of-order and late events, and painful backfills when logic changes. So I'd start with batch or micro-batch, prove the value, and move only the parts that genuinely need low latency."
+  },
+  {
+   "id": "ds-partitioning",
+   "topic": "Data engineering for DS",
+   "lv": [
+    2,
+    4
+   ],
+   "d": 3,
+   "q": "Your Spark job on 2 TB of event data has one task running for an hour while the others finish in minutes. What's wrong?",
+   "kp": [
+    "data skew: one partition key has far more rows (a default user_id, null, or a mega-customer)",
+    "diagnose in the Spark UI: task durations and shuffle read sizes per task",
+    "fixes: salting the key, separate handling of hot keys, broadcast join for a small side",
+    "avoid groupByKey; use reduceByKey or aggregation that combines map-side",
+    "adaptive query execution handles some skew automatically",
+    "repartition sensibly: too few or too many partitions both hurt"
+   ],
+   "fu": [
+    "What is salting?",
+    "How does a broadcast join avoid the shuffle?"
+   ],
+   "ans": "That's data skew: one key, often a null or a default ID or a single huge customer, has a disproportionate share of the rows, so one task does most of the work. I'd confirm in the Spark UI by looking at per-task shuffle read sizes. Fixes are salting the hot key so it spreads over several partitions and aggregating in two passes, handling known hot keys separately, or broadcasting the smaller table so there's no shuffle at all. Adaptive query execution also helps in recent Spark versions."
+  },
+  {
+   "id": "ds-dbt-modelling",
+   "topic": "Data engineering for DS",
+   "lv": [
+    1,
+    4
+   ],
+   "d": 2,
+   "q": "What's the point of a layered warehouse (staging, intermediate, marts)? Why not query raw tables?",
+   "kp": [
+    "raw tables change with the source system and carry its quirks",
+    "staging: one-to-one with sources, light cleaning and renaming, a stable interface",
+    "intermediate: joins and business logic defined once",
+    "marts: analysis-ready, business-named tables for BI",
+    "one definition of a metric instead of five dashboards disagreeing",
+    "testing, documentation and lineage at each layer; easier debugging"
+   ],
+   "fu": [
+    "Why do dashboards disagree when everyone queries raw?",
+    "Where do tests belong?"
+   ],
+   "ans": "Because raw tables mirror the source system, including its renames, soft deletes and oddities, and if every analyst writes their own joins, you get five dashboards with five numbers for revenue. Staging gives a clean, stable interface per source, intermediate holds business logic defined once, and marts are analysis-ready tables named in business terms. You get one definition of each metric, plus tests, documentation and lineage at each layer, so when a number is wrong you can find where it broke."
+  },
+  {
+   "id": "ds-fairness",
+   "topic": "Responsible AI",
+   "lv": [
+    2,
+    4
+   ],
+   "d": 3,
+   "q": "Your loan model approves women at a lower rate than men. Is the model unfair?",
+   "kp": [
+    "different approval rates alone don't prove unfairness: the populations may differ on legitimate factors",
+    "define the fairness criterion: demographic parity, equal opportunity (equal TPR), equalised odds, calibration",
+    "these criteria are mathematically incompatible in general: you must choose and justify",
+    "check proxies: pin code, occupation type or device can encode gender or caste",
+    "audit errors by group, not just approval rates",
+    "legal and policy constraints; document the choice"
+   ],
+   "fu": [
+    "Can you satisfy demographic parity and calibration at once?",
+    "How would you find proxy variables?"
+   ],
+   "ans": "Not automatically: a rate difference can reflect real differences in income or credit history, and forcing equal rates has its own costs. The first job is deciding which fairness definition applies, since demographic parity, equal opportunity and calibration can't generally hold together, so the choice must be made and justified with the business and legal teams. Then I'd audit error rates by group, not just approvals, and look hard for proxies: pin code, occupation or device can encode protected attributes even when you exclude them."
+  },
+  {
+   "id": "ds-privacy-ml",
+   "topic": "Responsible AI",
+   "lv": [
+    2,
+    4
+   ],
+   "d": 3,
+   "q": "Your team wants to train a model on customer support chats. What privacy questions would you raise?",
+   "kp": [
+    "does the consent and privacy policy cover this use",
+    "PII in free text: names, phone numbers, card and Aadhaar numbers; redaction before training",
+    "models can memorise and regurgitate training text",
+    "access control on the training data and the model",
+    "India's DPDP Act: purpose limitation, retention limits, data principal rights",
+    "alternatives: aggregate or synthetic data, differential privacy, on-premise training"
+   ],
+   "fu": [
+    "Why is free text riskier than structured data?",
+    "What does purpose limitation mean here?"
+   ],
+   "ans": "First, whether the purpose is covered by what customers consented to, because the DPDP Act limits use to the stated purpose and requires retention limits. Then the data itself: support chats are free text full of names, phone numbers and account or Aadhaar numbers, which must be detected and redacted before training, and that's harder than masking a structured column. Models can memorise and later reproduce training text, so I'd test for that, lock down access to the data and the model, and consider on-premise training rather than sending chats to a third-party API."
+  },
+  {
+   "id": "ds-debug-pipeline-nulls",
+   "topic": "Troubleshooting",
+   "lv": [
+    1,
+    4
+   ],
+   "d": 2,
+   "q": "Your model's live predictions suddenly became much less accurate, but the code hasn't changed. Where do you look?",
+   "kp": [
+    "input data first: a feature now arriving null, a schema change upstream, a unit change (rupees to paise)",
+    "check feature distributions against training",
+    "upstream pipeline failure or partial data",
+    "a category with a new value being mapped to an unknown bucket",
+    "seasonality or a genuine regime change (festival, competitor launch)",
+    "compare feature importance-weighted drift; check a few predictions end to end manually"
+   ],
+   "fu": [
+    "How would you catch this automatically next time?",
+    "What would you do first: roll back or investigate?"
+   ],
+   "ans": "If the code didn't change, the data did. I'd compare live feature distributions against the training set, looking first at nulls, newly unseen categorical values, and scale changes like an amount switching units. Very often an upstream table partially failed or a schema changed silently. I'd trace a handful of live predictions end to end by hand, which usually exposes it immediately. For the future, automated input validation and drift alerts on the top features, weighted by importance."
+  },
+  {
+   "id": "ds-debug-good-offline",
+   "topic": "Troubleshooting",
+   "lv": [
+    2,
+    4
+   ],
+   "d": 3,
+   "q": "Your recommendation model scores well offline but users click less than with the old one. Explain the gap.",
+   "kp": [
+    "offline evaluation uses logged data collected under the OLD policy: feedback loop bias",
+    "the new model recommends items never shown before, which have no logged feedback",
+    "position bias and presentation differences",
+    "offline metrics (NDCG on logged clicks) reward mimicking the old system",
+    "fixes: off-policy evaluation with importance weighting, interleaving experiments, small online tests",
+    "check the serving path too: feature skew, latency causing timeouts and fallbacks"
+   ],
+   "fu": [
+    "What is off-policy evaluation?",
+    "What serving-side bug could cause this?"
+   ],
+   "ans": "Offline scores are computed on data logged under the old model, so they reward agreeing with what was already shown, and items the new model favours have no feedback at all. Position and presentation bias add to it. I'd use off-policy evaluation with importance weighting and, better, interleaving or a small online test for the real answer. I'd also check the serving path, because feature skew between training and serving, or latency causing timeouts and fallback recommendations, produces exactly this pattern."
+  },
+  {
+   "id": "ds-out-merge-dup",
+   "topic": "Output prediction",
+   "lv": [
+    1,
+    4
+   ],
+   "d": 2,
+   "q": "Look at the code on your screen. How many rows does the merged DataFrame have, and why?",
+   "kp": [
+    "left has 2 rows with key A, right has 2 rows with key A",
+    "a many-to-many merge produces the cross product per key: 2 times 2 equals 4",
+    "plus key B: 1 times 1 equals 1",
+    "total 5 rows, not 3",
+    "this row explosion is a classic silent bug in joins",
+    "validate='one_to_one' or checking key uniqueness catches it"
+   ],
+   "fu": [
+    "How would you guard against this in production code?",
+    "What would the same query do in SQL?"
+   ],
+   "ans": "It prints 5. Key A appears twice on each side, so the merge produces every combination, four rows, plus one row for B. People expect three. That silent row explosion inflates every downstream sum, and pandas has validate='one_to_many' or 'one_to_one' to raise instead. SQL joins behave the same way.",
+   "type": "output",
+   "code": "import pandas as pd\nleft = pd.DataFrame({\"k\": [\"A\", \"A\", \"B\"], \"x\": [1, 2, 3]})\nright = pd.DataFrame({\"k\": [\"A\", \"A\", \"B\"], \"y\": [10, 20, 30]})\nprint(len(left.merge(right, on=\"k\")))"
+  },
+  {
+   "id": "ds-out-chained-assign",
+   "topic": "Output prediction",
+   "lv": [
+    1,
+    4
+   ],
+   "d": 2,
+   "q": "Look at the code on your screen. What is printed for df's first row, and why is this code a problem?",
+   "kp": [
+    "df[df.x > 1]['y'] = 0 is chained indexing: it assigns to a temporary copy",
+    "the original df is unchanged",
+    "pandas raises a SettingWithCopyWarning (and in pandas 3 copy-on-write makes it always a no-op)",
+    "correct: df.loc[df.x > 1, 'y'] = 0",
+    "prints the original value, 10"
+   ],
+   "fu": [
+    "What's the right way to write it?",
+    "Why doesn't it always warn?"
+   ],
+   "ans": "Nothing changes: the boolean mask creates a copy, the assignment writes into that temporary and is discarded, so the row still shows 10. pandas usually emits a SettingWithCopyWarning, and under copy-on-write it's reliably a no-op. The correct form is df.loc[mask, 'y'] = 0, which assigns into the original frame.",
+   "type": "output",
+   "code": "import pandas as pd\ndf = pd.DataFrame({\"x\": [1, 2, 3], \"y\": [10, 20, 30]})\ndf[df.x > 1][\"y\"] = 0\nprint(df.loc[0, \"y\"], df.loc[1, \"y\"])"
+  },
+  {
+   "id": "ds-out-float-group",
+   "topic": "Output prediction",
+   "lv": [
+    0,
+    3
+   ],
+   "d": 1,
+   "q": "Look at the code on your screen. What does it print?",
+   "kp": [
+    "0.1 + 0.2 is not exactly 0.3 in binary floating point",
+    "the comparison is False",
+    "round(x, 10) == 0.3 or math.isclose would be True",
+    "relevant when filtering or joining on float columns"
+   ],
+   "fu": [
+    "How would you compare floats properly?",
+    "Where does this bite in a data pipeline?"
+   ],
+   "ans": "It prints False, because 0.1 and 0.2 have no exact binary representation, so the sum is 0.30000000000000004. You compare with math.isclose or round to a sensible number of decimals. In pipelines this bites when joining or filtering on computed float values.",
+   "type": "output",
+   "code": "print(0.1 + 0.2 == 0.3)\nprint(round(0.1 + 0.2, 10) == 0.3)"
   }
  ]
 }

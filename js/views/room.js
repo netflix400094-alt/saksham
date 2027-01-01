@@ -95,6 +95,15 @@ export async function render(ctx) {
       h("button", { class: "btn btn-danger leave", "aria-label": "Leave the call", onclick: () => endEarly() }, icon("phone"), h("span", { class: "leave-t" }, "Leave"))));
 
   const rnd = meta.rounds[session.config.round];
+  // live conduct feedback: what a real panel would have noticed (shown only once something happens)
+  const conductChip = h("span", { class: "badge conduct-chip", style: "display:none", title: "How the panel sees your conduct so far" });
+  const paintConduct = (c) => {
+    if (!c || (!c.warnings && !c.offtrack)) return;
+    conductChip.style.display = "";
+    conductChip.className = `badge conduct-chip ${c.warnings ? "bad" : "meh"}`;
+    conductChip.textContent = c.warnings ? `${c.warnings} conduct warning${c.warnings > 1 ? "s" : ""}` : `${c.offtrack} off-track repl${c.offtrack > 1 ? "ies" : "y"}`;
+  };
+  paintConduct(session.conduct);
   const loopTag = session.config.loop_id != null ? ` · Round ${(session.config.loop_step || 0) + 1} of 4` : "";
   const root = h("div", { class: `room ${isPhone ? "phone" : ""}` },
     h("div", { class: "room-top" },
@@ -102,6 +111,7 @@ export async function render(ctx) {
       h("div", { class: "co" }, h("b", {}, session.company_name), h("span", {}, `${rnd.title}${loopTag} · ${session.config.role}`)),
       h("div", { class: "grow" }),
       session.provider === "offline" ? h("span", { class: "badge engine-chip", title: "Interview engine" }, "Offline interviewer") : null,
+      conductChip,
       timerEl),
     stageBar, bodyEl, controls);
 
@@ -490,6 +500,7 @@ export async function render(ctx) {
       for (const u of lines) u.log = true; // added to the transcript as each one is spoken
       st.sending = false;
       if (reply.notice) toast(reply.notice, "warn");
+      if (reply.conduct) { toast(reply.conduct.text, reply.conduct.level === "warning" ? "err" : "warn"); paintConduct(reply.conduct_count); }
       if (st.item?.who && st.item.who !== st.speaker && !lines.some((u) => u.who === st.item.who)) st.speaker = st.item.who;
       await sayLines(lines);
     } catch (e) {

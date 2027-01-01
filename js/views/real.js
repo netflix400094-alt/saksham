@@ -4,7 +4,8 @@ import { api } from "../api.js";
 import { companiesFor, designationFor } from "../core/catalog.js";
 import { leadFor } from "../core/loops.js";
 import { go, prefs } from "../router.js";
-import { DOMAIN_ICON, avatar, fmtDate, h, icon, seg, toast, toggle } from "../ui.js";
+import { DOMAIN_ICON, avatar, companyPicker, fmtDate, h, icon, seg, toast, toggle } from "../ui.js";
+import { findCompany, searchCompanies } from "../core/directory.js";
 import { mic, speak, stopSpeaking, unlockAudio } from "../voice.js";
 import { autoPersona } from "./setup.js";
 
@@ -33,6 +34,8 @@ export function guessArchetype(name, domain = null) {
   const n = (name || "").toLowerCase();
   if (!n.trim()) return null;
   const fits = domain ? companiesFor(domain) : null;
+  const known = domain ? findCompany(name, domain) : null; // the directory of real employers comes first
+  if (known?.inDomain && fits.includes(known.type)) return known.type;
   for (const [k, re] of ARCHETYPE_HINTS) if (re.test(n) && (!fits || fits.includes(k))) return k;
   return null;
 }
@@ -150,19 +153,26 @@ export async function render(ctx) {
 
   function paint() {
     const archetypeGuess = guessArchetype(cfg.custom_company, cfg.domain);
+    const known = findCompany(cfg.custom_company, cfg.domain);
+    const rcHint = h("span", { class: "hint" }, known?.note ? `Known for: ${known.note}` : known ? `Offices in ${known.cities}.` : "The panel introduces itself as this company. Leave empty for a fictional one.");
     const allRoles = [...new Set([...(profile.target_roles || []), ...Object.values(meta.domains).flatMap((d) => d.roles)])];
     body.replaceChildren(...[
       step(1, "Your resume", "The panel reads it before the call and builds the interview around it", resumeSection()),
       step(2, "The job", "", h("div", { class: "stack" },
         h("div", { class: "grid g2" },
           h("div", { class: "field" }, h("label", { for: "rc" }, "Company"),
-            h("input", { id: "rc", class: "input", placeholder: "e.g. Bosch, KPIT, Ather, Qualcomm…", value: cfg.custom_company, oninput: (e) => {
-              cfg.custom_company = e.target.value;
-              const g = guessArchetype(cfg.custom_company, cfg.domain);
-              if (g && !manual.company) { cfg.company = g; paintCompany(); }
-              renderSummary(); persist();
-            } }),
-            h("span", { class: "hint" }, "The panel introduces itself as this company. Leave empty for a fictional one.")),
+            companyPicker({ id: "rc", domain: cfg.domain, value: cfg.custom_company,
+              placeholder: `Search companies hiring for ${meta.domains[cfg.domain].short}, or type any name`,
+              search: (q) => searchCompanies(q, cfg.domain), typeTitle: (t) => meta.companies[t]?.title || t,
+              onPick: (name, entry) => {
+                cfg.custom_company = name;
+                const g = entry?.type || guessArchetype(cfg.custom_company, cfg.domain);
+                if (g && companiesFor(cfg.domain).includes(g) && (entry || !manual.company)) { cfg.company = g; if (entry) manual.company = false; paintCompany(); }
+                const k = entry || findCompany(name, cfg.domain);
+                rcHint.textContent = k?.note ? `Known for: ${k.note}` : k ? `Offices in ${k.cities}.` : "The panel introduces itself as this company. Leave empty for a fictional one.";
+                renderSummary(); persist();
+              } }),
+            rcHint),
           h("div", { class: "field" }, h("label", { for: "rr" }, "Role you're interviewing for"),
             h("input", { id: "rr", class: "input", list: "roles-dl", value: cfg.role, oninput: (e) => {
               cfg.role = e.target.value;

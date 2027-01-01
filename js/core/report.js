@@ -2,6 +2,7 @@
 import * as offer from "./offer.js";
 import { COMPANIES, DOMAINS, LEVELS, ROUNDS, designationFor } from "./catalog.js";
 import { KIND_LABEL, SCORED_KINDS, itemAnswerText, offlineScore } from "./engine.js";
+import { conductSummary } from "./conduct.js";
 import { LLMError, chatJson } from "./llm.js";
 import { first, now } from "./util.js";
 
@@ -184,7 +185,7 @@ function reportPrompt(s, squeeze = 0) {
   const planned = s.plan.filter((it) => SCORED_KINDS.has(it.kind)).length;
   const head = `Round: ${ROUNDS[cfg.round].title} for "${cfg.role}" (${designationFor(cfg.level, cfg.domain)}, ${LEVELS[cfg.level].years}), domain ${DOMAINS[cfg.domain].title}.
 Candidate: ${s.candidate.name}, experience ${prof.experience_years || "not stated"} years.
-Interview status: ${s.status === "ended" && !s.ended_early ? "completed" : "ended early by the candidate"}; ${items.length} scored items reached of ${planned} planned.
+Interview status: ${s.conduct?.terminated ? "ENDED BY THE INTERVIEWER because of the candidate's conduct" : s.status === "ended" && !s.ended_early ? "completed" : "ended early by the candidate"}; ${items.length} scored items reached of ${planned} planned.${conductLine(s)}
 
 ITEMS:
 ${blocks.length ? blocks.join("\n") : "(no scored items were reached)"}
@@ -267,6 +268,33 @@ function merge(ai, base) {
   return rep;
 }
 
+function conductLine(s) {
+  const c = conductSummary(s);
+  if (c.clean) return "";
+  return `\nCONDUCT ON THE CALL (real panels reject for this regardless of technical answers): ${c.warnings} warning(s) for unprofessional language, ${c.offtrack || 0} irrelevant or evasive replies. Incidents: ${c.incidents.map((i) => `[${i.level} during ${i.topic}] "${i.quote}"`).join("; ")}. Mention it in the panel note and red flags.`;
+}
+
+/** Conduct caps the verdict like a real panel: abuse or a call ended for conduct is a reject; rudeness can't clear. */
+function applyConduct(s, rep) {
+  const c = conductSummary(s);
+  rep.conduct = c;
+  if (c.clean) return rep;
+  const abusive = c.incidents.some((i) => i.level === "abusive"), rude = c.incidents.some((i) => i.level === "rude");
+  const cap = c.terminated || abusive ? "No Hire" : rude ? "Lean No Hire" : c.offtrack >= 3 ? "Lean Hire" : null;
+  if (cap && VERDICTS.indexOf(rep.verdict) < VERDICTS.indexOf(cap)) {
+    rep.verdict = cap;
+    rep.next_round = cap === "Lean Hire" ? "Maybe" : "No";
+    rep.overall = Math.min(rep.overall, { "No Hire": 35, "Lean No Hire": 50, "Lean Hire": 64 }[cap]);
+  }
+  const flags = [];
+  if (c.terminated) flags.push("The interviewer ended the interview early because of the candidate's conduct.");
+  if (abusive) flags.push("Used abusive language on the call. In a real interview this ends the process immediately, whatever the technical answers.");
+  else if (rude) flags.push(`Unprofessional or dismissive replies (${c.warnings} warning${c.warnings === 1 ? "" : "s"}). Panels treat attitude as seriously as knowledge.`);
+  if (c.offtrack) flags.push(`${c.offtrack} repl${c.offtrack === 1 ? "y was" : "ies were"} irrelevant or dodged a standard question. Answer what is asked, even if only to say you don't know.`);
+  rep.red_flags = [...flags, ...(rep.red_flags || []).filter((f) => !flags.includes(f))].slice(0, 8);
+  return rep;
+}
+
 export async function buildReport(s) {
   let base = offlineReport(s);
   if (s.provider !== "offline" && base.questions.length) {
@@ -289,6 +317,7 @@ export async function buildReport(s) {
     }
     if (err) base.panel_note = `AI review unavailable (${err.message}); showing the offline evaluation. ` + base.panel_note;
   }
+  applyConduct(s, base);
   base.generated = now();
   base.meta = {
     domain: s.config.domain, round: s.config.round, company: s.company_name, persona: s.persona.name, persona_title: s.persona.title,
@@ -296,7 +325,7 @@ export async function buildReport(s) {
     ended_early: !!s.ended_early, panel: Object.values(s.panel || { lead: s.persona }).map((x) => ({ name: x.name, title: x.title })),
   };
   base.negotiation = offer.summary(s);
-  base.offer_letter = offer.letter(s, base);
+  base.offer_letter = base.conduct && !base.conduct.clean && (base.conduct.terminated || base.conduct.warnings) ? null : offer.letter(s, base);
   const d = s.deal || {};
   if (!base.offer_letter && d.offered_ctc && ["accepted", "offered", "thinking"].includes(d.status)) base.offer_on_hold = true;
   base.time_use = timeUse(s);

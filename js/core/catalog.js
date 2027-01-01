@@ -8,7 +8,7 @@ export const DOMAINS = {
   embedded: {
     title: "Embedded Systems", short: "Embedded", family: "auto", lang: "c",
     blurb: "Embedded C, MCUs, interrupts, RTOS, CAN/SPI/I2C, AUTOSAR basics, debugging",
-    roles: ["Embedded Software Engineer", "Firmware Engineer", "Embedded Systems Engineer (Automotive)"],
+    roles: ["Embedded Software Engineer", "Firmware Engineer", "Embedded Systems Engineer (Automotive)", "AUTOSAR Developer (BSW / MCAL)", "AUTOSAR Application (SWC) Developer", "Device Driver / BSP Engineer", "Embedded Linux Engineer", "Bootloader and FOTA Engineer", "BMS Firmware Engineer", "Motor Control Firmware Engineer", "Automotive Diagnostics Engineer (UDS / DoIP)", "Functional Safety Engineer (ISO 26262)", "Automotive Cybersecurity Engineer", "Infotainment / Android Automotive Engineer", "Embedded Test / HIL Validation Engineer", "IoT Firmware Engineer", "Embedded C Developer", "Hardware-Software Integration Engineer", "Firmware Lead"],
     color: "#f59e0b",
     teams: ["the body electronics firmware team", "the BMS and powertrain controls team", "the connectivity ECU team"],
     speak: {
@@ -21,7 +21,7 @@ export const DOMAINS = {
   robotics: {
     title: "Robotics", short: "Robotics", family: "auto", lang: "cpp",
     blurb: "Kinematics, control, state estimation, SLAM, planning, ROS 2, sensors, C++",
-    roles: ["Robotics Software Engineer", "Robotics Engineer (AMR)", "Motion Planning / Controls Engineer"],
+    roles: ["Robotics Software Engineer", "Robotics Engineer (AMR)", "Motion Planning / Controls Engineer", "ROS 2 Developer", "SLAM / Localization Engineer", "Robot Perception Engineer", "Computer Vision Engineer (Robotics)", "Manipulation Engineer", "Controls Engineer", "Robotics Simulation Engineer", "Drone / UAV Software Engineer", "Flight Controls Engineer", "Robotics Firmware Engineer", "Mechatronics Engineer", "Industrial Automation / PLC Engineer", "Robotics Test Engineer", "Autonomy Engineer"],
     color: "#14b8a6",
     teams: ["the AMR navigation team", "the manipulation and motion planning team", "the robot perception team"],
     speak: {
@@ -34,7 +34,7 @@ export const DOMAINS = {
   adas: {
     title: "ADAS / ARAS", short: "ADAS/ARAS", family: "auto", lang: "cpp",
     blurb: "ADAS & rider-assist features, radar/camera fusion, tracking, AEB/ACC, ISO 26262, MBD, Indian roads",
-    roles: ["ADAS Algorithm Engineer", "ADAS Function Developer (MBD)", "ARAS Systems Engineer"],
+    roles: ["ADAS Algorithm Engineer", "ADAS Function Developer (MBD)", "ARAS Systems Engineer", "Sensor Fusion Engineer", "Camera Perception Engineer", "Radar Signal Processing Engineer", "Lidar Perception Engineer", "Tracking and Estimation Engineer", "Path Planning Engineer (Autonomous Driving)", "Vehicle Dynamics and Controls Engineer", "ADAS Validation Engineer (SIL / HIL)", "ADAS Systems Engineer (Requirements)", "ADAS Functional Safety Engineer", "Scenario and Simulation Engineer", "ADAS Data / Calibration Engineer", "Driver Monitoring Engineer", "Autonomous Driving Software Engineer"],
     color: "#6366f1",
     teams: ["the ADAS perception and sensor fusion team", "the ADAS function development team", "the rider assistance (ARAS) team"],
     leads: { tech1: "kavitha", tech2: "kavitha", full: "kavitha" },
@@ -48,7 +48,7 @@ export const DOMAINS = {
   bio: {
     title: "Bioinformatics & Big Data Biology", short: "Bioinformatics", family: "bio", lang: "python", company: "genomics",
     blurb: "NGS and genomics pipelines, RNA-seq, variant calling, biostatistics, ML on omics data, Python/R, SQL, Linux",
-    roles: ["Bioinformatics Analyst", "Bioinformatics Scientist", "Computational Biologist", "Data Scientist (Life Sciences)", "Genome Analyst (Clinical Genomics)"],
+    roles: ["Bioinformatics Analyst", "Bioinformatics Scientist", "Computational Biologist", "Data Scientist (Life Sciences)", "Genome Analyst (Clinical Genomics)", "Junior Bioinformatician", "NGS Data Analyst", "Clinical Variant Analyst / Scientist", "Bioinformatics Pipeline Engineer", "Bioinformatics Software Engineer", "Single-cell / Transcriptomics Analyst", "Cancer Genomics Analyst", "Biocurator / Data Curation Scientist", "Omics Data Scientist", "Structural Bioinformatics / CADD Scientist", "Proteomics / Metabolomics Data Analyst", "Biostatistician", "Statistical Programmer (Clinical)", "Clinical Data Analyst", "RWE / Health Data Analyst", "Research Associate (Bioinformatics)", "Project Associate / JRF (Bioinformatics)", "Life Sciences Consultant", "Scientific Software Engineer", "Genetic Counsellor Analyst"],
     color: "#22c55e",
     teams: ["the clinical genomics team", "the NGS data analysis team", "the multi-omics data science team", "the drug discovery informatics team"],
     leads: { tech1: "meera", tech2: "kavitha", full: "meera", coding: "venkatesh" },
@@ -62,7 +62,7 @@ export const DOMAINS = {
   datasci: {
     title: "Data Science & ML", short: "Data Science", family: "data", lang: "python", company: "consumertech",
     blurb: "Statistics and probability, classical ML, deep learning and GenAI basics, SQL, Python/pandas, experiments, ML system design",
-    roles: ["Data Scientist", "Machine Learning Engineer", "Data Analyst", "AI / GenAI Engineer"],
+    roles: ["Data Scientist", "Machine Learning Engineer", "Data Analyst", "AI / GenAI Engineer", "Business Analyst", "Product Analyst", "Decision Scientist", "Applied Scientist", "Research Scientist (ML)", "NLP Engineer", "Computer Vision Engineer", "MLOps Engineer", "Data Engineer", "Analytics Engineer", "BI Developer (Power BI / Tableau)", "Risk / Credit Analytics Analyst", "Marketing Analytics Analyst", "Quantitative Analyst", "LLM Engineer", "Recommendation Systems Engineer"],
     color: "#ec4899",
     teams: ["the pricing and demand forecasting team", "the fraud and risk ML team", "the recommendations team", "the GenAI platform team"],
     leads: { tech1: "venkatesh", tech2: "kavitha", full: "sanjay", coding: "venkatesh" },
@@ -76,7 +76,7 @@ export const DOMAINS = {
   software: {
     title: "Software Development (SDE)", short: "Software", family: "software", lang: "cpp", company: "consumertech",
     blurb: "DSA, OOP and low-level design, DBMS and SQL, OS and networks, system design, your projects",
-    roles: ["Software Development Engineer", "Backend Engineer", "Full-stack Developer", "Java Developer"],
+    roles: ["Software Development Engineer", "Backend Engineer", "Full-stack Developer", "Java Developer", "Frontend Engineer (React)", "Python Developer", ".NET Developer", "Node.js Developer", "Android Developer", "iOS Developer", "DevOps Engineer", "Site Reliability Engineer", "Cloud Engineer (AWS / Azure / GCP)", "QA Automation / SDET", "Platform Engineer", "Mobile Developer (Flutter / React Native)", "Golang Developer", "Associate Software Engineer", "Systems Engineer (IT services)", "Technical Lead"],
     color: "#3b82f6",
     teams: ["the payments platform team", "the search and discovery backend team", "the core platform team", "the seller tools team"],
     leads: { tech1: "venkatesh", tech2: "rajesh", full: "rajesh", coding: "venkatesh" },
