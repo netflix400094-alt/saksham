@@ -1,16 +1,11 @@
 import { api } from "../api.js";
+import { autoLead, companiesFor, designationFor, titleFor } from "../core/catalog.js";
 import { go, prefs } from "../router.js";
 import { DOMAIN_ICON, ROUND_ICON, avatar, h, icon, seg, toast, toggle } from "../ui.js";
 import { mic, speak, stopSpeaking, unlockAudio } from "../voice.js";
 
 export function autoPersona(cfg) {
-  if (cfg.round === "hr") return "sneha";
-  if (cfg.round === "full" && cfg.domain === "adas") return "kavitha";
-  if (cfg.round === "screening" || cfg.round === "managerial") return "priya";
-  if (cfg.company === "startup") return "arjun";
-  if (cfg.domain === "adas" && (cfg.round === "tech1" || cfg.round === "tech2")) return "kavitha";
-  if (cfg.round === "coding") return "venkatesh";
-  return "rajesh";
+  return autoLead(cfg, cfg.round);
 }
 
 export async function render(ctx) {
@@ -26,6 +21,7 @@ export async function render(ctx) {
   if (q.get("focus")) cfg.focus_topics = q.get("focus").split("|");
   else if (!q.get("keepfocus")) cfg.focus_topics = [];
   if (!meta.domains[cfg.domain].roles.includes(cfg.role)) cfg.role = meta.domains[cfg.domain].roles[0];
+  if (!companiesFor(cfg.domain).includes(cfg.company)) cfg.company = companiesFor(cfg.domain)[0];
   cfg.minutes = q.get("round") || !last.minutes ? meta.rounds[cfg.round].minutes : last.minutes;
   let mode = prefs.get("mode");
   let handsFree = prefs.get("handsFree");
@@ -51,7 +47,7 @@ export async function render(ctx) {
 
     body.replaceChildren(
       step(1, "Domain", "", h("div", { class: "grid g3" }, Object.entries(meta.domains).map(([id, d]) =>
-        opt(cfg.domain === id, () => { cfg.domain = id; cfg.role = d.roles[0]; cfg.focus_topics = []; rerender(); }, [
+        opt(cfg.domain === id, () => { cfg.domain = id; cfg.role = d.roles[0]; cfg.focus_topics = []; if (!companiesFor(id).includes(cfg.company)) cfg.company = companiesFor(id)[0]; rerender(); }, [
           h("div", { class: "row", style: `color:${d.color}` }, icon(DOMAIN_ICON[id]), h("b", { style: "color:var(--text)" }, d.title)),
           h("span", { class: "d" }, d.blurb)], d.color)))),
 
@@ -63,9 +59,9 @@ export async function render(ctx) {
       ,
       step(3, "Company style", "Shapes the questions and the interviewer's priorities",
         h("div", {},
-          h("div", { class: "grid g3" }, Object.entries(meta.companies).map(([id, c]) =>
+          h("div", { class: "grid g3" }, companiesFor(cfg.domain).map((id) => [id, meta.companies[id]]).map(([id, c]) =>
             opt(cfg.company === id, () => { cfg.company = id; rerender(); }, [
-              h("b", {}, c.title), h("span", { class: "d" }, `Like ${c.like}`)]))),
+              h("b", {}, c.title), h("span", { class: "d" }, `Like ${c.like_by?.[meta.domains[cfg.domain].family] || c.like}`)]))),
           h("div", { class: "field mt" },
             h("label", { for: "cc" }, "Target company name (optional)"),
             h("input", { id: "cc", class: "input", placeholder: `Leave empty to use "${meta.companies[cfg.company].fictional}"`, value: cfg.custom_company, oninput: (e) => { cfg.custom_company = e.target.value; renderSummary(); } }),
@@ -77,7 +73,7 @@ export async function render(ctx) {
             dom.roles.map((r) => h("option", { value: r, selected: r === cfg.role }, r)))),
         h("div", { class: "field" }, h("label", {}, "Experience level"),
           seg(meta.levels.map((l) => [l.id, l.title]), cfg.level, (v) => { cfg.level = v; renderSummary(); }),
-          h("span", { class: "hint" }, `${meta.levels[cfg.level].years} · ${meta.levels[cfg.level].designation}`)))),
+          h("span", { class: "hint" }, `${meta.levels[cfg.level].years} · ${designationFor(cfg.level, cfg.domain)}`)))),
 
       step(5, "Interviewer", "", h("div", { class: "grid g3" },
         opt(cfg.persona === "auto", () => { cfg.persona = "auto"; rerender(); }, h("div", { class: "row", style: "align-items:flex-start;gap:12px" },
@@ -85,7 +81,7 @@ export async function render(ctx) {
           h("div", {}, h("b", {}, "Auto"), h("div", { class: "d" }, `Best fit for this round: ${meta.personas[autoPersona(cfg)].name}`))), null, "persona"),
         Object.entries(meta.personas).map(([id, p]) => opt(cfg.persona === id, () => { cfg.persona = id; rerender(); },
           h("div", { class: "row", style: "align-items:flex-start;gap:12px" }, avatar(p),
-            h("div", { class: "grow" }, h("b", {}, p.name), h("div", { class: "d" }, `${p.title} · ${p.years} yrs`),
+            h("div", { class: "grow" }, h("b", {}, p.name), h("div", { class: "d" }, `${titleFor(p, cfg.domain)} · ${p.years} yrs`),
               h("div", { class: "tags" }, p.tags.map((t) => h("span", {}, t))))), null, "persona")))),
 
       step(6, "Format", "", h("div", { class: "grid g3" },
@@ -155,7 +151,7 @@ export async function render(ctx) {
     const p = meta.personas[personaKey];
     const c = meta.companies[cfg.company];
     summary.replaceChildren(h("div", { class: "card" },
-      h("div", { class: "row" }, avatar(p, "md"), h("div", {}, h("b", {}, p.name), h("div", { class: "muted small" }, p.title))),
+      h("div", { class: "row" }, avatar(p, "md"), h("div", {}, h("b", {}, p.name), h("div", { class: "muted small" }, titleFor(p, cfg.domain)))),
       h("p", { class: "muted small mt" }, p.style.split(". ").slice(0, 2).join(". ") + "."),
       h("dl", {},
         h("dt", {}, "Domain"), h("dd", {}, meta.domains[cfg.domain].title),

@@ -54,6 +54,9 @@ const P = {
   chip: '<rect x="6" y="6" width="12" height="12" rx="2"/><rect x="9.5" y="9.5" width="5" height="5" rx="1"/><path d="M9 2.5V6M15 2.5V6M9 18v3.5M15 18v3.5M2.5 9H6M2.5 15H6M18 9h3.5M18 15h3.5"/>',
   bot: '<rect x="4" y="8" width="16" height="11" rx="3"/><path d="M12 8V4.5M9 13h.01M15 13h.01M9.5 16h5"/><circle cx="12" cy="3.5" r="1"/><path d="M2 12.5v3M22 12.5v3"/>',
   car: '<path d="M5 16.5V12l2-5h10l2 5v4.5"/><path d="M3.5 16.5h17v2.5H3.5z"/><circle cx="7.5" cy="13.5" r="1"/><circle cx="16.5" cy="13.5" r="1"/><path d="M6 19v2M18 19v2"/>',
+  dna: '<path d="M7 3c0 4.5 10 6.5 10 10.5S7 17.5 7 21M17 3c0 4.5-10 6.5-10 10.5S17 17.5 17 21"/><path d="M8.5 6.5h7M9.5 10h5M9.5 14h5M8.5 17.5h7"/>',
+  chart: '<path d="M4 20V4M4 20h16"/><path d="M8 16l3.5-4 3 2.5L20 8"/><circle cx="20" cy="8" r="1"/>',
+  braces: '<path d="M8 3H7a2 2 0 0 0-2 2v4a2 2 0 0 1-2 2 2 2 0 0 1 2 2v4a2 2 0 0 0 2 2h1M16 3h1a2 2 0 0 1 2 2v4a2 2 0 0 0 2 2 2 2 0 0 0-2 2v4a2 2 0 0 1-2 2h-1"/>',
   trash: '<path d="M4 6.5h16M9.5 6.5V4h5v2.5M6.5 6.5l1 13.5h9l1-13.5M10 10.5v6M14 10.5v6"/>',
   download: '<path d="M12 3.5v12M7 10.5l5 5 5-5M4 20.5h16"/>',
   printer: '<path d="M7 9V3.5h10V9"/><rect x="3" y="9" width="18" height="8" rx="2"/><path d="M7 14h10v6.5H7z"/>',
@@ -188,5 +191,5 @@ export function toggle(checked, onChange, label) {
     label ? h("span", {}, label) : null);
 }
 
-export const DOMAIN_ICON = { embedded: "chip", robotics: "bot", adas: "car" };
+export const DOMAIN_ICON = { embedded: "chip", robotics: "bot", adas: "car", bio: "dna", datasci: "chart", software: "braces" };
 export const ROUND_ICON = { screening: "phone", tech1: "layers", tech2: "target", coding: "code", managerial: "briefcase", hr: "user" };

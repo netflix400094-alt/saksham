@@ -14,7 +14,7 @@ export async function applySetupCode(code) {
   if (!code.startsWith("SK1.")) throw new Error("That isn't a Saksham setup code.");
   let data;
   try { data = JSON.parse(unb64url(code.slice(4))); } catch { throw new Error("The setup code is incomplete. Copy it again."); }
-  const keys = ["groq_key", "anthropic_key", "gemini_key", "openai_key", "openai_base", "openai_model", "provider"];
+  const keys = ["groq_key", "anthropic_key", "gemini_key", "openai_key", "openai_base", "openai_model", "provider", "sarvam_key", "tts_engine", "sarvam_voice_male", "sarvam_voice_female"];
   const upd = Object.fromEntries(keys.filter((k) => typeof data[k] === "string" && data[k]).map((k) => [k, data[k]]));
   if (!Object.keys(upd).length) throw new Error("The setup code has no keys in it.");
   await api.saveSettings(upd);

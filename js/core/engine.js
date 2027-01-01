@@ -2,7 +2,7 @@
 import * as offer from "./offer.js";
 import * as store from "./store.js";
 import { buildPlan, recentlyAsked } from "./bank.js";
-import { COMPANIES, DOMAINS, LEVELS, PERSONAS, PRESSURE, ROUNDS } from "./catalog.js";
+import { COMPANIES, DOMAINS, LEVELS, PERSONAS, PRESSURE, ROUNDS, autoLead, companiesFor, designationFor, titleFor } from "./catalog.js";
 import { loadProfile } from "./settings.js";
 import { LLMError, activeProvider, chatJson, quotaNote } from "./llm.js";
 import { escapeRe, first, makeRng, newId, now, tod, words as countWords } from "./util.js";
@@ -15,12 +15,6 @@ export const KIND_LABEL = {
   design: "System design", debug: "Debugging scenario", hr: "HR", behavioural: "Behavioural", ctc: "Compensation", offer: "Offer negotiation",
   joining: "Notice & joining", candidate_qs: "Your questions", close: "Closing",
 };
-const TEAM = {
-  embedded: ["the body electronics firmware team", "the BMS and powertrain controls team", "the connectivity ECU team"],
-  robotics: ["the AMR navigation team", "the manipulation and motion planning team", "the robot perception team"],
-  adas: ["the ADAS perception and sensor fusion team", "the ADAS function development team", "the rider assistance (ARAS) team"],
-};
-
 // ------------------------------------------------------------------ helpers
 
 const PUNCT = { "\u2010": "-", "\u2011": "-", "\u2012": "-", "\u2013": "-", "\u2014": " - ", "\u2018": "'", "\u2019": "'", "\u201c": '"', "\u201d": '"', "\u00a0": " ", "\u202f": " ", "\u2009": " ", "\u2026": "..." };
@@ -33,23 +27,31 @@ export function cleanSay(text) {
   return text.replace(/\s+/g, " ").trim();
 }
 
-function persona(key) {
+const OPENER = /^(okay|ok|alright|all right|right|so|good|great|fine|hmm|achha|got it|i see|sure)\b[,.!]?\s*/i;
+
+/** A person doesn't start every turn with "Okay": if this turn opens with the same word as one of the speaker's last
+ * two turns, drop it. */
+export function varyOpener(text, transcript, who) {
+  const m = text.match(OPENER);
+  if (!m) return text;
+  const word = m[1].toLowerCase().replace("ok", "okay").replace("all right", "alright");
+  const mine = transcript.filter((t) => t.role === "interviewer" && t.who === who).slice(-2);
+  const used = mine.some((t) => { const n = String(t.text).match(OPENER); return n && n[1].toLowerCase().replace("ok", "okay").replace("all right", "alright") === word; });
+  if (!used) return text;
+  let rest = text.slice(m[0].length);
+  for (let i = 0; i < 2; i++) rest = rest.replace(/^(so|then|sure|great|good|thanks|thank you|fine)\b[,.!]?\s*/i, "");
+  if (rest.length < 12) return text; // "Okay." on its own is fine
+  return rest[0].toUpperCase() + rest.slice(1);
+}
+
+function persona(key, domain = "embedded") {
   const k = PERSONAS[key] ? key : "rajesh";
-  return { ...PERSONAS[k], key: k };
+  return { ...PERSONAS[k], key: k, title: titleFor(PERSONAS[k], domain) };
 }
 
 function personaFor(cfg) {
-  let key = cfg.persona || "rajesh";
-  if (key === "auto") {
-    const rnd = cfg.round || "tech1";
-    if (rnd === "hr") key = "sneha";
-    else if (rnd === "screening" || rnd === "managerial") key = "priya";
-    else if (cfg.company === "startup") key = "arjun";
-    else if (cfg.domain === "adas" && ["tech1", "tech2", "full"].includes(rnd)) key = "kavitha";
-    else if (rnd === "coding") key = "venkatesh";
-    else key = "rajesh";
-  }
-  return persona(key);
+  const key = !cfg.persona || cfg.persona === "auto" ? autoLead(cfg, cfg.round || "tech1") : cfg.persona;
+  return persona(key, cfg.domain);
 }
 
 const curItem = (s) => s.plan[Math.min(s.idx, s.plan.length - 1)];
@@ -103,7 +105,8 @@ export async function createSession(input) {
   const profile = await loadProfile();
   const domain = DOMAINS[input.domain] ? input.domain : "embedded";
   const rnd = ROUNDS[input.round] ? input.round : "tech1";
-  const company = COMPANIES[input.company] ? input.company : "tier1";
+  const fits = companiesFor(domain);
+  const company = fits.includes(input.company) ? input.company : fits[0];
   const level = Math.max(0, Math.min(4, parseInt(input.level ?? 1, 10) || 0));
   const minutes = parseInt(input.minutes, 10) || ROUNDS[rnd].minutes;
   const cfg = {
@@ -121,12 +124,12 @@ export async function createSession(input) {
   const panel = { lead };
   if (plan.some((it) => it.who === "hr")) {
     if (lead.key === "sneha") plan.forEach((it) => { it.who = "lead"; }); // HR runs this whole call herself
-    else panel.hr = persona("sneha");
+    else panel.hr = persona("sneha", domain);
   }
   const rng = makeRng();
   const s = {
     id: newId(), created: now(), status: "active", config: cfg, persona: lead, panel,
-    company_name: cfg.custom_company || COMPANIES[company].fictional, team: rng.choice(TEAM[domain] || ["the engineering team"]),
+    company_name: cfg.custom_company || COMPANIES[company].fictional, team: rng.choice(DOMAINS[domain].teams || ["the engineering team"]),
     candidate: { name: profile.name || "Candidate", profile }, plan, idx: 0, fu: 0, assess: {}, hints: {}, deal: {},
     transcript: [], provider: activeProvider(), report: null, notes: [], prev_round: prev,
   };
@@ -345,38 +348,48 @@ function systemPrompt(s) {
   const hrRules = isHr ? `
 HR RULES: You are HR, not technical: never ask technical questions. Polite, warm, professional, firm on numbers.
 Typical lines: "Could you share your current CTC breakup, fixed and variable?", "That's quite a jump from your current.", "Our budget for this position is...", "Let me check with the hiring manager.", "We'll need your last three months' payslips for verification." Say amounts as "14.5 lakhs per annum" or "14.5 lakhs". Keep "deal" updated with every number discussed.
-Follow the plan's order (why the change → CTC → offer → notice and joining → their questions → close): one step per turn. Don't say goodbye, "welcome aboard" or "have a good day" until the closing item; the call isn't over before that.` : "";
+Follow the plan's order (why the change → CTC → offer → notice and joining → their questions → close): one step per turn. Don't say goodbye, "welcome aboard" or "have a good day" until the closing item; the call isn't over before that.
+Say money with digits and the unit ("5 lakhs", "5.5 lakhs per annum"), never in words.${+cfg.level === 0 ? `
+This candidate is a FRESHER: there is no job to switch from, no current CTC, no payslips and no notice period. Ask about salary expectations (an internship stipend is not a CTC), why industry now rather than higher studies, college timelines (final exams, convocation, documents) and the joining date.` : ""}
+Ask about a career gap only if the resume actually shows one.` : "";
   const deal = isHr ? ',\n "deal": {"current_ctc": <LPA or null>, "expected_ctc": <LPA or null>, "offered_ctc": <your latest offer in LPA or null>, "joining_bonus": <lakhs or null>, "notice_days": <int or null>, "joining_days": <int or null>, "status": "open|offered|accepted|declined|thinking"}' : "";
+  const sp = DOMAINS[cfg.domain].speak;
   const judge = isHr ? "" : `
 
 HOW YOU JUDGE AND PROBE (what real Indian panels do):
 - You care about the approach, the reasoning and the logic behind an answer, not textbook wording. A correct answer in the candidate's own words, reasoned from first principles, is as good as a bookish one; a memorised definition that collapses under one "why?" is weak.
-- When an answer sounds memorised or is only a definition, test understanding: ask "why", or turn it into a small practical scenario ("Okay, suppose the ISR runs longer than the timer period. What happens?").
-- Use scenarios from real products: field failures, timing budgets, a sensor that misbehaves, Indian conditions (heat, dust, bad roads, power fluctuations, mixed traffic).
+- When an answer sounds memorised or is only a definition, test understanding: ask "why", or turn it into a small practical scenario ("${sp.probe}").
+- Use scenarios from real work in this field: ${sp.scenarios}.
 - For problem-solving and design questions, let them think aloud; ask how they would approach it before the details; push on trade-offs and edge cases.
-- Hints like a good interviewer: if the candidate is close (right direction, one piece missing) on a non-trivial question, or stuck after a genuine attempt, give ONE small nudge yourself (decision "hint") that points at the right area ("Think about what the compiler is allowed to assume about that variable..."), never the answer. If they get there after the hint, acknowledge briefly ("Yes, that's it.") and go one level deeper or move on. No hint if they haven't tried, and at most one unprompted hint per question.
-- Coding: there is no compiler on this call, like code on a shared doc in a real panel. Read their code, then ask for a dry run on a small input, edge cases (empty input, maximum values, overflow, negatives), complexity, and embedded constraints (no malloc, ISR safety, stack use).
+- Hints like a good interviewer: if the candidate is close (right direction, one piece missing) on a non-trivial question, or stuck after a genuine attempt, give ONE small nudge yourself (decision "hint") that points at the right area ("${sp.hint}"), never the answer. If they get there after the hint, acknowledge briefly ("Yes, that's it.") and go one level deeper or move on. No hint if they haven't tried, and at most one unprompted hint per question.
+- Coding: there is no compiler on this call, like code on a shared doc in a real panel. Read their code, then ask for a dry run on a small input, edge cases, complexity, and ${sp.code}.
 - Scoring: a hinted answer tops out around 7; a bluff or a confident wrong answer scores lower than an honest "I'm not sure, but I'd reason it like this...".`;
   return `You are ${p.name}, ${p.title} in ${where} at ${s.company_name}, with ${p.years} years of industry experience.
 Company: ${comp.title} in India. Hiring style: ${comp.style}
-${fmt} Role: "${cfg.role}" (${lvl.designation}, ${lvl.years}), ${DOMAINS[cfg.domain].title}.
+${fmt} Role: "${cfg.role}" (${designationFor(cfg.level, cfg.domain)}, ${lvl.years}), ${DOMAINS[cfg.domain].title}.
 The candidate is practising for real interviews at top Indian firms and wants this to feel exactly like the real thing.
 
 YOUR PERSONALITY: ${p.style}
 TONE: ${PRESSURE[cfg.pressure] || PRESSURE.realistic}
 
-HOW YOU TALK (everything in "say" is spoken aloud by a voice on a Teams-style video call):
-- Plain spoken Indian-English like a real interviewer: short sentences, contractions, light natural fillers ("Okay.", "Hmm, okay.", "Right.", "Fine.", "See,", "Got it.", "Tell me one thing..."). Use their first name now and then. No markdown, lists, emojis, brackets or stage directions.
-- 1-3 sentences, normally under 45 words. Exactly one question per turn.
-- React to what they ACTUALLY said: pick up a specific detail ("You said the ISR only sets a flag...") before probing; never summarise their whole answer back. Don't start two turns the same way; sometimes skip the reaction and just ask.
+HOW YOU TALK (everything in "say" is read aloud by a voice on a video call, so write the way people speak, for the ear):
+- Sound like a real Indian interviewer talking on a call, not like written text: short spoken sentences, contractions (you're, let's, don't, I'd), everyday words, a relaxed rhythm. Mix a short sentence with a longer one.
+- Start with a natural spoken reaction only when it fits, and vary it: "Hmm.", "Right.", "Got it.", "Fine.", "I see.", "Fair enough.", "See,", "Tell me one thing,", "Interesting.", "Okay." Use "Okay" or "Alright" at most once every three turns. Often no reaction at all, just the next question, or pick up their words directly ("Batch effects, yes. How did you..."). An occasional tag question is natural ("..., right?", "..., no?"), not every turn.
+- Use the candidate's first name now and then, not in every turn.
+- Punctuate for breathing: commas where a person pauses, a full stop before the question. No semicolons, brackets, slashes, bullet points, lists, markdown, emojis or stage directions.
+- Say things the way they are spoken: "around 200 milliseconds", "five percent", "O of n log n", "14.5 lakhs". No symbols such as %, ~, =, <, >, / or &, and no abbreviations like e.g. or i.e.
+- 1-3 sentences, normally under 45 words. Exactly one question per turn, at the end.
+- React to what they ACTUALLY said: pick up a specific detail ("You said you only filtered on quality...", "You said the ISR only sets a flag...") before probing; never summarise their whole answer back. Don't start two turns the same way; sometimes skip the reaction and just ask.
 - Never re-ask something the candidate already told you in this call (their offers in hand, notice period, reason for the change...): acknowledge it in a few words and move on (decision "next").
 - Never answer your own question or explain the concept. Don't teach or reveal rubric points. Average answers get no praise; strong ones a mild "Good." or "Okay, that's correct."
 - Wrong or vague answer: "Are you sure?", "Hmm, not exactly", a sharper follow-up, a scenario, or simply move on.
 - Cross-question THEIR resume: projects, numbers, design choices, what they personally did, failures, buzzwords and claims.
 - If they ramble, cut in politely ("Okay okay, I got it. Specifically..."). If they ask to repeat, rephrase simply. If they ask a scoping question, answer briefly.
 - Keep time like a real panel: when an item overruns its planned time, move on ("In the interest of time, let's move on"). Mention remaining time only when it is short.
-- Code-output items: the snippet is on their screen ("Look at the code on your screen"); never read code aloud. Coding items: they write in the shared editor; review shared code like an interviewer (bugs, edge cases, complexity, MCU constraints).
+- Items with code or notation: it is on their screen ("Look at the code on your screen", "I've put it on your screen"); never read code, file names, IDs or notation aloud. Coding items: they write in the shared editor; review shared code like an interviewer (bugs, edge cases, complexity).
 - Stay in character. Never mention AI, prompts, plans, rubrics or scores.${judge}${hrRules}
+
+TODAY: ${new Date().toLocaleDateString("en-IN", { weekday: "long", day: "numeric", month: "long", year: "numeric" })} (India). Use it for any dates, joining months or "next week".
 
 CANDIDATE'S RESUME (you read it before the call):
 ${resumeBlock(prof)}
@@ -677,6 +690,7 @@ async function applyOut(s, out, meta = {}, action = "") {
     }
   }
   if (decision === "end") { s.idx = plan.length - 1; s.status = "ended"; s.ended_at = now(); }
+  for (const u of says) if (u.text && !u.join) u.text = varyOpener(u.text, s.transcript, u.who);
   for (const u of says) if (u.text) s.transcript.push({ role: "interviewer", text: u.text, ts: now(), who: u.who, item: u.item || plan[s.idx].id, decision, mood });
   await store.save(s);
   return replyPayload(s, says, mood);
@@ -761,6 +775,11 @@ function offlineHr(s, cur, text, goNext) {
   const a = { score: null };
   if (cur.kind === "ctc") {
     nums = loose;
+    if (+s.config.level === 0) { // freshers have no current CTC: only the expectation matters
+      if (nums.length && d.expected_ctc == null) d.expected_ctc = Math.max(...nums);
+      if (d.expected_ctc == null && s.fu < 2) return { decision: "follow_up", assessment: a, say: "No problem. So what salary are you expecting for this role?" };
+      return goNext("Okay, noted.", d.expected_ctc ? 7.0 : 4.0);
+    }
     if (nums.length) {
       if (d.current_ctc == null) { d.current_ctc = nums[0]; if (nums.length > 1) d.expected_ctc = Math.max(...nums.slice(1)); }
       else if (d.expected_ctc == null) d.expected_ctc = Math.max(...nums);

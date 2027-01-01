@@ -6,15 +6,20 @@ const KW = {
   c: "auto break case char const continue default do double else enum extern float for goto if inline int long register restrict return short signed sizeof static struct switch typedef union unsigned void volatile while bool true false NULL uint8_t uint16_t uint32_t uint64_t int8_t int16_t int32_t int64_t size_t",
   cpp: "auto break case char const constexpr continue default delete do double else enum explicit extern false float for friend goto if inline int long mutable namespace new noexcept nullptr operator private protected public return short signed sizeof static static_cast struct switch template this throw true try typedef typename union unsigned using virtual void volatile while bool class override final string vector map set queue deque array pair std cout cin endl uint8_t uint16_t uint32_t uint64_t int8_t int16_t int32_t int64_t size_t",
   python: "and as assert break class continue def del elif else except False finally for from global if import in is lambda None nonlocal not or pass raise return True try while with yield print len range int str list dict set tuple self",
+  java: "abstract boolean break byte case catch char class continue default do double else enum extends final finally float for if implements import instanceof int interface long new null package private protected public return short static super switch synchronized this throw throws try void volatile while true false var String List ArrayList Map HashMap Set HashSet Integer System out println",
+  r: "if else repeat while function for in next break TRUE FALSE NULL Inf NaN NA library require return c list data.frame vector matrix apply sapply lapply print paste",
+  sql: "select from where group by order having join inner left right full outer on as and or not in is null like between distinct count sum avg min max over partition row_number rank dense_rank lag lead with case when then else end limit union all insert update delete create table values desc asc",
 };
-const KWSET = Object.fromEntries(Object.entries(KW).map(([k, v]) => [k, new Set(v.split(" "))]));
+const KWSET = Object.fromEntries(Object.entries(KW).map(([k, v]) => [k, new Set(k === "sql" ? [...v.split(" "), ...v.toUpperCase().split(" ")] : v.split(" "))]));
 
 const esc = (s) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 
 /** Turn code into highlighted HTML (comments, strings, preprocessor lines, numbers, keywords). */
 export function highlight(code, lang = "c") {
-  const py = lang === "python";
-  const re = py
+  const py = lang === "python" || lang === "r" || lang === "sql"; // no preprocessor lines
+  const re = lang === "sql"
+    ? /(--.*)|('(?:''|[^'\n])*'|"(?:[^"\n])*")|(\b\d+(?:\.\d+)?\b)|([A-Za-z_]\w*)/g
+    : py
     ? /(#.*)|("""[\s\S]*?"""|'''[\s\S]*?'''|"(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*')|(\b(?:0x[0-9a-fA-F]+|\d+(?:\.\d+)?)\b)|([A-Za-z_]\w*)/g
     : /(\/\/.*|\/\*[\s\S]*?(?:\*\/|$))|("(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*')|(^[ \t]*#[ \t]*\w+)|(\b(?:0[xX][0-9a-fA-F]+[uUlL]*|\d+(?:\.\d+)?[uUlLfF]*)\b)|([A-Za-z_]\w*)/gm;
   const kws = KWSET[lang] || KWSET.c;

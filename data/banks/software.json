@@ -1,0 +1,785 @@
+{
+ "domain": "software",
+ "questions": [
+  {
+   "id": "sde-hashmap",
+   "topic": "Data structures & algorithms",
+   "lv": [
+    0,
+    3
+   ],
+   "d": 1,
+   "q": "How does a hash map work internally? What happens when two keys land in the same bucket?",
+   "kp": [
+    "hash function maps key to a bucket index",
+    "collisions: chaining (linked list or tree per bucket) or open addressing (probing)",
+    "load factor and resizing (rehash), amortised O(1)",
+    "worst case O(n); Java 8 converts long chains to red-black trees",
+    "good hashCode and equals contract"
+   ],
+   "fu": [
+    "Why must equals and hashCode be consistent?",
+    "What does resizing cost and why is insert still O(1) amortised?"
+   ],
+   "ans": "The key's hash picks a bucket in an array. Collisions are handled by chaining (each bucket holds a list, or a balanced tree in Java 8 when it gets long) or by open addressing with probing. When the load factor crosses a limit (0.75 in Java) the table doubles and rehashes, so inserts are amortised O(1); worst case is O(n) with a bad hash. Keys must have consistent equals and hashCode."
+  },
+  {
+   "id": "sde-array-vs-list",
+   "topic": "Data structures & algorithms",
+   "lv": [
+    0,
+    2
+   ],
+   "d": 1,
+   "q": "Array versus linked list: compare them, and tell me where you'd actually use a linked list today.",
+   "kp": [
+    "array: contiguous, O(1) index, cache friendly, costly insert in the middle",
+    "linked list: O(1) insert or delete given the node, O(n) access, pointer overhead, poor cache locality",
+    "dynamic arrays amortised O(1) append",
+    "real uses: LRU cache (with hash map), free lists, undo chains, OS scheduler queues"
+   ],
+   "fu": [
+    "How would you build an LRU cache?",
+    "Why are arrays often faster even for inserts in practice?"
+   ],
+   "ans": "Arrays are contiguous, so indexing is O(1) and they're cache friendly, but inserting in the middle shifts elements. Linked lists insert or delete in O(1) once you have the node but need O(n) to find it and waste cache. Today I'd mostly use dynamic arrays; linked lists make sense inside structures like an LRU cache (hash map plus doubly linked list) or free lists."
+  },
+  {
+   "id": "sde-bst-heap",
+   "topic": "Data structures & algorithms",
+   "lv": [
+    0,
+    3
+   ],
+   "d": 1,
+   "q": "When would you use a heap versus a balanced binary search tree?",
+   "kp": [
+    "heap: fast min or max (O(1) peek, O(log n) push and pop), priority queues, top-k, scheduling",
+    "BST (red-black, AVL): ordered traversal, range queries, floor and ceiling, O(log n) search",
+    "heap is an array, not sorted; can't search efficiently",
+    "examples: Dijkstra with heap; TreeMap for ranges"
+   ],
+   "fu": [
+    "How do you find the top 10 elements in a stream of a billion numbers?",
+    "What makes a BST unbalanced?"
+   ],
+   "ans": "A heap gives the smallest or largest element fast (O(log n) insert and extract) and suits priority queues, top-k and Dijkstra, but it isn't sorted, so search is O(n). A balanced BST keeps everything ordered with O(log n) search, insert and delete, plus range queries and floor or ceiling lookups. For top 10 of a stream, keep a min-heap of size 10."
+  },
+  {
+   "id": "sde-graph-traversal",
+   "topic": "Data structures & algorithms",
+   "lv": [
+    0,
+    3
+   ],
+   "d": 2,
+   "q": "BFS versus DFS: when do you use each, and how would you find the shortest path in a city map with weighted roads?",
+   "kp": [
+    "BFS: level by level with a queue, shortest path in unweighted graphs",
+    "DFS: stack or recursion, cycle detection, topological sort, connected components",
+    "weighted shortest path: Dijkstra with a priority queue (non-negative weights), O(E log V)",
+    "negative weights: Bellman-Ford",
+    "heuristics: A-star for maps"
+   ],
+   "fu": [
+    "Why does Dijkstra fail with negative weights?",
+    "How would you detect a cycle in a course-prerequisite graph?"
+   ],
+   "ans": "BFS explores level by level with a queue and gives shortest paths when edges are unweighted; DFS goes deep with a stack and is good for cycles, topological order and components. With weighted roads I'd use Dijkstra with a min-heap (non-negative weights), Bellman-Ford if weights can be negative, and A-star with a distance heuristic for real maps."
+  },
+  {
+   "id": "sde-dp-intuition",
+   "topic": "Data structures & algorithms",
+   "lv": [
+    0,
+    4
+   ],
+   "d": 2,
+   "q": "How do you recognise that a problem needs dynamic programming? Explain with an example you've solved.",
+   "kp": [
+    "overlapping subproblems and optimal substructure",
+    "brute-force recursion repeats work",
+    "define state, transition, base case",
+    "memoisation (top-down) versus tabulation (bottom-up)",
+    "examples: coin change, longest common subsequence, knapsack, edit distance",
+    "space optimisation by keeping only the last row"
+   ],
+   "fu": [
+    "Walk me through the states for coin change.",
+    "When is greedy enough instead of DP?"
+   ],
+   "ans": "When a recursive solution keeps solving the same subproblems and the best answer is built from best answers to smaller pieces. I define the state (for coin change, the minimum coins for amount i), the transition (dp[i] is 1 plus the minimum of dp[i minus coin]) and base cases, then memoise or fill a table. Greedy works only when a local choice is provably safe, like coin systems designed for it."
+  },
+  {
+   "id": "sde-complexity",
+   "topic": "Data structures & algorithms",
+   "lv": [
+    0,
+    2
+   ],
+   "d": 1,
+   "q": "What's the time complexity of sorting, binary search, and inserting into a hash map? And what does 'amortised' mean?",
+   "kp": [
+    "comparison sorts O(n log n) lower bound; quicksort average n log n, worst n squared",
+    "binary search O(log n) on sorted data",
+    "hash map insert O(1) average, O(n) worst",
+    "amortised: average cost per operation over a sequence, e.g. dynamic array doubling",
+    "space complexity matters too"
+   ],
+   "fu": [
+    "Why can't comparison sorting beat n log n?",
+    "When is counting sort faster?"
+   ],
+   "ans": "Comparison sorting needs n log n comparisons in general (merge sort always, quicksort on average, n squared worst case); binary search is log n on sorted data; hash map insert is O(1) on average and O(n) worst case. Amortised means averaged over a sequence: a dynamic array occasionally doubles in O(n), but across n appends the average is O(1)."
+  },
+  {
+   "id": "sde-oop-pillars",
+   "topic": "OOP & design",
+   "lv": [
+    0,
+    2
+   ],
+   "d": 1,
+   "q": "Explain the four pillars of OOP with examples from a project you built, not textbook animals.",
+   "kp": [
+    "encapsulation: hide state behind methods",
+    "abstraction: expose what, hide how (interfaces)",
+    "inheritance: reuse and is-a relationships (prefer composition)",
+    "polymorphism: one interface, many implementations (overriding, dynamic dispatch)",
+    "real example from their code"
+   ],
+   "fu": [
+    "When is inheritance a bad idea?",
+    "What's the difference between overloading and overriding?"
+   ],
+   "ans": "Encapsulation: a PaymentService keeps its retry state private and exposes pay(). Abstraction: callers depend on a PaymentGateway interface, not Razorpay or Paytm classes. Inheritance: share behaviour through an is-a hierarchy, though composition is usually safer. Polymorphism: calling gateway.charge() runs the right implementation at runtime. The best answers use the candidate's own code."
+  },
+  {
+   "id": "sde-solid",
+   "topic": "OOP & design",
+   "lv": [
+    1,
+    4
+   ],
+   "d": 2,
+   "q": "What are the SOLID principles? Which one have you actually violated, and what happened?",
+   "kp": [
+    "single responsibility, open-closed, Liskov substitution, interface segregation, dependency inversion",
+    "concrete examples",
+    "violations cause tight coupling, hard tests, ripple changes",
+    "dependency injection helps testability",
+    "balance with simplicity (don't over-engineer)"
+   ],
+   "fu": [
+    "Give an example of a Liskov violation.",
+    "How does dependency inversion help unit testing?"
+   ],
+   "ans": "Single responsibility (one reason to change), open-closed (extend without modifying), Liskov (subtypes must behave like their base, for example a Square that breaks Rectangle's setters violates it), interface segregation (small focused interfaces) and dependency inversion (depend on abstractions, inject dependencies). A real story of a god class that became painful to change is better than definitions."
+  },
+  {
+   "id": "sde-lld-parking",
+   "topic": "OOP & design",
+   "lv": [
+    0,
+    3
+   ],
+   "d": 2,
+   "q": "Design the classes for a multi-level parking lot system. Start with the main entities.",
+   "kp": [
+    "entities: ParkingLot, Level, Spot (types: bike, car, truck), Vehicle, Ticket, Payment, Gate",
+    "relationships and responsibilities",
+    "spot allocation strategy (nearest free, by type), interface for strategies",
+    "concurrency: two cars grabbing the same spot (locking)",
+    "pricing rules open for extension (strategy pattern)",
+    "extensibility: EV charging spots"
+   ],
+   "fu": [
+    "How do you prevent two gates from assigning the same spot?",
+    "Where would the strategy pattern fit?"
+   ],
+   "ans": "ParkingLot has Levels, each with Spots of a size type; Vehicles get a Ticket at an EntryGate, pay through a Payment and leave at an ExitGate. Allocation is a SpotAllocationStrategy (nearest free of the right size), pricing a PricingStrategy so new rules don't change old code, and spot assignment must be atomic (a lock or a compare-and-set per level) so two gates can't give out the same spot. EV spots extend Spot.",
+   "type": "design"
+  },
+  {
+   "id": "sde-patterns",
+   "topic": "OOP & design",
+   "lv": [
+    1,
+    4
+   ],
+   "d": 2,
+   "q": "Which design patterns have you used in real code? Explain one where it genuinely helped and one where it was overkill.",
+   "kp": [
+    "common: singleton, factory, builder, strategy, observer, adapter, decorator",
+    "explain the problem it solved",
+    "pitfalls: singletons hide global state and hurt tests",
+    "over-engineering small code with patterns",
+    "language features may replace patterns (lambdas for strategy)"
+   ],
+   "fu": [
+    "Why do people call singleton an anti-pattern?",
+    "How is the observer pattern used in event systems?"
+   ],
+   "ans": "Look for real usage: a strategy for swapping payment gateways, a builder for objects with many optional fields, an adapter around a third-party SDK, observer for event listeners. Good candidates also say when a pattern was overkill, like factories wrapping a single class, and know that singletons hide global state and make testing hard."
+  },
+  {
+   "id": "sde-acid",
+   "topic": "DBMS & SQL",
+   "lv": [
+    0,
+    3
+   ],
+   "d": 1,
+   "q": "What does ACID mean? Explain with a bank transfer between two accounts.",
+   "kp": [
+    "atomicity: both debit and credit or neither",
+    "consistency: constraints hold (no negative balance if that's a rule)",
+    "isolation: concurrent transfers don't see partial states; isolation levels",
+    "durability: committed data survives crashes (write-ahead log)",
+    "isolation anomalies: dirty read, non-repeatable read, phantom"
+   ],
+   "fu": [
+    "What isolation level does your database use by default?",
+    "What's a lost update and how do you prevent it?"
+   ],
+   "ans": "Atomicity: debit A and credit B both happen or neither does. Consistency: constraints like non-negative balance always hold. Isolation: two concurrent transfers behave as if run one after another (depending on the isolation level) so nobody sees half a transfer. Durability: once committed, it survives a crash thanks to the write-ahead log."
+  },
+  {
+   "id": "sde-indexing",
+   "topic": "DBMS & SQL",
+   "lv": [
+    0,
+    3
+   ],
+   "d": 2,
+   "q": "How does a database index work? When can adding an index make things worse?",
+   "kp": [
+    "B-tree (or B+ tree) index: sorted keys, O(log n) lookup, range scans",
+    "hash index for equality",
+    "composite index column order and leftmost-prefix rule",
+    "covering index avoids table lookups",
+    "costs: slower writes, storage; low-selectivity columns not helpful; functions on columns prevent use",
+    "check with EXPLAIN"
+   ],
+   "fu": [
+    "Which queries can use an index on (city, created_at)?",
+    "Why might the optimiser ignore your index?"
+   ],
+   "ans": "Most indexes are B+ trees keeping keys sorted, so lookups and range scans take O(log n) instead of a full scan. Composite index order matters: (city, created_at) helps queries filtering city, or city and a date range, but not date alone. Indexes slow inserts and updates and take space, don't help low-selectivity columns, and are skipped if you wrap the column in a function. EXPLAIN tells you what the planner did."
+  },
+  {
+   "id": "sde-normalisation",
+   "topic": "DBMS & SQL",
+   "lv": [
+    0,
+    2
+   ],
+   "d": 1,
+   "q": "What is normalisation? Take an orders table with customer name, address and product details all in one row: how would you fix it?",
+   "kp": [
+    "remove redundancy and update anomalies",
+    "1NF atomic values, 2NF no partial dependency, 3NF no transitive dependency",
+    "split into customers, products, orders, order_items with foreign keys",
+    "denormalise deliberately for read-heavy analytics or performance",
+    "trade-off joins versus duplication"
+   ],
+   "fu": [
+    "When would you denormalise on purpose?",
+    "What's an update anomaly?"
+   ],
+   "ans": "Normalisation removes redundancy so a fact is stored once. Split it into customers, addresses, products, orders and order_items linked by keys, so changing a customer's address is one update and not hundreds. 1NF means atomic columns, 2NF removes partial dependence on a composite key, 3NF removes transitive dependencies. For read-heavy reporting you may denormalise deliberately."
+  },
+  {
+   "id": "sde-sql-nosql",
+   "topic": "DBMS & SQL",
+   "lv": [
+    1,
+    4
+   ],
+   "d": 2,
+   "q": "SQL or NoSQL for a new feature storing user chat messages at WhatsApp-like scale? Justify your choice.",
+   "kp": [
+    "access pattern: write-heavy, fetch recent messages by conversation",
+    "wide-column store (Cassandra) partitioned by conversation id, clustered by time",
+    "SQL gives joins and transactions but scaling writes needs sharding",
+    "consistency needs: per-conversation ordering",
+    "CAP trade-offs; secondary data (users, groups) may stay relational"
+   ],
+   "fu": [
+    "How would you pick the partition key?",
+    "What consistency level would you use?"
+   ],
+   "ans": "Decide from the access pattern: huge write volume and reads of recent messages per conversation. A wide-column store like Cassandra partitioned by conversation id and sorted by time fits well and scales horizontally. User profiles and group membership can stay in a relational database. I'd watch hot partitions for very large groups."
+  },
+  {
+   "id": "sde-process-thread",
+   "topic": "OS & concurrency",
+   "lv": [
+    0,
+    2
+   ],
+   "d": 1,
+   "q": "What's the difference between a process and a thread? Why is a context switch between processes more expensive?",
+   "kp": [
+    "process: own address space and resources; thread: shares address space within a process",
+    "threads cheaper to create and communicate, but share bugs (races)",
+    "process switch changes page tables, flushes TLB",
+    "isolation: crash in one process doesn't kill others",
+    "examples: Chrome tabs as processes"
+   ],
+   "fu": [
+    "Why does Chrome use a process per tab?",
+    "What do threads of one process share and not share?"
+   ],
+   "ans": "A process has its own address space and resources; threads inside it share memory and files but have their own stack and registers. Switching processes changes the memory mapping (page tables, TLB flush), so it costs more than switching threads. Processes isolate failures, which is why Chrome runs tabs as separate processes; threads communicate cheaply but risk race conditions."
+  },
+  {
+   "id": "sde-deadlock",
+   "topic": "OS & concurrency",
+   "lv": [
+    0,
+    3
+   ],
+   "d": 2,
+   "q": "What is a deadlock? Give me an example from a backend service and how you'd prevent it.",
+   "kp": [
+    "four conditions: mutual exclusion, hold and wait, no preemption, circular wait",
+    "example: two transactions locking rows in opposite order",
+    "prevention: consistent lock ordering, timeouts, try-lock, smaller critical sections",
+    "databases detect deadlocks and abort one transaction",
+    "livelock and starvation distinctions"
+   ],
+   "fu": [
+    "How does a database resolve a deadlock?",
+    "What is a livelock?"
+   ],
+   "ans": "Deadlock needs mutual exclusion, hold and wait, no preemption and circular wait. Example: transaction 1 locks account A then B, transaction 2 locks B then A. Prevent it by always acquiring locks in a fixed order (say by account id), using timeouts or try-lock, and keeping critical sections short. Databases detect cycles and abort one transaction, so the code should retry."
+  },
+  {
+   "id": "sde-race-condition",
+   "topic": "OS & concurrency",
+   "lv": [
+    0,
+    3
+   ],
+   "d": 2,
+   "q": "Two requests try to book the last seat on a flight at the same moment. How do you make sure only one succeeds?",
+   "kp": [
+    "race condition on read-then-write",
+    "database: row lock (SELECT FOR UPDATE) or atomic conditional update (UPDATE ... WHERE seats > 0)",
+    "optimistic locking with a version column",
+    "unique constraint on seat assignment",
+    "distributed lock only if needed (Redis), with caveats",
+    "idempotency for retries"
+   ],
+   "fu": [
+    "Optimistic or pessimistic locking here? Why?",
+    "What if the booking spans two services?"
+   ],
+   "ans": "It's a read-then-write race. Make the check and the decrement one atomic step: UPDATE flights SET seats = seats - 1 WHERE id = ? AND seats > 0, and check the affected row count; or lock the row with SELECT FOR UPDATE; or use optimistic locking with a version column and retry. A unique constraint on seat number also protects you. Across services you'd need a reservation with expiry or a saga."
+  },
+  {
+   "id": "sde-virtual-memory",
+   "topic": "OS & concurrency",
+   "lv": [
+    1,
+    4
+   ],
+   "d": 2,
+   "q": "What is virtual memory, and what happens on a page fault?",
+   "kp": [
+    "each process sees its own virtual address space",
+    "page tables map virtual pages to physical frames; TLB caches translations",
+    "page fault: page not in RAM, OS loads it from disk or allocates, updates page table, resumes",
+    "enables isolation, overcommit, memory-mapped files, copy-on-write fork",
+    "thrashing when the working set exceeds RAM"
+   ],
+   "fu": [
+    "What is thrashing?",
+    "How does copy-on-write make fork fast?"
+   ],
+   "ans": "Each process gets its own virtual address space, translated to physical memory through page tables cached in the TLB. If a page isn't in RAM, the CPU raises a page fault; the OS finds or frees a frame, loads the page from disk (or zero-fills it), updates the table and restarts the instruction. It gives isolation, lets fork share pages copy-on-write, and causes thrashing when the working set doesn't fit."
+  },
+  {
+   "id": "sde-url-typed",
+   "topic": "Computer networks",
+   "lv": [
+    0,
+    3
+   ],
+   "d": 1,
+   "q": "What happens, step by step, when you type a website address in the browser and press Enter?",
+   "kp": [
+    "DNS resolution (browser cache, OS, resolver, root, TLD, authoritative)",
+    "TCP three-way handshake, TLS handshake for HTTPS",
+    "HTTP request, load balancer, server, response",
+    "browser parses HTML, fetches CSS, JS, images, renders",
+    "caching and CDNs along the way"
+   ],
+   "fu": [
+    "What does the TLS handshake establish?",
+    "Where can a CDN help in this flow?"
+   ],
+   "ans": "The browser resolves the name through DNS (caches, then the resolver walking root, TLD and authoritative servers), opens a TCP connection with a three-way handshake, does a TLS handshake to agree on keys and verify the certificate, then sends an HTTP request that usually hits a CDN or load balancer before the server. The response HTML is parsed, further resources are fetched, and the page is rendered."
+  },
+  {
+   "id": "sde-tcp-udp",
+   "topic": "Computer networks",
+   "lv": [
+    0,
+    2
+   ],
+   "d": 1,
+   "q": "TCP versus UDP: when would you pick UDP for an application?",
+   "kp": [
+    "TCP: connection-oriented, reliable, ordered, congestion control, head-of-line blocking",
+    "UDP: connectionless, no guarantees, low overhead and latency",
+    "UDP for live video or voice calls, gaming, DNS; QUIC (HTTP/3) builds reliability over UDP",
+    "TCP for payments, file transfers, APIs"
+   ],
+   "fu": [
+    "Why is HTTP/3 built on UDP?",
+    "What is head-of-line blocking?"
+   ],
+   "ans": "TCP gives a reliable, ordered byte stream with congestion control but retransmits and can stall waiting for lost packets. UDP just sends datagrams with no guarantees and little overhead. Use UDP where late data is useless, like voice and video calls or games, and for DNS; HTTP/3's QUIC builds its own reliability on UDP to avoid TCP's head-of-line blocking. Payments and APIs stay on TCP."
+  },
+  {
+   "id": "sde-rest",
+   "topic": "Computer networks",
+   "lv": [
+    0,
+    3
+   ],
+   "d": 1,
+   "q": "What makes an API RESTful? Design the endpoints for a simple food-ordering service.",
+   "kp": [
+    "resources as nouns, HTTP verbs (GET, POST, PUT or PATCH, DELETE)",
+    "statelessness; proper status codes (200, 201, 400, 401, 404, 409, 500)",
+    "example: POST /orders, GET /orders/{id}, PATCH /orders/{id}/cancel or status, GET /restaurants/{id}/menu",
+    "idempotency: PUT and DELETE idempotent, idempotency keys for POST payments",
+    "pagination, versioning, authentication"
+   ],
+   "fu": [
+    "How do you make a payment POST safe to retry?",
+    "PUT versus PATCH?"
+   ],
+   "ans": "Resources are nouns acted on with HTTP verbs, requests are stateless, and status codes mean something. For food ordering: GET /restaurants?city=, GET /restaurants/{id}/menu, POST /orders (201 with the id), GET /orders/{id}, POST /orders/{id}/cancel, with pagination, versioning like /v1, auth tokens, and an idempotency key on payment POSTs so retries don't double charge."
+  },
+  {
+   "id": "sde-url-shortener",
+   "topic": "System design",
+   "lv": [
+    1,
+    4
+   ],
+   "d": 2,
+   "q": "Design a URL shortener like the ones used in SMS campaigns, handling 100 million new links a month.",
+   "kp": [
+    "requirements and scale: writes about 40 per second, reads much higher (100:1)",
+    "short code generation: base62 of a counter or ID generator, or hashing with collision checks",
+    "storage: key-value store, code to long URL, with expiry",
+    "redirect with 301 or 302; caching hot codes (Redis, CDN)",
+    "analytics via an async queue",
+    "abuse: spam links, rate limiting"
+   ],
+   "fu": [
+    "How do you generate unique codes across many servers?",
+    "301 or 302, and why does it matter for analytics?"
+   ],
+   "ans": "About 40 writes a second and far more reads. Generate codes by base62-encoding a unique id from a distributed id generator (or ranges handed to each server), store code to URL in a key-value store, serve redirects from a cache, and push click events to a queue for analytics. 302 keeps clicks visible for analytics; 301 lets browsers cache. Add rate limiting and spam checks.",
+   "type": "design"
+  },
+  {
+   "id": "sde-notification",
+   "topic": "System design",
+   "lv": [
+    1,
+    4
+   ],
+   "d": 3,
+   "q": "Design a notification system that sends SMS, email and push notifications for an e-commerce company during a Big Billion Days-style sale.",
+   "kp": [
+    "producers publish events to a queue (Kafka); notification service consumes",
+    "user preferences, templates, rate limits, quiet hours, deduplication",
+    "per-channel workers and third-party providers with retries and failover",
+    "priority queues: OTPs before marketing",
+    "massive spikes: autoscaling consumers, backpressure",
+    "tracking delivery status, idempotency"
+   ],
+   "fu": [
+    "How do you make sure OTPs aren't delayed behind marketing messages?",
+    "How do you avoid sending the same message twice?"
+   ],
+   "ans": "Services publish events to Kafka; a notification service applies user preferences, templates, deduplication and rate limits, then routes to per-channel worker pools that call SMS, email and push providers with retries and provider failover. Separate high-priority topics so OTPs and order updates never wait behind marketing. Autoscale consumers for the sale spike, track delivery status, and use idempotency keys so retries don't double send.",
+   "type": "design"
+  },
+  {
+   "id": "sde-caching",
+   "topic": "System design",
+   "lv": [
+    0,
+    4
+   ],
+   "d": 2,
+   "q": "Where would you add caching in a typical web application, and what problems does caching create?",
+   "kp": [
+    "browser and CDN for static content",
+    "application cache (Redis) for hot reads",
+    "database query cache and materialised views",
+    "strategies: cache-aside, write-through, write-behind; TTLs",
+    "problems: stale data, invalidation, cache stampede (thundering herd), memory limits and eviction (LRU)",
+    "consistency trade-offs"
+   ],
+   "fu": [
+    "What's a cache stampede and how do you prevent it?",
+    "How do you invalidate a cached product price?"
+   ],
+   "ans": "CDN and browser caching for static files, Redis in front of the database for hot reads (usually cache-aside with TTLs), and materialised views for heavy queries. The costs: stale data and the difficulty of invalidation, cache stampedes when a hot key expires (fix with locks, early refresh or jittered TTLs), memory limits and eviction. Prices should be invalidated on update, not left to expire."
+  },
+  {
+   "id": "sde-scale-db",
+   "topic": "System design",
+   "lv": [
+    1,
+    4
+   ],
+   "d": 3,
+   "q": "Our single Postgres database is at 90% CPU as traffic grows. What are your options, in the order you'd try them?",
+   "kp": [
+    "find the cause: slow queries, missing indexes (EXPLAIN, pg_stat_statements)",
+    "connection pooling, query optimisation, caching hot reads",
+    "vertical scaling as a quick win",
+    "read replicas for read-heavy load (replication lag)",
+    "partitioning large tables; archiving",
+    "sharding last: complexity of cross-shard queries and transactions"
+   ],
+   "fu": [
+    "What problems do read replicas introduce?",
+    "How would you pick a shard key?"
+   ],
+   "ans": "First find what's burning CPU with pg_stat_statements and EXPLAIN: usually a few queries need indexes or rewriting. Then add connection pooling and cache hot reads, scale the machine up as a quick win, move reads to replicas (accepting replication lag), partition or archive big tables, and only then shard, since sharding makes cross-shard queries and transactions hard."
+  },
+  {
+   "id": "sde-auth",
+   "topic": "Backend & APIs",
+   "lv": [
+    0,
+    3
+   ],
+   "d": 2,
+   "q": "How would you implement login and authentication for a mobile app's backend? Sessions or JWT?",
+   "kp": [
+    "passwords hashed with bcrypt or argon2, never stored plain",
+    "OTP login common in India (rate limiting, expiry)",
+    "sessions: server-side state, easy revocation",
+    "JWT: stateless, signed, short expiry plus refresh tokens, hard to revoke",
+    "HTTPS everywhere, secure storage on the device",
+    "OAuth for third-party login"
+   ],
+   "fu": [
+    "How do you log out a user everywhere with JWTs?",
+    "How do you stop OTP brute force?"
+   ],
+   "ans": "Passwords hashed with bcrypt or argon2, or OTP login with expiry and strict rate limits. For a mobile app I'd issue short-lived access tokens (JWT) with long-lived refresh tokens stored securely and kept server-side so they can be revoked; pure sessions are simpler when revocation matters most. Everything over HTTPS, and OAuth for 'sign in with Google'."
+  },
+  {
+   "id": "sde-microservices",
+   "topic": "Backend & APIs",
+   "lv": [
+    1,
+    4
+   ],
+   "d": 2,
+   "q": "Your team wants to split a monolith into microservices. What would make you say yes, and what would make you say not yet?",
+   "kp": [
+    "benefits: independent deploys and scaling, team ownership, fault isolation",
+    "costs: network calls, distributed transactions, observability, DevOps maturity",
+    "signs you're ready: clear domain boundaries, CI/CD, monitoring, multiple teams stepping on each other",
+    "start with a modular monolith; strangler pattern",
+    "data ownership per service"
+   ],
+   "fu": [
+    "How do you handle a transaction that spans two services?",
+    "What is the strangler fig pattern?"
+   ],
+   "ans": "Yes if several teams block each other, parts need very different scaling, and we have CI/CD, monitoring and tracing in place. Not yet if boundaries are unclear or the team is small: microservices add network failures, distributed transactions, and operations load. I'd start with a modular monolith and peel off services one at a time (strangler pattern), each owning its data."
+  },
+  {
+   "id": "sde-idempotency",
+   "topic": "Backend & APIs",
+   "lv": [
+    1,
+    4
+   ],
+   "d": 2,
+   "q": "A payment API call times out on the client. The client retries. How do you make sure the user isn't charged twice?",
+   "kp": [
+    "idempotency key generated by the client per payment attempt",
+    "server stores key with the result; repeat requests return the stored result",
+    "unique constraint to enforce it in the database",
+    "handle in-flight duplicates (lock on key)",
+    "reconciliation with the payment gateway (status check)"
+   ],
+   "fu": [
+    "Where do you store idempotency keys and for how long?",
+    "What if the first request is still processing when the retry arrives?"
+   ],
+   "ans": "The client sends a unique idempotency key per payment attempt. The server records the key with the outcome under a unique constraint; a retry with the same key returns the saved result instead of charging again, and if the first request is still running the retry waits or gets a 'processing' response. Keys expire after a day or so, and a reconciliation job checks the gateway's status for timeouts."
+  },
+  {
+   "id": "sde-java-equals",
+   "topic": "Java & language basics",
+   "lv": [
+    0,
+    2
+   ],
+   "d": 1,
+   "q": "What's the difference between == and equals() in Java, and why do you override hashCode when you override equals?",
+   "kp": [
+    "== compares references for objects (values for primitives)",
+    "equals compares logical content",
+    "string pool: literals may be ==, but don't rely on it",
+    "hash-based collections use hashCode to find the bucket, then equals",
+    "contract: equal objects must have equal hash codes"
+   ],
+   "fu": [
+    "What happens if you put a key with a broken hashCode into a HashMap?",
+    "Why is String immutable?"
+   ],
+   "ans": "== checks whether two references are the same object; equals checks logical equality as the class defines it. HashMap and HashSet find the bucket by hashCode and then compare with equals, so equal objects must return equal hash codes or lookups fail silently."
+  },
+  {
+   "id": "sde-java-gc",
+   "topic": "Java & language basics",
+   "lv": [
+    1,
+    4
+   ],
+   "d": 2,
+   "q": "How does garbage collection work in Java, and how would you debug a memory leak in a Spring Boot service?",
+   "kp": [
+    "reachability from GC roots; generational heap (young and old)",
+    "collectors: G1 (default), ZGC for low pause",
+    "leaks still happen: static collections, caches without eviction, listeners, ThreadLocals",
+    "tools: heap dump (jmap), Eclipse MAT, VisualVM, GC logs",
+    "symptom: old-gen keeps growing, frequent full GCs, OutOfMemoryError"
+   ],
+   "fu": [
+    "What's the difference between a memory leak and just a big heap?",
+    "What are GC roots?"
+   ],
+   "ans": "Objects unreachable from GC roots (thread stacks, statics) are collected; the heap is generational because most objects die young, and G1 is the default collector. Leaks happen when something keeps references, like a static map or cache without eviction, or ThreadLocals in a thread pool. I'd watch old-gen after full GCs, take a heap dump, and open it in Eclipse MAT to find what's holding memory."
+  },
+  {
+   "id": "sde-python-gil",
+   "topic": "Java & language basics",
+   "lv": [
+    0,
+    3
+   ],
+   "d": 2,
+   "q": "What is Python's GIL, and how does it affect a web scraper versus an image-processing job?",
+   "kp": [
+    "global interpreter lock: one thread runs Python bytecode at a time (in CPython)",
+    "I/O-bound work (scraper) still benefits from threads or asyncio, the GIL is released during I/O",
+    "CPU-bound work (image processing) needs multiprocessing or native libraries (NumPy releases the GIL)",
+    "Python 3.13 free-threaded build (experimental)"
+   ],
+   "fu": [
+    "When would you choose asyncio over threads?",
+    "How does NumPy get around the GIL?"
+   ],
+   "ans": "The GIL lets only one thread execute Python bytecode at a time in CPython. A scraper is I/O-bound, so threads or asyncio work well because the GIL is released while waiting on the network. Image processing is CPU-bound, so use multiprocessing or libraries like NumPy and OpenCV that run in C and release the GIL."
+  },
+  {
+   "id": "sde-debug-latency",
+   "topic": "Troubleshooting",
+   "lv": [
+    1,
+    4
+   ],
+   "d": 2,
+   "q": "Your API's p99 latency jumped from 200 ms to 3 seconds after a release, but the average barely moved. How do you investigate?",
+   "kp": [
+    "p99 versus average: a subset of requests is slow",
+    "correlate with the release diff; roll back if severe",
+    "tracing (Jaeger, OpenTelemetry) to find the slow span",
+    "suspects: a new DB query without an index, N+1 queries, lock contention, GC pauses, a slow dependency, thread pool exhaustion",
+    "check by endpoint, customer, payload size"
+   ],
+   "fu": [
+    "What's an N+1 query problem?",
+    "How would you prevent this with the release process?"
+   ],
+   "ans": "A jump in p99 with a steady average means some requests are very slow. If it's bad, roll back first. Then slice by endpoint and input, use distributed tracing to find the slow span, and check the release diff for suspects: a query missing an index, an N+1 pattern, lock contention, a slow downstream call, GC pauses or a saturated thread pool. Canary releases with latency alerts would catch it earlier.",
+   "type": "debug"
+  },
+  {
+   "id": "sde-debug-memory",
+   "topic": "Troubleshooting",
+   "lv": [
+    1,
+    4
+   ],
+   "d": 2,
+   "q": "A Node.js or Java service restarts every few hours with out-of-memory errors in production but never in testing. What do you do?",
+   "kp": [
+    "gather evidence: memory graphs over time (leak versus spike)",
+    "heap dumps or snapshots before the crash",
+    "differences from test: real traffic volume, data sizes, long uptime",
+    "common causes: unbounded caches, listeners never removed, large payloads, connection leaks",
+    "short-term: raise limits or restart, but fix the root cause"
+   ],
+   "fu": [
+    "How would you reproduce it locally?",
+    "How do you tell a leak from a traffic spike on a graph?"
+   ],
+   "ans": "Look at memory over time: a steady climb means a leak, a sudden spike means a big request or batch. Capture heap dumps before the crash and compare them, and check what differs from testing (real traffic, larger data, long uptime). Usual causes are unbounded caches, event listeners never removed, connection leaks and loading huge payloads at once. Reproduce with a load test running for hours.",
+   "type": "debug"
+  },
+  {
+   "id": "sde-out-java-string",
+   "topic": "Output prediction",
+   "lv": [
+    0,
+    3
+   ],
+   "d": 1,
+   "q": "Look at the code on your screen. What does it print?",
+   "kp": [
+    "s1 and s2 are literals from the string pool: same object, == true",
+    "s3 with new creates a new object: == false",
+    "equals compares content: true",
+    "prints true false true"
+   ],
+   "fu": [
+    "What does intern() do?"
+   ],
+   "ans": "s1 and s2 point to the same pooled literal, so the first is true; new String creates a separate object, so s1 == s3 is false; equals compares characters, so true. It prints true, false, true.",
+   "type": "output",
+   "code": "String s1 = \"hello\";\nString s2 = \"hello\";\nString s3 = new String(\"hello\");\nSystem.out.println(s1 == s2);\nSystem.out.println(s1 == s3);\nSystem.out.println(s1.equals(s3));"
+  },
+  {
+   "id": "sde-out-closure",
+   "topic": "Output prediction",
+   "lv": [
+    0,
+    3
+   ],
+   "d": 2,
+   "q": "Look at the JavaScript on your screen. What gets printed, and why?",
+   "kp": [
+    "var is function-scoped: one shared i",
+    "setTimeout callbacks run after the loop finishes, when i is 3",
+    "prints 3 3 3",
+    "with let each iteration gets its own binding: 0 1 2"
+   ],
+   "fu": [
+    "How would you fix it without using let?"
+   ],
+   "ans": "var creates one i for the whole function, and the timeouts run after the loop has finished, so each callback sees 3: it prints 3, 3, 3. With let each iteration gets its own binding, giving 0, 1, 2.",
+   "type": "output",
+   "code": "for (var i = 0; i < 3; i++) {\n  setTimeout(() => console.log(i), 0);\n}"
+  }
+ ]
+}

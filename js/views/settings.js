@@ -1,9 +1,10 @@
 import { api, exportData, importData, wipeAll } from "../api.js";
+import { loadSettings } from "../core/settings.js";
 import { applySetupCode, setupCode } from "../setupcode.js";
 import { shareUrl } from "../site.js";
 import { go, prefs } from "../router.js";
 import { confirmBox, download, h, icon, seg, toast, toggle } from "../ui.js";
-import { IS_IOS, browserSttSupported, listVoices, speak, unlockAudio } from "../voice.js";
+import { GROQ_TERMS_URL, GROQ_VOICES, IS_IOS, SARVAM_DEFAULT, SARVAM_SPEAKERS, browserSttSupported, deviceVoicesRobotic, listVoices, speak, stopSpeaking, takeVoiceNotice, ttsEngine, unlockAudio, voiceQuality } from "../voice.js";
 
 const PROVIDERS = [
   { id: "groq", name: "Groq", key: "groq_key", model: "groq_model", modelHint: "Leave empty for automatic (gpt-oss-120b → Qwen → gpt-oss-20b → Llama)", link: "https://console.groq.com/keys", note: "Free tier, very fast. Also enables Whisper speech-to-text." },
@@ -66,14 +67,72 @@ export async function render() {
 
   // voices
   const voices = await listVoices();
-  const voiceSel = (key, gender) => h("div", { class: "field" }, h("label", {}, gender === "male" ? "Male interviewers' voice" : "Female interviewers' voice"),
-    h("div", { class: "row" },
-      h("select", { class: "select", onchange: (e) => { set(key, e.target.value); saveAll(true); } },
-        h("option", { value: "" }, "Automatic (best Indian English voice)"),
-        voices.map((v) => h("option", { value: v.name, selected: s[key] === v.name }, `${v.name} (${v.lang})`))),
-      h("button", { class: "btn btn-icon", title: "Play sample", "aria-label": "Play sample", onclick: () => speak(gender === "male" ? "Hello, good evening. Tell me about yourself." : "Hi, good afternoon. What is your current CTC and notice period?", { gender, voiceName: s[key], rate: s.speech_rate }) }, icon("volume"))));
+  const robotic = await deviceVoicesRobotic();
+  const SAMPLE = {
+    male: "Hello, good evening. Am I audible? Okay, good. So, please introduce yourself, and then we'll go to your projects.",
+    female: "Hi, good afternoon. Thanks for joining. Could you share your current CTC breakup, and what you're expecting?",
+  };
+  const voiceCard = h("div", { class: "card mt" });
+  async function sample(gender, btn) {
+    btn.disabled = true; unlockAudio(); stopSpeaking();
+    const real = await loadSettings();
+    const eng = ttsEngine(real);
+    await speak(SAMPLE[gender], { gender, persona: gender === "male" ? "rajesh" : "priya", voiceName: s[gender === "male" ? "voice_male" : "voice_female"], rate: s.speech_rate, settings: real });
+    const note = takeVoiceNotice();
+    if (note) toast(`${note} This sample used the device voice.`, "err");
+    else if (eng !== "device") toast(`That was ${eng === "sarvam" ? "Sarvam" : "Groq"}'s voice.`, "ok");
+    btn.disabled = false;
+  }
+  const playBtn = (gender, label) => h("button", { class: "btn btn-sm", onclick: (e) => sample(gender, e.currentTarget) }, icon("volume"), label);
+  const select = (key, options, auto) => h("select", { class: "select", onchange: async (e) => { set(key, e.target.value); await saveAll(true); } },
+    h("option", { value: "" }, auto), options.map(([v, label]) => h("option", { value: v, selected: s[key] === v }, label)));
 
-  const hasIndian = voices.some((v) => /en[-_]IN/i.test(v.lang));
+  function paintVoice() {
+    const eng = s.tts_engine || "auto";
+    const effective = eng === "auto" ? (s.sarvam_key_set ? "sarvam" : "device") : eng;
+    const sarvamKey = h("input", { class: "input", type: "password", autocomplete: "off", placeholder: s.sarvam_key_set ? `Saved (${s.sarvam_key}). Paste a new key to replace` : "Paste your Sarvam API key", oninput: (e) => set("sarvam_key", e.target.value.trim()) });
+    const parts = [
+      h("h3", {}, "Interviewer voice"),
+      h("p", { class: "sub" }, "How the interviewers sound. The AI voices sound like a real person on a call; the device voices are free and work offline."),
+      h("div", { class: "field mt" }, h("label", {}, "Voice engine"),
+        seg([["auto", "Auto"], ["device", "This device"], ["sarvam", "Sarvam (Indian AI voices)"], ["groq", "Groq (American AI voices)"]], eng, async (v) => { set("tts_engine", v); await saveAll(true); paintVoice(); }),
+        h("span", { class: "hint" }, "Auto uses Sarvam when its key is saved, otherwise the best natural voice on this device.")),
+    ];
+    if (effective === "sarvam" || eng === "auto") {
+      parts.push(h("div", { class: "proj mt" },
+        h("div", { class: "row between" }, h("div", {}, h("b", {}, "Sarvam AI voices"), " ", s.sarvam_key_set ? h("span", { class: "badge green" }, "Key saved") : null,
+          h("div", { class: "muted small" }, "Natural Indian-English speakers from Bengaluru's Sarvam AI. Sign up, add a little credit (about ₹3 per 1,000 characters: a 45-minute interview uses roughly ₹20-35), then create a key. ",
+            h("a", { href: "https://dashboard.sarvam.ai", target: "_blank", rel: "noopener", style: "color:var(--primary-2)" }, "Get a key ↗"))),
+          s.sarvam_key_set ? h("button", { class: "btn btn-sm btn-ghost", onclick: async () => { set("sarvam_key", ""); await saveAll(true); toast("Sarvam key removed."); paintVoice(); } }, "Remove") : null),
+        h("div", { class: "row mt" }, sarvamKey, h("button", { class: "btn btn-sm btn-primary", onclick: async () => { await saveAll(); paintVoice(); } }, "Save")),
+        s.sarvam_key_set ? h("div", { class: "grid g2 mt" },
+          h("div", { class: "field" }, h("label", {}, "Male interviewers"), select("sarvam_voice_male", SARVAM_SPEAKERS.map((n) => [n, n[0].toUpperCase() + n.slice(1)]), `Recommended (${SARVAM_DEFAULT.male[0].toUpperCase() + SARVAM_DEFAULT.male.slice(1)})`)),
+          h("div", { class: "field" }, h("label", {}, "Female interviewers"), select("sarvam_voice_female", SARVAM_SPEAKERS.map((n) => [n, n[0].toUpperCase() + n.slice(1)]), `Recommended (${SARVAM_DEFAULT.female[0].toUpperCase() + SARVAM_DEFAULT.female.slice(1)})`))) : null));
+    }
+    if (effective === "groq") {
+      parts.push(h("div", { class: "notice mt" }, icon("info"), h("span", {}, "Uses your Groq key. Groq asks you to accept the voice model's terms once: ",
+        h("a", { href: GROQ_TERMS_URL, target: "_blank", rel: "noopener" }, "open Groq's playground ↗"), " and accept them. These voices are very expressive but have an American accent.")),
+        h("div", { class: "grid g2 mt" },
+          h("div", { class: "field" }, h("label", {}, "Male interviewers"), select("groq_voice_male", GROQ_VOICES.male.map((n) => [n, n[0].toUpperCase() + n.slice(1)]), "Automatic")),
+          h("div", { class: "field" }, h("label", {}, "Female interviewers"), select("groq_voice_female", GROQ_VOICES.female.map((n) => [n, n[0].toUpperCase() + n.slice(1)]), "Automatic"))));
+    }
+    if (effective === "device") {
+      if (robotic) parts.push(h("div", { class: "notice mt" }, icon("info"), h("span", {}, IS_IOS
+        ? "This iPhone only has basic voices. For a natural one: Settings → Accessibility → Spoken Content → Voices → English → India → download Rishi or Isha (Enhanced), then reopen Saksham."
+        : /Android/.test(navigator.userAgent) ? "For the most natural voice: Android Settings → Speech / Text-to-speech output → Google engine → Install voice data → English (India), and pick a high-quality voice."
+          : "This browser only has basic voices, which sound robotic. Open Saksham in Microsoft Edge: it has natural Indian-English voices (Prabhat, Neerja). Or use Sarvam above.")));
+      const label = (v) => `${v.name} (${v.lang})${voiceQuality(v) >= 30 ? " · natural" : voiceQuality(v) < 10 ? " · robotic" : ""}`;
+      const voiceSel = (key, gender) => h("div", { class: "field" }, h("label", {}, gender === "male" ? "Male interviewers" : "Female interviewers"),
+        select(key, voices.map((v) => [v.name, label(v)]), "Automatic (most natural voice)"));
+      parts.push(h("div", { class: "grid g2 mt" }, voiceSel("voice_male", "male"), voiceSel("voice_female", "female")));
+    }
+    parts.push(
+      h("div", { class: "row row-wrap mt", style: "gap:10px" }, playBtn("male", "Play a male interviewer"), playBtn("female", "Play a female interviewer")),
+      h("div", { class: "field mt" }, h("label", {}, `Speaking rate · ${(+s.speech_rate).toFixed(2)}×`),
+        h("input", { type: "range", min: 0.8, max: 1.3, step: 0.05, value: s.speech_rate, oninput: (e) => { set("speech_rate", +e.target.value); e.target.previousSibling.textContent = `Speaking rate · ${(+e.target.value).toFixed(2)}×`; }, onchange: () => saveAll(true) })));
+    voiceCard.replaceChildren(...parts);
+  }
+  paintVoice();
 
   return h("div", { class: "page page-narrow" },
     h("div", { class: "page-head" }, h("div", {}, h("div", { class: "eyebrow" }, "Settings"), h("h1", {}, "Settings"),
@@ -87,23 +146,7 @@ export async function render() {
       h("div", { class: "mt" }, provWrap),
       h("div", { class: "row mt", style: "justify-content:flex-end" }, h("button", { class: "btn btn-primary", onclick: () => saveAll() }, icon("check"), "Save keys"))),
 
-    h("div", { class: "card mt" }, h("h3", {}, "Interviewer voice"),
-      h("div", { class: "field mt" }, h("label", {}, "Voices"),
-        h("div", { class: "row row-wrap", style: "gap:10px" },
-          h("button", { class: "btn btn-sm", onclick: async (e) => {
-            const b = e.currentTarget; b.disabled = true; unlockAudio();
-            const text = "Hello, good evening. Am I audible? Please introduce yourself, and then we'll go to your projects.";
-            await speak(text, { gender: "male", persona: "rajesh", voiceName: s.voice_male, rate: s.speech_rate });
-            b.disabled = false;
-          } }, icon("volume"), "Play sample")),
-        h("span", { class: "hint" }, "The interviewers use this device's own voices. The most natural Indian-English ones: Microsoft Edge on Windows or Mac (Prabhat, Neerja Online), iPhone and iPad (Rishi), Android (Google's English India voices).")),
-      !hasIndian ? h("div", { class: "notice mt" }, icon("info"), h("span", {}, IS_IOS
-        ? "No Indian-English voice on this iPhone yet. Add one: Settings → Accessibility → Spoken Content → Voices → English → India (Rishi), then reopen Saksham."
-        : /Android/.test(navigator.userAgent) ? "No Indian-English voice found. Install it: Android Settings → Speech / Text-to-speech output → Google engine → Install voice data → English (India)."
-          : "No Indian-English voice found in this browser. Microsoft Edge has natural ones (Neerja, Prabhat); on Windows you can also add 'English (India)' under Settings → Time & language → Speech.")) : null,
-      h("div", { class: "grid g2 mt" }, voiceSel("voice_male", "male"), voiceSel("voice_female", "female")),
-      h("div", { class: "field mt" }, h("label", {}, `Speaking rate · ${(+s.speech_rate).toFixed(2)}×`),
-        h("input", { type: "range", min: 0.8, max: 1.3, step: 0.05, value: s.speech_rate, oninput: (e) => { set("speech_rate", +e.target.value); e.target.previousSibling.textContent = `Speaking rate · ${(+e.target.value).toFixed(2)}×`; }, onchange: () => saveAll(true) }))),
+    voiceCard,
 
     h("div", { class: "card mt" }, h("h3", {}, "Your voice (speech-to-text)"),
       h("div", { class: "field mt" }, h("label", {}, "Recogniser"),

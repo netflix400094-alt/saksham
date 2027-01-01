@@ -1,7 +1,7 @@
 // A full interview loop: several rounds on separate calls, with a hire / no-hire decision after each one, the way
 // a top firm runs it (technical 1 -> technical 2 -> managerial -> HR and offer).
 import * as store from "./store.js";
-import { LOOP_ROUNDS, ROUNDS } from "./catalog.js";
+import { COMPANIES, DOMAINS, LOOP_ROUNDS, ROUNDS } from "./catalog.js";
 import { newId, now } from "./util.js";
 
 export const PASS_SCORE = 57; // "Lean Hire" and above go through
@@ -15,8 +15,11 @@ export async function create(cfg) {
 
 /** A different interviewer for each round, like a real loop: fundamentals first, then the deep-diver. */
 export function leadFor(cfg, rnd) {
-  if (rnd === "tech1") return cfg.domain === "adas" ? "kavitha" : cfg.company === "startup" ? "arjun" : "venkatesh";
-  return { tech2: "rajesh", managerial: "priya", hr: "sneha" }[rnd] || "auto";
+  const leads = DOMAINS[cfg.domain]?.leads || {};
+  const t1 = COMPANIES[cfg.company]?.startup ? "arjun" : leads.tech1 || "venkatesh";
+  if (rnd === "tech1") return t1;
+  if (rnd === "tech2") return leads.tech2 && leads.tech2 !== t1 ? leads.tech2 : t1 === "rajesh" ? "venkatesh" : "rajesh";
+  return { managerial: "priya", hr: "sneha" }[rnd] || "auto";
 }
 
 /** The config for the loop's current round; HR's offer room depends on how the earlier rounds went. */

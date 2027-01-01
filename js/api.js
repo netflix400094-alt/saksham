@@ -6,14 +6,14 @@ import * as store from "./core/store.js";
 import * as loopsCore from "./core/loops.js";
 import * as resume from "./core/resume.js";
 import { allQuestions, loadBanks, topics } from "./core/bank.js";
-import { DOMAINS, catalog } from "./core/catalog.js";
+import { DOMAINS, catalog, familyOf } from "./core/catalog.js";
 import { createSession, endSession, joinCall, progress, publicSession, start, turn } from "./core/engine.js";
 import { PROVIDER_LABELS, activeProvider, availableProviders, chatJson, testProvider, transcribe, whisperAvailable } from "./core/llm.js";
 import { buildReport } from "./core/report.js";
 import { SECRET_FIELDS, forget, loadProfile, loadSettings, publicSettings, saveProfile, saveSettings } from "./core/settings.js";
 import { escapeRe, now } from "./core/util.js";
 
-export const VERSION = "3.1.0";
+export const VERSION = "3.2.0";
 
 // ------------------------------------------------------------------ start-up
 
@@ -207,10 +207,10 @@ export const api = {
   bank: wrap(async (domain) => (domain ? allQuestions(domain) : allQuestions()).map((q) =>
     Object.fromEntries(["id", "domain", "topic", "lv", "d", "type", "q", "code", "kp", "fu", "ans"].map((k) => [k, q[k] ?? null])))),
   stats: wrap(stats),
-  stt: wrap(async (blob) => {
+  stt: wrap(async (blob, domain = "") => {
     if (!blob || blob.size < 1200) return { text: "" };
     const name = ((await loadProfile()).name || "").trim();
-    let text = await transcribe(blob, name ? `My name is ${name}` : "");
+    let text = await transcribe(blob, name ? `My name is ${name}` : "", familyOf(domain));
     for (const part of name.split(/\s+/)) if (part.length >= 3) text = text.replace(new RegExp(`\\b${escapeRe(part)}\\b`, "gi"), part);
     return { text };
   }),

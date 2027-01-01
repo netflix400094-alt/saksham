@@ -1,8 +1,9 @@
 // HR offer negotiation: the hidden salary band and policy HR negotiates within, number parsing, the negotiation
 // summary and the offer letter. Figures are rough 2026 Indian market CTC bands (lakhs per annum) for embedded /
-// robotics / ADAS engineers: practice numbers, not salary advice. Typical switch hikes reported by candidates:
+// robotics / ADAS engineers, bioinformatics and life-sciences roles, data scientists and software engineers: practice
+// numbers, not salary advice. Typical switch hikes reported by candidates:
 // 20-35% for a like-for-like move, asks of 30-50% in a tight market.
-import { LEVELS } from "./catalog.js";
+import { LEVELS, designationFor } from "./catalog.js";
 import { g } from "./util.js";
 
 // CTC bands in LPA by company archetype and level (Fresher, Junior, Mid, Senior, Lead)
@@ -13,9 +14,19 @@ const BANDS = {
   twowheeler: [[6, 10], [9, 15], [14, 25], [22, 38], [32, 52]],
   startup: [[6, 12], [10, 18], [16, 30], [26, 45], [40, 70]],
   gcc: [[9, 16], [13, 24], [20, 38], [32, 58], [48, 85]],
+  genomics: [[3.5, 6], [5, 9], [8, 15], [14, 24], [22, 35]],
+  bioit: [[4, 7.5], [6.5, 12], [11, 20], [18, 30], [28, 42]],
+  biopharma: [[4.5, 8], [7, 12], [11, 20], [18, 32], [28, 45]],
+  healthanalytics: [[6, 11], [9, 16], [15, 26], [24, 40], [36, 58]],
+  research: [[3, 4.6], [3.6, 5.6], [5, 8], [7, 11], [10, 15]],
+  consumertech: [[12, 24], [18, 34], [30, 55], [48, 80], [70, 120]],
+  analytics: [[5, 9], [8, 14], [12, 22], [20, 35], [30, 50]],
+  bigtech: [[16, 32], [24, 42], [38, 68], [58, 98], [85, 150]],
+  itservices: [[3.5, 6.5], [5, 9], [8, 14], [13, 22], [20, 32]],
+  techstartup: [[8, 16], [12, 24], [20, 40], [35, 60], [50, 85]],
 };
-const VARIABLE = { services: 6, tier1: 10, oem: 8, twowheeler: 10, startup: 0, gcc: 12 };
-const JOINING_BONUS = { services: 0.5, tier1: 1.0, oem: 0.5, twowheeler: 1.0, startup: 1.5, gcc: 2.0 };
+const VARIABLE = { services: 6, tier1: 10, oem: 8, twowheeler: 10, startup: 0, gcc: 12, genomics: 8, bioit: 8, biopharma: 10, healthanalytics: 12, research: 0, consumertech: 10, analytics: 10, bigtech: 15, itservices: 6, techstartup: 0 };
+const JOINING_BONUS = { services: 0.5, tier1: 1.0, oem: 0.5, twowheeler: 1.0, startup: 1.5, gcc: 2.0, genomics: 0.5, bioit: 0.5, biopharma: 1.0, healthanalytics: 1.5, research: 0, consumertech: 3.0, analytics: 1.0, bigtech: 5.0, itservices: 0.3, techstartup: 1.5 };
 const BUYOUT = {
   services: "No notice buyout. Ask them to negotiate early release; 90 days is acceptable if they can't.",
   tier1: "The company can reimburse up to 50% of a notice buyout, paid as a joining bonus, only if they join within 45 days.",
@@ -23,6 +34,16 @@ const BUYOUT = {
   twowheeler: "The company wants them within 45 days and can reimburse a buyout up to 1 lakh as a joining bonus.",
   startup: "The team needs them fast: joining in 30 days or less is worth up to 1.5 lakhs joining bonus.",
   gcc: "Can reimburse a notice buyout up to 2 lakhs as a joining bonus; prefers joining within 60 days.",
+  genomics: "No buyout. The lab needs them within 30-45 days; 60 is the most it can wait.",
+  bioit: "No buyout; 60 days is acceptable, earlier is preferred for a client project starting soon.",
+  biopharma: "No buyout. 60-90 days is acceptable; relocation support of up to 50,000 rupees.",
+  healthanalytics: "Can reimburse a notice buyout up to 1.5 lakhs as a joining bonus; prefers joining within 60 days.",
+  research: "A fixed stipend as per DBT/DST norms: there is no room to negotiate the amount. The post needs joining within 30 days; HRA follows the institute's rules.",
+  consumertech: "Can reimburse a notice buyout up to 3 lakhs as a joining bonus if they join within 45 days.",
+  analytics: "No buyout. Prefers joining within 30-45 days; 60 days only for a strong candidate.",
+  bigtech: "Can pay a notice buyout through the sign-on bonus; prefers joining within 60 days.",
+  itservices: "No buyout. 60-90 days is fine; freshers join as per the batch date.",
+  techstartup: "The team needs them fast: joining in 30 days or less is worth up to 1.5 lakhs joining bonus.",
 };
 
 export const half = (x) => Math.round(x * 2) / 2;
@@ -37,7 +58,7 @@ export function policy(level, company, perf = null) {
   return {
     band: [lo, hi], first_hike: first, max_hike: stretch, variable_pct: VARIABLE[company] ?? 8,
     joining_bonus_max: JOINING_BONUS[company] ?? 1.0, buyout: BUYOUT[company] || "", perf: Math.round(perf),
-    perf_note: note, esops: company === "startup",
+    perf_note: note, esops: company === "startup" || company === "techstartup",
   };
 }
 
@@ -79,8 +100,14 @@ export function policyText(p) {
 const UNIT_AFTER = /^\s*(%|percent|days?|months?|weeks?|years?|yrs?|lakhs?|lacs?|lpa|l\b|k\b|crore|thousand)/;
 
 /** Money figures in LPA from spoken text: '12.5 lakhs', '18 LPA', '1,20,000 per month' etc. */
+const NUM_WORDS = { one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10, eleven: 11, twelve: 12,
+  thirteen: 13, fourteen: 14, fifteen: 15, sixteen: 16, seventeen: 17, eighteen: 18, nineteen: 19, twenty: 20, thirty: 30, forty: 40, fifty: 50 };
+
 export function amounts(text) {
-  const t = String(text || "").toLowerCase().replace(/,/g, "");
+  // "five lakh", "five and a half lakhs", "twelve point five lakhs" -> digits
+  const t = String(text || "").toLowerCase().replace(/,/g, "")
+    .replace(new RegExp(`\\b(${Object.keys(NUM_WORDS).join("|")})(?:[ -](one|two|three|four|five|six|seven|eight|nine))?( and a half| point five| point two five| point seven five)?(?= (?:lakhs?|lacs?|lpa)\\b)`, "g"),
+      (m, w, u, frac) => String(NUM_WORDS[w] + (u ? NUM_WORDS[u] : 0) + ({ " and a half": 0.5, " point five": 0.5, " point two five": 0.25, " point seven five": 0.75 }[frac] || 0)));
   const out = [];
   for (const m of t.matchAll(/(\d{5,8})\s*(per month|a month|monthly|pm)?/g)) {
     const v = parseFloat(m[1]);
@@ -182,7 +209,7 @@ export function letter(s, rep) {
   const ref = `${abbr}/TA/${today.getFullYear()}/${(parseInt(s.id.slice(-4), 16) % 9000) + 1000}`;
   const rows = [["Basic salary", basic], ["House rent allowance", hra], ["Special allowance", special], ["Employer PF contribution", pf], ["Gratuity", grat]];
   return {
-    ref, date: fmtDate(today), company: s.company_name, candidate: s.candidate.name, designation: LEVELS[cfg.level].designation,
+    ref, date: fmtDate(today), company: s.company_name, candidate: s.candidate.name, designation: designationFor(cfg.level, cfg.domain),
     role: cfg.role, location: prof.location || "Bengaluru",
     rows: rows.map(([label, v]) => ({ label, annual: inr(v), monthly: inr(v / 12) })),
     fixed: inr(fixed), fixed_monthly: inr(fixed / 12), variable: vari ? inr(vari) : null, variable_pct: p.variable_pct,

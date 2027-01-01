@@ -1,8 +1,8 @@
 // Question banks and the interview-plan builder.
-import { ROUNDS } from "./catalog.js";
+import { ROUNDS, familyOf } from "./catalog.js";
 import { makeRng } from "./util.js";
 
-const BANK_FILES = ["embedded", "robotics", "adas", "coding", "hr_managerial"];
+const BANK_FILES = ["embedded", "robotics", "adas", "bio", "datasci", "software", "coding", "hr_managerial"];
 let banks = null;
 
 export async function loadBanks() {
@@ -25,7 +25,7 @@ export function allQuestions(domain = null) {
   const b = banks || {};
   if (domain == null) return Object.entries(b).flatMap(([d, qs]) => qs.map((q) => withDomain(q, d)));
   const out = (b[domain] || []).map((q) => withDomain(q, domain));
-  if (["embedded", "robotics", "adas"].includes(domain)) out.push(...(b.coding || []).filter((q) => (q.domains || []).includes(domain)).map((q) => withDomain(q, "coding")));
+  if (domain !== "coding" && domain !== "common") out.push(...(b.coding || []).filter((q) => (q.domains || []).includes(domain)).map((q) => withDomain(q, "coding")));
   return out;
 }
 
@@ -68,6 +68,16 @@ const COMPANY_TOPIC_BOOST = {
   twowheeler: ["ARAS (two-wheelers)", "Power & reliability", "Indian context", "Actuators", "Debugging", "Bootloaders & updates"],
   startup: ["System design", "Debugging", "Planning", "SLAM & localisation", "Autonomy architecture", "ROS 2"],
   gcc: ["Embedded C", "Interrupts & MCU", "State estimation", "Sensor fusion", "C++ for robotics", "OS concepts", "Puzzles & aptitude", "Computer architecture"],
+  genomics: ["Molecular biology & genetics", "Variant calling & interpretation", "NGS technology", "Linux & pipelines", "Troubleshooting"],
+  bioit: ["Python & R for biology", "Linux & pipelines", "RNA-seq & expression", "Databases & SQL", "Pipeline design", "Big data tools"],
+  biopharma: ["Structural bioinformatics & drug discovery", "Biostatistics", "RNA-seq & expression", "ML on biological data", "Molecular biology & genetics"],
+  healthanalytics: ["Biostatistics", "Statistics & probability", "SQL & data wrangling", "ML on biological data", "Experimentation & A/B tests", "Databases & SQL"],
+  research: ["Molecular biology & genetics", "Biostatistics", "RNA-seq & expression", "Single-cell & multi-omics", "Genome assembly & metagenomics", "ML on biological data"],
+  consumertech: ["Experimentation & A/B tests", "ML system design", "Product & business sense", "Data structures & algorithms", "System design", "Databases & SQL"],
+  analytics: ["SQL & data wrangling", "Statistics & probability", "Product & business sense", "Classical ML", "Puzzles & aptitude"],
+  bigtech: ["Data structures & algorithms", "System design", "ML system design", "Classical ML", "OS & concurrency", "Puzzles & aptitude"],
+  itservices: ["OOP & design", "DBMS & SQL", "Java & language basics", "OS & concurrency", "Computer networks", "Output prediction", "Puzzles & aptitude"],
+  techstartup: ["System design", "Troubleshooting", "ML system design", "Backend & APIs", "Product & business sense", "Pipeline design"],
 };
 
 function pick(pool, n, { level, difficulty, company, focus, avoid, kinds = null, rng, used }) {
@@ -81,7 +91,7 @@ function pick(pool, n, { level, difficulty, company, focus, avoid, kinds = null,
     const qtype = q.type || "q";
     if (kinds && !kinds.includes(qtype)) continue;
     // puzzles only turn up where firms actually ask them (semiconductor / MNC R&D centres)
-    if (q.topic === "Puzzles & aptitude" && company !== "gcc" && company !== "services") continue;
+    if (q.topic === "Puzzles & aptitude" && !["gcc", "services", "bigtech", "itservices", "analytics"].includes(company)) continue;
     let score = 3.0 - Math.abs((q.d || 1) - target) * 1.4;
     if (boost.includes(q.topic)) score += 0.8;
     if (focus.length && (focus.includes(q.topic) || focus.includes(q.id))) score += 3.0;
@@ -108,7 +118,8 @@ function pick(pool, n, { level, difficulty, company, focus, avoid, kinds = null,
 }
 
 /** Offline resume questions built from the profile's projects (the AI replaces these with sharper ones). */
-export function resumeItems(profile, n, rng) {
+export function resumeItems(profile, n, rng, domain = "embedded") {
+  const fam = familyOf(domain);
   const projects = (profile.projects || []).filter((p) => p.name);
   if (!projects.length) {
     return [item("resume", null, {
@@ -121,13 +132,24 @@ export function resumeItems(profile, n, rng) {
   const templates = [
     ["Walk me through your project '{name}'. What problem did it solve, what was the architecture, and what exactly did you do yourself?",
       ["problem and requirements", "architecture / data flow explained clearly", "own contribution", "key technical decisions with reasons", "results / numbers"],
-      ["Why did you choose that approach over the alternatives?", "What numbers can you give me: rates, latencies, accuracy, current, memory?"]],
+      ["Why did you choose that approach over the alternatives?", { auto: "What numbers can you give me: rates, latencies, accuracy, current, memory?", bio: "How many samples, what depth or data size, and what result did you actually get?", data: "What was the metric, the baseline, and how much did you move it?", software: "What scale did it handle: users, requests per second, latency, data size?" }[fam]]],
     ["In '{name}', what was the toughest bug or failure you faced, and how did you find the root cause?",
       ["specific symptom described", "systematic debugging steps", "tools/measurements used", "root cause clearly stated", "fix and how it was verified", "lesson learned"],
       ["How did you prove the fix actually worked?", "How would you catch this kind of bug earlier next time?"]],
-    ["If '{name}' had to go into production for real customers in India, what would you change or add?",
-      ["reliability / robustness concerns", "testing and validation plan", "cost and manufacturability", "safety or failure handling", "environment (heat, dust, power quality)"],
-      ["What is the first thing that would fail in the field?"]],
+    ...({
+      auto: [["If '{name}' had to go into production for real customers in India, what would you change or add?",
+        ["reliability / robustness concerns", "testing and validation plan", "cost and manufacturability", "safety or failure handling", "environment (heat, dust, power quality)"],
+        ["What is the first thing that would fail in the field?"]]],
+      bio: [["If a lab wanted to run '{name}' on hundreds of new samples every month, or publish it, what would you change?",
+        ["reproducibility (workflow manager, containers, versions)", "QC checks and thresholds", "statistics: replicates, batch effects, multiple testing", "compute and storage at scale", "validation on an independent dataset"],
+        ["What's the weakest part of the analysis that a reviewer would attack first?"]]],
+      data: [["If '{name}' had to run in production for millions of users, what would you change?",
+        ["data pipeline and freshness", "offline versus online metrics, A/B test", "monitoring for drift", "latency and cost of serving", "failure handling and fallbacks"],
+        ["How would you know the model has gone stale?"]]],
+      software: [["If '{name}' suddenly had a hundred times more users, what would break first, and how would you fix it?",
+        ["identify the bottleneck (database, single server, synchronous calls)", "caching, indexing, horizontal scaling", "queues for slow work", "monitoring and alerts", "testing and safe deploys"],
+        ["How would you find the bottleneck before users complain?"]]],
+    }[fam]),
   ];
   const out = [];
   for (let i = 0; i < n; i++) {
@@ -198,13 +220,13 @@ export function buildPlan(cfg, profile, avoid = {}, seed = null) {
     plan.push(...pick(pool, n(2), { ...kw, kinds: ["q"], difficulty: "easy" }).map((q) => item("question", q)));
   } else if (rnd === "tech1") {
     plan.push(item("intro", common["hr-intro"]));
-    plan.push(...resumeItems(profile, 1, rng));
+    plan.push(...resumeItems(profile, 1, rng, domain));
     const core = pick(pool, n(5), { ...kw, kinds: ["q"] });
     const outq = pick(outputPool(), 1, { ...kw, kinds: ["output"] });
     plan.push(...core.slice(0, 3).map((q) => item("question", q)), ...outq.map((q) => item("output", q)), ...core.slice(3).map((q) => item("question", q)));
   } else if (rnd === "tech2") {
     plan.push(item("intro", common["hr-intro"], { q: "Give me a quick introduction, and then we'll go deep into your projects." }));
-    plan.push(...resumeItems(profile, n(2), rng));
+    plan.push(...resumeItems(profile, n(2), rng, domain));
     plan.push(...pick(pool, n(3), { ...kw, kinds: ["q"], difficulty: difficulty !== "easy" ? "hard" : "standard" }).map((q) => item("question", q)));
     plan.push(...pick(pool, 1, { ...kw, kinds: ["design"] }).map((q) => item("design", q)));
     plan.push(...pick(pool, 1, { ...kw, kinds: ["debug"] }).map((q) => item("debug", q)));
@@ -226,7 +248,7 @@ export function buildPlan(cfg, profile, avoid = {}, seed = null) {
   } else if (rnd === "full") {
     // one sitting, like many top-firm drives: the technical lead first, then HR joins the same call
     plan.push(item("intro", common["hr-intro"]));
-    plan.push(...resumeItems(profile, n(2), rng));
+    plan.push(...resumeItems(profile, n(2), rng, domain));
     const core = pick(pool, n(3), { ...kw, kinds: ["q"] });
     const outq = pick(outputPool(), 1, { ...kw, kinds: ["output"] });
     plan.push(...core.slice(0, 2).map((q) => item("question", q)), ...outq.map((q) => item("output", q)), ...core.slice(2).map((q) => item("question", q)));
@@ -244,6 +266,25 @@ export function buildPlan(cfg, profile, avoid = {}, seed = null) {
   if (rnd !== "coding") plan.push(item("candidate_qs", common["hr-questions-for-us"], { who: hrLed ? "hr" : "lead" }));
   plan.push(item("close", null, { topic: "Closing", who: hrLed ? "hr" : "lead" }));
   plan.forEach((it, i) => { it.id = `p${i}`; it.who ||= "lead"; });
+  if (level === 0) freshen(plan, rng);
   budget(plan, minutes);
   return plan;
+}
+
+/** Freshers have no job to switch from and no CTC: ask what campus and first-job interviews ask instead. */
+function freshen(plan, rng) {
+  for (const it of plan) {
+    if (it.qid === "hr-why-switch") Object.assign(it, {
+      q: "You're just finishing your studies. Why do you want to join industry now, rather than go for higher studies?",
+      kp: ["clear reason for choosing industry", "what they want to learn or build in the first two years", "link to the role and the company", "honest about long-term plans (a PhD later is fine if stated)", "not just 'for the money'"],
+      fu: ["Where do you see yourself in three years?", "If you got a PhD admit next year, would you leave?"],
+    });
+    if (it.kind === "ctc") Object.assign(it, {
+      q: "Since you're a fresher, let's talk about salary. What are you expecting for this role?",
+      kp: ["gives a specific, researched expectation (a range is fine)", "aware of the typical fresher range for this role and city", "doesn't inflate the internship stipend into a CTC", "flexible without underselling"],
+    });
+    if (it.qid === "hr-notice") Object.assign(it, { q: "When can you join? Are your final exams or project submission still pending?" });
+  }
+  const gap = plan.findIndex((it) => it.qid === "hr-gap");
+  if (gap >= 0) plan.splice(gap, 1);
 }

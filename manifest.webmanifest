@@ -1,7 +1,7 @@
 {
   "name": "Saksham · Mock interviews",
   "short_name": "Saksham",
-  "description": "Realistic Indian-style mock interviews for Embedded, Robotics and ADAS/ARAS roles: resume-driven technical rounds, HR and CTC negotiation.",
+  "description": "Realistic Indian-style mock interviews for embedded, robotics, ADAS, bioinformatics, data science and software roles: resume-driven technical rounds, HR and CTC negotiation.",
   "id": "./",
   "start_url": "./#/",
   "scope": "./",

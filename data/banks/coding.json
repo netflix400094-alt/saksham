@@ -337,7 +337,9 @@
    "domains": [
     "embedded",
     "robotics",
-    "adas"
+    "adas",
+    "software",
+    "datasci"
    ],
    "q": "An array holds numbers 1 to n with exactly one number missing. Find the missing number in O(n) time and O(1) space.",
    "kp": [
@@ -499,7 +501,8 @@
    "domains": [
     "embedded",
     "robotics",
-    "adas"
+    "adas",
+    "software"
    ],
    "q": "Given a sorted array, remove the duplicates in place and return the new length. Write it in C.",
    "kp": [
@@ -527,7 +530,8 @@
    "domains": [
     "embedded",
     "robotics",
-    "adas"
+    "adas",
+    "software"
    ],
    "q": "How do you detect a loop in a singly linked list without extra memory? Write the function, and then tell me how to find where the loop starts.",
    "kp": [
@@ -638,7 +642,9 @@
    "domains": [
     "embedded",
     "robotics",
-    "adas"
+    "adas",
+    "software",
+    "datasci"
    ],
    "q": "A quick puzzle. Four people must cross a bridge at night with one torch. At most two cross at a time, and a pair moves at the slower person's speed. They take 1, 2, 5 and 10 minutes. What is the minimum total time? Think aloud.",
    "kp": [
@@ -665,7 +671,10 @@
    "domains": [
     "embedded",
     "robotics",
-    "adas"
+    "adas",
+    "software",
+    "datasci",
+    "bio"
    ],
    "q": "How many squares are there on a standard chessboard? Not 64. Explain how you count them.",
    "kp": [
@@ -679,6 +688,508 @@
     "How many rectangles are there?"
    ],
    "ans": "204. A k by k square can start in (9 - k) positions along each side, so there are (9 - k) squared of them: 64 one-by-one, 49 two-by-two, down to 1 eight-by-eight. The sum of the squares from 1 to 8 is 8 times 9 times 17 divided by 6, which is 204."
+  },
+  {
+   "id": "code-gc-window",
+   "topic": "Python for sequences",
+   "type": "code",
+   "lv": [
+    0,
+    3
+   ],
+   "d": 1,
+   "domains": [
+    "bio"
+   ],
+   "q": "Write a Python function that takes a DNA sequence and a window size, and returns the GC content of every sliding window. Make it efficient for a whole bacterial genome.",
+   "kp": [
+    "count G and C per window",
+    "naive recount per window is O(n times w)",
+    "sliding update: add the entering base, remove the leaving one, O(n)",
+    "handle lowercase and N",
+    "return a list or generator of fractions"
+   ],
+   "fu": [
+    "How would you handle N bases in the window?",
+    "How would you find regions with GC above 60%?"
+   ],
+   "ans": "def gc_windows(seq, w):\n    seq = seq.upper()\n    gc = sum(1 for b in seq[:w] if b in 'GC')\n    out = [gc / w]\n    for i in range(w, len(seq)):\n        gc += (seq[i] in 'GC') - (seq[i - w] in 'GC')\n        out.append(gc / w)\n    return out\nO(n) instead of recounting every window."
+  },
+  {
+   "id": "code-revcomp-kmer",
+   "topic": "Python for sequences",
+   "type": "code",
+   "lv": [
+    0,
+    3
+   ],
+   "d": 2,
+   "domains": [
+    "bio"
+   ],
+   "q": "Write Python to count all k-mers in a set of reads, treating a k-mer and its reverse complement as the same (canonical k-mers). Return the 10 most common.",
+   "kp": [
+    "reverse complement with str.maketrans and slicing",
+    "canonical k-mer = lexicographically smaller of k-mer and its reverse complement",
+    "Counter for counting, most_common(10)",
+    "skip k-mers containing N",
+    "memory: for large k and many reads, consider a hash of integer-encoded k-mers or tools like Jellyfish"
+   ],
+   "fu": [
+    "Why do we use canonical k-mers?",
+    "How much memory would 31-mers of a human genome need?"
+   ],
+   "ans": "from collections import Counter\nCOMP = str.maketrans('ACGT', 'TGCA')\ndef top_kmers(reads, k, n=10):\n    c = Counter()\n    for r in reads:\n        r = r.upper()\n        for i in range(len(r) - k + 1):\n            km = r[i:i + k]\n            if 'N' in km: continue\n            rc = km.translate(COMP)[::-1]\n            c[min(km, rc)] += 1\n    return c.most_common(n)\nCanonical because a read can come from either strand."
+  },
+  {
+   "id": "code-fasta-parse",
+   "topic": "Python for sequences",
+   "type": "code",
+   "lv": [
+    0,
+    2
+   ],
+   "d": 1,
+   "domains": [
+    "bio"
+   ],
+   "q": "Write a Python generator that parses a FASTA file and yields (header, sequence) pairs, without loading the whole file into memory.",
+   "kp": [
+    "read line by line",
+    "header lines start with '>'",
+    "join sequence lines (list then join, not string +=)",
+    "yield the last record at end of file",
+    "strip newlines; handle empty lines"
+   ],
+   "fu": [
+    "Why is string concatenation in a loop slow?",
+    "How would you handle a gzipped file?"
+   ],
+   "ans": "def read_fasta(path):\n    header, parts = None, []\n    with open(path) as f:\n        for line in f:\n            line = line.strip()\n            if not line: continue\n            if line.startswith('>'):\n                if header is not None: yield header, ''.join(parts)\n                header, parts = line[1:], []\n            else:\n                parts.append(line)\n    if header is not None: yield header, ''.join(parts)"
+  },
+  {
+   "id": "code-overlap",
+   "topic": "Intervals",
+   "type": "code",
+   "lv": [
+    0,
+    3
+   ],
+   "d": 2,
+   "domains": [
+    "bio",
+    "software"
+   ],
+   "q": "You have a list of gene intervals (chromosome, start, end). Write a function that merges overlapping intervals on each chromosome.",
+   "kp": [
+    "group by chromosome",
+    "sort by start",
+    "merge when next start is at most current end",
+    "O(n log n) for the sort",
+    "define whether touching intervals merge (half-open coordinates, BED is 0-based)"
+   ],
+   "fu": [
+    "How would you answer 'which genes overlap this SNP' for millions of queries?",
+    "What's the difference between BED and GFF coordinates?"
+   ],
+   "ans": "from collections import defaultdict\ndef merge(intervals):\n    by = defaultdict(list)\n    for c, s, e in intervals: by[c].append((s, e))\n    out = []\n    for c, iv in by.items():\n        iv.sort()\n        cs, ce = iv[0]\n        for s, e in iv[1:]:\n            if s <= ce: ce = max(ce, e)\n            else: out.append((c, cs, ce)); cs, ce = s, e\n        out.append((c, cs, ce))\n    return out\nFor many point queries use an interval tree or sorted starts with binary search."
+  },
+  {
+   "id": "code-edit-distance",
+   "topic": "Dynamic programming",
+   "type": "code",
+   "lv": [
+    1,
+    4
+   ],
+   "d": 2,
+   "domains": [
+    "bio",
+    "software"
+   ],
+   "q": "Write a function to compute the edit distance between two sequences, with insertions, deletions and substitutions each costing 1.",
+   "kp": [
+    "DP table of size (m+1) by (n+1)",
+    "base cases: first row and column are 0..n and 0..m",
+    "cell = min(delete, insert, substitute or match)",
+    "O(m times n) time, can reduce space to two rows",
+    "link to sequence alignment (Needleman-Wunsch with scores)"
+   ],
+   "fu": [
+    "How would you get the actual alignment, not just the distance?",
+    "How does this relate to Needleman-Wunsch?"
+   ],
+   "ans": "def edit(a, b):\n    prev = list(range(len(b) + 1))\n    for i, ca in enumerate(a, 1):\n        cur = [i]\n        for j, cb in enumerate(b, 1):\n            cur.append(min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (ca != cb)))\n        prev = cur\n    return prev[-1]\nO(mn) time, O(n) space; keep the full table and trace back for the alignment."
+  },
+  {
+   "id": "code-sql-topn",
+   "topic": "SQL",
+   "type": "code",
+   "lv": [
+    0,
+    3
+   ],
+   "d": 2,
+   "domains": [
+    "datasci",
+    "bio",
+    "software"
+   ],
+   "q": "On the pad, write an SQL query that returns the top 3 products by revenue in each category from an order_items table (order_id, product_id, category, price, quantity).",
+   "kp": [
+    "revenue = SUM(price * quantity) grouped by category and product",
+    "window function DENSE_RANK() OVER (PARTITION BY category ORDER BY revenue DESC)",
+    "filter rank <= 3 in an outer query",
+    "ties handled by DENSE_RANK or ROW_NUMBER choice",
+    "CTE for readability"
+   ],
+   "fu": [
+    "What changes if you want exactly 3 rows per category even with ties?",
+    "How would you add each product's share of category revenue?"
+   ],
+   "ans": "WITH rev AS (\n  SELECT category, product_id, SUM(price * quantity) AS revenue\n  FROM order_items GROUP BY category, product_id\n), r AS (\n  SELECT *, DENSE_RANK() OVER (PARTITION BY category ORDER BY revenue DESC) AS rk FROM rev\n)\nSELECT category, product_id, revenue FROM r WHERE rk <= 3;\nUse ROW_NUMBER for exactly three rows; share = revenue / SUM(revenue) OVER (PARTITION BY category)."
+  },
+  {
+   "id": "code-sql-streak",
+   "topic": "SQL",
+   "type": "code",
+   "lv": [
+    1,
+    4
+   ],
+   "d": 3,
+   "domains": [
+    "datasci"
+   ],
+   "q": "Write SQL to find users who logged in on at least 3 consecutive days, from a logins table (user_id, login_date). A user can log in many times a day.",
+   "kp": [
+    "deduplicate to one row per user per day",
+    "gaps-and-islands: login_date minus ROW_NUMBER() gives a constant for consecutive days",
+    "group by user and that key, count days >= 3",
+    "alternative: LAG twice",
+    "date arithmetic differs by database"
+   ],
+   "fu": [
+    "Explain why date minus row number works.",
+    "How would you get the longest streak per user?"
+   ],
+   "ans": "WITH d AS (SELECT DISTINCT user_id, login_date FROM logins),\ng AS (SELECT user_id, login_date,\n  login_date - ROW_NUMBER() OVER (PARTITION BY user_id ORDER BY login_date) * INTERVAL '1 day' AS grp FROM d)\nSELECT DISTINCT user_id FROM g GROUP BY user_id, grp HAVING COUNT(*) >= 3;\nConsecutive dates minus their row number give the same value, marking each streak."
+  },
+  {
+   "id": "code-pandas-funnel",
+   "topic": "pandas",
+   "type": "code",
+   "lv": [
+    0,
+    3
+   ],
+   "d": 2,
+   "domains": [
+    "datasci"
+   ],
+   "q": "Given a pandas DataFrame of events (user_id, event, timestamp) where event is one of visit, add_to_cart, checkout, purchase, compute the funnel: how many users reached each step and the conversion between steps.",
+   "kp": [
+    "users per step with groupby and nunique",
+    "strict funnel: a user counts at a step only if they did the earlier steps (and in order, if required)",
+    "conversion = step count over previous step count",
+    "handle duplicates and ordering by timestamp",
+    "present as a small table"
+   ],
+   "fu": [
+    "How would you enforce that steps happen in order in time?",
+    "How would you compare funnels between Android and iOS?"
+   ],
+   "ans": "steps = ['visit', 'add_to_cart', 'checkout', 'purchase']\nusers = None\nrows = []\nfor s in steps:\n    u = set(df.loc[df.event == s, 'user_id'])\n    users = u if users is None else users & u\n    rows.append((s, len(users)))\nf = pd.DataFrame(rows, columns=['step', 'users'])\nf['conv'] = f.users / f.users.shift(1)\nFor time order, take each user's first timestamp per step and require them to increase."
+  },
+  {
+   "id": "code-auc",
+   "topic": "ML from scratch",
+   "type": "code",
+   "lv": [
+    1,
+    4
+   ],
+   "d": 3,
+   "domains": [
+    "datasci"
+   ],
+   "q": "Without using scikit-learn, write a function that computes ROC-AUC from true labels and predicted scores.",
+   "kp": [
+    "AUC = probability a random positive scores higher than a random negative",
+    "sort by score; use ranks (Mann-Whitney U)",
+    "formula: (sum of positive ranks minus n_pos(n_pos+1)/2) / (n_pos times n_neg)",
+    "ties get average ranks",
+    "O(n log n)"
+   ],
+   "fu": [
+    "Why is AUC insensitive to class imbalance, and when is that a problem?",
+    "How would you handle ties in scores?"
+   ],
+   "ans": "def auc(y, s):\n    order = sorted(range(len(s)), key=lambda i: s[i])\n    ranks = [0] * len(s); i = 0\n    while i < len(order):\n        j = i\n        while j + 1 < len(order) and s[order[j + 1]] == s[order[i]]: j += 1\n        for k in range(i, j + 1): ranks[order[k]] = (i + j) / 2 + 1\n        i = j + 1\n    pos = sum(y); neg = len(y) - pos\n    r = sum(ranks[i] for i in range(len(y)) if y[i] == 1)\n    return (r - pos * (pos + 1) / 2) / (pos * neg)"
+  },
+  {
+   "id": "code-kmeans",
+   "topic": "ML from scratch",
+   "type": "code",
+   "lv": [
+    1,
+    4
+   ],
+   "d": 2,
+   "domains": [
+    "datasci",
+    "bio"
+   ],
+   "q": "Implement k-means clustering in NumPy. Then tell me how you'd choose k.",
+   "kp": [
+    "initialise centroids (random points or k-means++)",
+    "assign each point to the nearest centroid (vectorised distances)",
+    "recompute centroids as means; handle empty clusters",
+    "stop when assignments stop changing or after max iterations",
+    "choose k with elbow or silhouette"
+   ],
+   "fu": [
+    "What happens if a cluster becomes empty?",
+    "Why can k-means give different results on each run?"
+   ],
+   "ans": "def kmeans(X, k, iters=100, seed=0):\n    rng = np.random.default_rng(seed)\n    C = X[rng.choice(len(X), k, replace=False)]\n    for _ in range(iters):\n        lab = ((X[:, None, :] - C[None]) ** 2).sum(-1).argmin(1)\n        newC = np.array([X[lab == j].mean(0) if (lab == j).any() else C[j] for j in range(k)])\n        if np.allclose(newC, C): break\n        C = newC\n    return lab, C"
+  },
+  {
+   "id": "code-two-sum",
+   "topic": "Arrays & hashing",
+   "type": "code",
+   "lv": [
+    0,
+    2
+   ],
+   "d": 1,
+   "domains": [
+    "software",
+    "datasci"
+   ],
+   "q": "Given an array of integers and a target, return the indices of two numbers that add up to the target. Do better than O(n squared).",
+   "kp": [
+    "brute force O(n squared)",
+    "hash map of value to index, one pass: check target minus current",
+    "O(n) time, O(n) space",
+    "alternative: sort with two pointers, O(n log n), loses original indices",
+    "edge cases: duplicates, no answer"
+   ],
+   "fu": [
+    "What if the array is sorted?",
+    "How would you find all unique triplets that sum to zero?"
+   ],
+   "ans": "def two_sum(a, t):\n    seen = {}\n    for i, x in enumerate(a):\n        if t - x in seen: return seen[t - x], i\n        seen[x] = i\n    return None\nOne pass, O(n). If sorted, two pointers from both ends in O(1) space."
+  },
+  {
+   "id": "code-longest-substring",
+   "topic": "Sliding window",
+   "type": "code",
+   "lv": [
+    0,
+    3
+   ],
+   "d": 2,
+   "domains": [
+    "software"
+   ],
+   "q": "Find the length of the longest substring without repeating characters.",
+   "kp": [
+    "sliding window with two pointers",
+    "hash map of last seen index",
+    "move left pointer past the previous occurrence",
+    "O(n) time",
+    "edge cases: empty string, all same characters"
+   ],
+   "fu": [
+    "How would you return the substring itself?",
+    "What if you could allow at most k distinct characters?"
+   ],
+   "ans": "def longest(s):\n    last, left, best = {}, 0, 0\n    for i, ch in enumerate(s):\n        if ch in last and last[ch] >= left: left = last[ch] + 1\n        last[ch] = i\n        best = max(best, i - left + 1)\n    return best"
+  },
+  {
+   "id": "code-lru",
+   "topic": "Design a data structure",
+   "type": "code",
+   "lv": [
+    1,
+    4
+   ],
+   "d": 2,
+   "domains": [
+    "software"
+   ],
+   "q": "Implement an LRU cache with get and put in O(1) time.",
+   "kp": [
+    "hash map from key to node",
+    "doubly linked list ordered by recency",
+    "get moves node to front; put inserts at front and evicts from tail when full",
+    "sentinel head and tail nodes simplify edge cases",
+    "in Python OrderedDict with move_to_end, but explain the underlying structure"
+   ],
+   "fu": [
+    "How would you make it thread-safe?",
+    "How is this different from LFU?"
+   ],
+   "ans": "Keep a dict key to node and a doubly linked list with sentinel head and tail. get: if present, unlink the node and insert after head, return value. put: update or create the node at the front; if size exceeds capacity, remove the node before tail and delete its key. Both O(1). In Python, OrderedDict with move_to_end and popitem(last=False) does the same."
+  },
+  {
+   "id": "code-level-order",
+   "topic": "Trees",
+   "type": "code",
+   "lv": [
+    0,
+    3
+   ],
+   "d": 1,
+   "domains": [
+    "software"
+   ],
+   "q": "Print a binary tree level by level, each level on its own line.",
+   "kp": [
+    "BFS with a queue",
+    "process level size at a time",
+    "O(n) time, O(width) space",
+    "handle empty tree",
+    "variation: zigzag order, right view"
+   ],
+   "fu": [
+    "How would you print the right side view?",
+    "Could you do it with DFS?"
+   ],
+   "ans": "from collections import deque\ndef levels(root):\n    if not root: return []\n    q, out = deque([root]), []\n    while q:\n        row = []\n        for _ in range(len(q)):\n            n = q.popleft(); row.append(n.val)\n            if n.left: q.append(n.left)\n            if n.right: q.append(n.right)\n        out.append(row)\n    return out"
+  },
+  {
+   "id": "code-islands",
+   "topic": "Graphs",
+   "type": "code",
+   "lv": [
+    0,
+    3
+   ],
+   "d": 2,
+   "domains": [
+    "software",
+    "datasci"
+   ],
+   "q": "Given a grid of 1s (land) and 0s (water), count the number of islands. Cells connect up, down, left and right.",
+   "kp": [
+    "scan every cell; on unvisited land start BFS or DFS and mark the island",
+    "count how many times you start a search",
+    "O(rows times cols)",
+    "mark visited in place or with a set",
+    "recursion depth risk on big grids: use an explicit stack"
+   ],
+   "fu": [
+    "How would you find the largest island?",
+    "What if the grid is too big to fit in memory?"
+   ],
+   "ans": "def islands(g):\n    R, C, n = len(g), len(g[0]), 0\n    for r in range(R):\n        for c in range(C):\n            if g[r][c] == 1:\n                n += 1; st = [(r, c)]; g[r][c] = 0\n                while st:\n                    i, j = st.pop()\n                    for a, b in ((i+1,j),(i-1,j),(i,j+1),(i,j-1)):\n                        if 0 <= a < R and 0 <= b < C and g[a][b] == 1:\n                            g[a][b] = 0; st.append((a, b))\n    return n"
+  },
+  {
+   "id": "code-coin-change",
+   "topic": "Dynamic programming",
+   "type": "code",
+   "lv": [
+    1,
+    4
+   ],
+   "d": 2,
+   "domains": [
+    "software",
+    "datasci"
+   ],
+   "q": "Given coin denominations and an amount, return the minimum number of coins needed to make the amount, or minus one if it's impossible.",
+   "kp": [
+    "greedy fails for some coin sets (1, 3, 4 with amount 6)",
+    "dp[i] = minimum coins for amount i",
+    "dp[i] = 1 + min(dp[i - c]) for each coin c <= i",
+    "O(amount times coins) time",
+    "infinity for unreachable amounts"
+   ],
+   "fu": [
+    "How would you count the number of ways instead?",
+    "Why does greedy work for Indian rupee coins?"
+   ],
+   "ans": "def coin_change(coins, amt):\n    INF = float('inf')\n    dp = [0] + [INF] * amt\n    for i in range(1, amt + 1):\n        for c in coins:\n            if c <= i and dp[i - c] + 1 < dp[i]: dp[i] = dp[i - c] + 1\n    return dp[amt] if dp[amt] != INF else -1\nGreedy fails for coins 1, 3, 4 and amount 6 (4+1+1 versus 3+3)."
+  },
+  {
+   "id": "code-merge-k",
+   "topic": "Heaps",
+   "type": "code",
+   "lv": [
+    1,
+    4
+   ],
+   "d": 2,
+   "domains": [
+    "software"
+   ],
+   "q": "Merge k sorted lists into one sorted list.",
+   "kp": [
+    "min-heap of the current head of each list",
+    "pop smallest, push next from the same list",
+    "O(N log k) time",
+    "alternative: divide and conquer pairwise merging",
+    "tuple with index to avoid comparing nodes"
+   ],
+   "fu": [
+    "What's the complexity of merging them one by one instead?",
+    "How would you merge k sorted files that don't fit in memory?"
+   ],
+   "ans": "import heapq\ndef merge_k(lists):\n    h = [(l[0], i, 0) for i, l in enumerate(lists) if l]\n    heapq.heapify(h); out = []\n    while h:\n        v, i, j = heapq.heappop(h); out.append(v)\n        if j + 1 < len(lists[i]): heapq.heappush(h, (lists[i][j + 1], i, j + 1))\n    return out\nO(N log k); the same idea does an external merge of sorted files."
+  },
+  {
+   "id": "code-valid-parens",
+   "topic": "Stacks",
+   "type": "code",
+   "lv": [
+    0,
+    2
+   ],
+   "d": 1,
+   "domains": [
+    "software"
+   ],
+   "q": "Check whether a string of brackets like '{[()]}' is balanced.",
+   "kp": [
+    "stack of opening brackets",
+    "on a closer, check the top matches",
+    "at the end the stack must be empty",
+    "O(n)",
+    "edge cases: starts with a closer, odd length"
+   ],
+   "fu": [
+    "How would you find the length of the longest valid parentheses substring?"
+   ],
+   "ans": "def balanced(s):\n    pair = {')': '(', ']': '[', '}': '{'}\n    st = []\n    for ch in s:\n        if ch in '([{': st.append(ch)\n        elif ch in pair:\n            if not st or st.pop() != pair[ch]: return False\n    return not st"
+  },
+  {
+   "id": "code-out-python-default",
+   "topic": "Output prediction",
+   "type": "output",
+   "lv": [
+    0,
+    3
+   ],
+   "d": 1,
+   "domains": [
+    "datasci",
+    "bio",
+    "software"
+   ],
+   "q": "Look at the code on your screen. What does it print?",
+   "kp": [
+    "is compares identity, == compares value",
+    "small integers are cached in CPython (-5 to 256), but don't rely on it",
+    "lists: == True, is False",
+    "prints True False"
+   ],
+   "fu": [
+    "When is it correct to use is?"
+   ],
+   "ans": "Two separate lists with equal contents: == is True, is is False, so it prints True then False. Use is only for None and singletons.",
+   "code": "a = [1, 2, 3]\nb = [1, 2, 3]\nprint(a == b)\nprint(a is b)"
   }
  ]
 }

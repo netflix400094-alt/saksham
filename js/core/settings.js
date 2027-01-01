@@ -20,10 +20,16 @@ export const DEFAULT_SETTINGS = {
   speech_rate: 1.0,
   voice_male: "",
   voice_female: "",
+  tts_engine: "auto",          // auto (Sarvam if its key is set, else this device) | device | sarvam | groq
+  sarvam_key: "",
+  sarvam_voice_male: "",       // empty = Sarvam's recommended English (India) voice
+  sarvam_voice_female: "",
+  groq_voice_male: "",
+  groq_voice_female: "",
   show_transcript: true,
   camera: false,
 };
-export const SECRET_FIELDS = ["groq_key", "anthropic_key", "gemini_key", "openai_key"];
+export const SECRET_FIELDS = ["groq_key", "anthropic_key", "gemini_key", "openai_key", "sarvam_key"];
 
 export const DEFAULT_PROFILE = {
   name: "", experience_years: 2, current_role: "", current_company: "", current_ctc_lpa: "", expected_ctc_lpa: "",

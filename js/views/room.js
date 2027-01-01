@@ -3,7 +3,7 @@
 import { api } from "../api.js";
 import { go, prefs } from "../router.js";
 import { avatar, confirmBox, fmtClock, h, icon, toast } from "../ui.js";
-import { createSTT, mic, speak, stopSpeaking, unlockAudio, voiceLevel } from "../voice.js";
+import { createSTT, mic, speak, stopSpeaking, takeVoiceNotice, unlockAudio, voiceLevel } from "../voice.js";
 import { codeEditor } from "../editor.js";
 
 export const fullscreen = true;
@@ -39,7 +39,7 @@ export async function render(ctx) {
     lastSay: null, transcript: sessionStorage.getItem(`fresh:${sid}`) ? [] : session.transcript.slice(), listenStart: 0, typedStart: 0, stt: null, code: "", codeFor: null,
     ended: false, sending: false, speaker: session.item?.who || "lead", present: new Set(session.present || ["lead"]),
     silenceCount: 0, fillers: {},
-    lang: prefs.get("padLang") || (session.config.domain === "embedded" ? "c" : "cpp"),
+    lang: prefs.get(`padLang.${session.config.domain}`) || meta.domains?.[session.config.domain]?.lang || "cpp",
   };
   const lastInt = [...session.transcript].reverse().find((t) => t.role === "interviewer");
   st.lastSay = lastInt ? { who: lastInt.who || "lead", text: lastInt.text } : null;
@@ -251,12 +251,12 @@ export async function render(ctx) {
     const ed = codeEditor({ value: st.code, lang: st.lang, label: "Code editor", placeholder: "// write your solution here",
       onChange: (v) => { st.code = v; st.lastTyping = performance.now(); }, onSubmit: () => shareCode() });
     ed.el.classList.add("pad-ed");
-    const LANGS = [["c", "C"], ["cpp", "C++"], ["python", "Python"]];
+    const LANGS = [["c", "C"], ["cpp", "C++"], ["python", "Python"], ["java", "Java"], ["r", "R"], ["sql", "SQL"]];
     return h("div", { class: "stack" },
       h("div", { class: "row between" }, h("span", { class: "muted small" }, st.item.topic || "Coding", " · talk through your approach while you write"), itemClock),
       ed.el,
       h("div", { class: "row", style: "gap:10px" },
-        h("select", { class: "select", style: "width:auto", "aria-label": "Language", onchange: (e) => { st.lang = e.target.value; prefs.set("padLang", st.lang); ed.setLang(st.lang); } },
+        h("select", { class: "select", style: "width:auto", "aria-label": "Language", onchange: (e) => { st.lang = e.target.value; prefs.set(`padLang.${session.config.domain}`, st.lang); ed.setLang(st.lang); } },
           LANGS.map(([id, label]) => h("option", { value: id, selected: id === st.lang }, label))),
         h("span", { class: "tiny muted grow" }, "No compiler, like a shared doc in a real panel: expect to dry-run it on an example and talk edge cases.")),
       h("div", { class: "row" }, h("button", { class: "btn btn-primary grow", onclick: () => shareCode() }, icon("send"), "Share code with interviewer"),
@@ -344,6 +344,7 @@ export async function render(ctx) {
       st.phase = "speaking"; paint();
       setCaption(firstOf((panel[u.who] || panel.lead).name), u.text);
       await speak(u.text, voiceOf(u.who));
+      voiceNote();
       if (!alive || id !== sayId || st.phase !== "speaking") { // an action or a repeat took over
         for (const r of lines) if (r.log) { st.transcript.push({ role: "interviewer", text: r.text, who: r.who, ts: Date.now() / 1000 }); r.log = false; }
         return;
@@ -351,6 +352,12 @@ export async function render(ctx) {
       if (i < lines.length - 1) await new Promise((r) => setTimeout(r, 450));
     }
     afterSpeak();
+  }
+
+  let voiceNoted = false;
+  function voiceNote() { // an AI voice failed: say so once; the device voice already took over
+    const n = takeVoiceNotice();
+    if (n && !voiceNoted) { voiceNoted = true; toast(`${n} Using this device's voice for now.`, "err"); }
   }
 
   function afterSpeak() {
@@ -365,7 +372,7 @@ export async function render(ctx) {
     if (!alive || st.ended) return;
     st.stt?.cancel();
     st.stt = createSTT(sttMode, {
-      silenceMs: settings.silence_ms || 2600,
+      silenceMs: settings.silence_ms || 2600, domain: session.config.domain,
       onUpdate: (fin, interim) => youLive.replaceChildren(fin ? h("span", {}, fin + " ") : "", interim ? h("span", { class: "interim" }, interim) : ""),
       onSilence: () => { if (st.handsFree) submit(); },
       onError: (msg, code) => {

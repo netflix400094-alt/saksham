@@ -1,0 +1,831 @@
+{
+ "domain": "datasci",
+ "questions": [
+  {
+   "id": "ds-clt",
+   "topic": "Statistics & probability",
+   "lv": [
+    0,
+    3
+   ],
+   "d": 1,
+   "q": "What is the central limit theorem, and why does a data scientist care about it day to day?",
+   "kp": [
+    "the mean of many independent samples is roughly normal, whatever the original distribution (finite variance)",
+    "standard error shrinks as sigma over root n",
+    "justifies confidence intervals and z or t tests on means and proportions",
+    "needs enough samples; heavy tails and dependence break it",
+    "used in A/B testing of conversion rates"
+   ],
+   "fu": [
+    "Does the CLT apply to the median? To revenue with huge outliers?",
+    "How big does n need to be?"
+   ],
+   "ans": "Averages of many independent draws are approximately normal with standard error sigma over root n, regardless of the original distribution, provided variance is finite. That's why confidence intervals and z-tests on conversion rates or mean order value work in A/B tests. It needs enough data; heavy-tailed metrics like revenue converge slowly, so you may cap outliers or bootstrap."
+  },
+  {
+   "id": "ds-type12",
+   "topic": "Statistics & probability",
+   "lv": [
+    0,
+    3
+   ],
+   "d": 1,
+   "q": "Explain type 1 and type 2 errors with an example from fraud detection. Which one would the business fear more?",
+   "kp": [
+    "type 1: false positive, flagging a genuine transaction",
+    "type 2: false negative, missing real fraud",
+    "alpha and power (1 minus beta)",
+    "trade-off via the threshold",
+    "cost depends on the business: blocked good customers vs fraud losses and chargebacks"
+   ],
+   "fu": [
+    "How would you choose the threshold with the business?",
+    "What is statistical power?"
+   ],
+   "ans": "A type 1 error is a false alarm: blocking a genuine customer's payment. A type 2 is a miss: letting fraud through. Lowering the threshold trades one for the other. Which hurts more depends on the money: fraud losses and chargebacks versus lost sales and angry customers, so I'd put costs on both and pick the threshold that minimises expected cost, perhaps with a manual-review band in between."
+  },
+  {
+   "id": "ds-bayes-cab",
+   "topic": "Statistics & probability",
+   "lv": [
+    0,
+    3
+   ],
+   "d": 2,
+   "q": "Two percent of orders on our app are fraudulent. A model flags 90% of frauds but also flags 5% of genuine orders. If an order is flagged, how likely is it to be fraud?",
+   "kp": [
+    "Bayes' theorem",
+    "per 1,000 orders: 20 fraud, 18 flagged; 980 genuine, 49 flagged",
+    "precision = 18 over 67, about 27%",
+    "low base rate makes most flags false",
+    "implication: manual review queue sizing"
+   ],
+   "fu": [
+    "How would the answer change if fraud rose to 10%?",
+    "What does this mean for the review team?"
+   ],
+   "ans": "About 27%. Out of 1,000 orders, 20 are fraud and 18 get flagged; of the 980 genuine ones, 5% (49) are flagged. So 18 of 67 flags are real. With a low base rate most alerts are false positives, which matters for sizing the manual review team."
+  },
+  {
+   "id": "ds-distributions",
+   "topic": "Statistics & probability",
+   "lv": [
+    0,
+    3
+   ],
+   "d": 1,
+   "q": "Which probability distribution would you use to model: the number of orders per minute, time between app crashes, whether a user converts, and daily revenue?",
+   "kp": [
+    "orders per minute: Poisson (counts in a fixed interval)",
+    "time between events: exponential",
+    "convert or not: Bernoulli, count of conversions binomial",
+    "revenue: right-skewed, log-normal, heavy tails",
+    "check assumptions: overdispersion means negative binomial"
+   ],
+   "fu": [
+    "What if the variance of orders per minute is much bigger than the mean?",
+    "Why do we often log-transform revenue?"
+   ],
+   "ans": "Orders per minute: Poisson, or negative binomial if variance exceeds the mean, which is usual with peaks at lunch and dinner. Time between crashes: exponential. Convert or not: Bernoulli, and the number of conversions binomial. Daily revenue: right-skewed, often log-normal, so I'd log-transform or use medians and bootstrap intervals."
+  },
+  {
+   "id": "ds-simpson",
+   "topic": "Statistics & probability",
+   "lv": [
+    1,
+    4
+   ],
+   "d": 2,
+   "q": "Our new checkout flow has a higher conversion in every city, but overall conversion went down. How is that possible?",
+   "kp": [
+    "Simpson's paradox",
+    "traffic mix changed: more users from low-converting cities or segments",
+    "aggregate versus stratified analysis",
+    "check randomisation and segment weights",
+    "report stratified or reweighted results"
+   ],
+   "fu": [
+    "How would you present this to a product manager?",
+    "How do you prevent it in an experiment?"
+   ],
+   "ans": "That's Simpson's paradox: the mix of traffic shifted, for example more users came from cities or channels that convert lower, so the aggregate falls even though each segment improves. I'd compare segment weights between the periods, report stratified or reweighted results, and in a proper randomised experiment the mix would be balanced between arms."
+  },
+  {
+   "id": "ds-confidence-interval",
+   "topic": "Statistics & probability",
+   "lv": [
+    0,
+    3
+   ],
+   "d": 1,
+   "q": "What does a 95% confidence interval for our average delivery time of 28 to 32 minutes actually mean?",
+   "kp": [
+    "if we repeated the sampling many times, 95% of such intervals would contain the true mean",
+    "not a 95% probability the true value is in this particular interval (frequentist view)",
+    "width depends on variance and sample size",
+    "a Bayesian credible interval does have the probability interpretation",
+    "use it to judge precision"
+   ],
+   "fu": [
+    "How would you shrink the interval?",
+    "How is this different from a prediction interval for one order?"
+   ],
+   "ans": "The procedure that made it captures the true mean in 95% of repeated samples; strictly, it's not a 95% probability for this one interval (that's the Bayesian credible interval). It tells you precision: more data or less variance narrows it. It's about the mean, not a single order: a prediction interval for one delivery would be much wider."
+  },
+  {
+   "id": "ds-ab-design",
+   "topic": "Experimentation & A/B tests",
+   "lv": [
+    0,
+    4
+   ],
+   "d": 2,
+   "q": "The product team wants to test a new recommendation widget on the home page. How would you design the A/B test from scratch?",
+   "kp": [
+    "hypothesis and a primary metric (e.g. orders per user), plus guardrails (latency, cancellations)",
+    "randomisation unit (user, not session) and consistent assignment",
+    "sample size from baseline, minimum detectable effect, alpha, power",
+    "duration: full weeks to cover weekly cycles; no peeking",
+    "check sample ratio mismatch and novelty effects",
+    "analysis and decision rule set in advance"
+   ],
+   "fu": [
+    "What's a sample ratio mismatch and what does it tell you?",
+    "Why shouldn't you stop the test the day it turns significant?"
+   ],
+   "ans": "Define the hypothesis and one primary metric like orders per user, with guardrails such as latency and cancellations. Randomise by user with sticky assignment, compute sample size from the baseline rate, the minimum effect worth detecting, alpha 0.05 and 80% power, and run full weeks. Pre-register the decision rule, don't peek, check for sample ratio mismatch and novelty effects, then analyse."
+  },
+  {
+   "id": "ds-peeking",
+   "topic": "Experimentation & A/B tests",
+   "lv": [
+    1,
+    4
+   ],
+   "d": 2,
+   "q": "A PM checks the A/B dashboard every day and wants to stop the test as soon as p goes below 0.05. What's wrong with that?",
+   "kp": [
+    "repeated testing inflates false positives well above 5%",
+    "p-values fluctuate; early significance often regresses",
+    "fix: fixed horizon decided in advance",
+    "or sequential testing methods (alpha spending, always-valid p-values) or Bayesian approaches",
+    "novelty effects early on"
+   ],
+   "fu": [
+    "What methods allow safe early stopping?",
+    "How would you explain this to the PM without jargon?"
+   ],
+   "ans": "Checking daily and stopping at the first p below 0.05 is many tests in disguise, so the false-positive rate climbs far above 5%. Either fix the duration in advance, or use a sequential method designed for peeking, like alpha spending or always-valid p-values. I'd explain it as: if you flip a coin long enough, you'll eventually see a streak that looks unfair."
+  },
+  {
+   "id": "ds-network-effect",
+   "topic": "Experimentation & A/B tests",
+   "lv": [
+    2,
+    4
+   ],
+   "d": 3,
+   "q": "How would you A/B test a new pricing algorithm for drivers on a ride-hailing app, where riders and drivers interact?",
+   "kp": [
+    "interference: treatment and control share the same drivers and riders (violates SUTVA)",
+    "switchback experiments: alternate by time slots per city",
+    "geo or cluster randomisation",
+    "long-term effects and fairness to drivers",
+    "guardrail metrics: wait time, cancellations, driver earnings"
+   ],
+   "fu": [
+    "What is a switchback test and what are its biases?",
+    "How long would you run it?"
+   ],
+   "ans": "User-level randomisation breaks because both groups compete for the same drivers, so effects leak between arms. I'd use switchback tests (alternating the algorithm by time slots within a city) or randomise by geography, watch wait times, cancellations and driver earnings, and run long enough to see supply adjust."
+  },
+  {
+   "id": "ds-metric-drop",
+   "topic": "Experimentation & A/B tests",
+   "lv": [
+    0,
+    4
+   ],
+   "d": 2,
+   "q": "Daily active users on our app dropped 8% yesterday. How do you investigate?",
+   "kp": [
+    "first check data issues: logging, pipeline delay, tracking bug, definition change",
+    "segment: platform, app version, city, channel, new vs returning",
+    "external factors: holiday, outage, competitor, payment failures",
+    "internal changes: releases, experiments, notifications",
+    "quantify and communicate"
+   ],
+   "fu": [
+    "If the drop is only on Android version 5.2, what next?",
+    "How would you set up an alert for this?"
+   ],
+   "ans": "First rule out a data problem: tracking bugs, a delayed pipeline, a changed definition. Then segment by platform, app version, city, acquisition channel and new versus returning to localise it. Check what changed: releases, experiments, push notifications, outages, payment failures, and external factors like a festival or a competitor's sale. Then size the impact and tell the team what's known."
+  },
+  {
+   "id": "ds-bias-variance",
+   "topic": "Classical ML",
+   "lv": [
+    0,
+    3
+   ],
+   "d": 1,
+   "q": "Explain the bias-variance trade-off using a real model you've built. How did you tell which problem you had?",
+   "kp": [
+    "bias: model too simple, underfits, high training error",
+    "variance: model too flexible, overfits, big train-validation gap",
+    "learning curves and train versus validation error",
+    "fixes: more features or complexity for bias; regularisation, more data, simpler model, bagging for variance",
+    "total error = bias squared + variance + noise"
+   ],
+   "fu": [
+    "Does adding more data help with high bias?",
+    "How does random forest reduce variance?"
+   ],
+   "ans": "Bias is error from a model too simple for the pattern (high training error); variance is sensitivity to the training sample (low training error, much worse validation). I'd diagnose with training versus validation curves. For high bias add features or capacity; for high variance regularise, simplify, bag or get more data. More data doesn't fix high bias."
+  },
+  {
+   "id": "ds-regularisation",
+   "topic": "Classical ML",
+   "lv": [
+    0,
+    3
+   ],
+   "d": 1,
+   "q": "What's the difference between L1 and L2 regularisation, and when would you pick each?",
+   "kp": [
+    "L1 (lasso) adds absolute weights: drives some to exactly zero, feature selection",
+    "L2 (ridge) adds squared weights: shrinks smoothly, handles correlated features",
+    "elastic net combines both",
+    "geometric intuition: diamond versus circle constraint",
+    "scale features first; lambda tuned by CV"
+   ],
+   "fu": [
+    "Why does L1 give exact zeros?",
+    "What happens with two perfectly correlated features under each?"
+   ],
+   "ans": "L1 penalises the sum of absolute weights and pushes some exactly to zero, so it selects features; L2 penalises squared weights and shrinks them smoothly, spreading weight across correlated features. Elastic net mixes them. Standardise features first and tune the strength by cross-validation. With many irrelevant features I'd try L1; with many correlated useful ones, L2."
+  },
+  {
+   "id": "ds-tree-ensembles",
+   "topic": "Classical ML",
+   "lv": [
+    0,
+    4
+   ],
+   "d": 2,
+   "q": "Random forest versus gradient boosting: how do they differ, and which would you try first on tabular data?",
+   "kp": [
+    "random forest: bagging of deep trees on bootstrap samples with random feature subsets; reduces variance; parallel",
+    "boosting: shallow trees built sequentially on residuals (gradients); reduces bias; XGBoost, LightGBM, CatBoost",
+    "boosting usually more accurate on tabular data but needs tuning (learning rate, depth, early stopping)",
+    "RF robust baseline, less overfitting-prone",
+    "both give feature importance; beware impurity bias, use permutation or SHAP"
+   ],
+   "fu": [
+    "What does the learning rate do in boosting?",
+    "Why are impurity-based importances biased?"
+   ],
+   "ans": "Random forest averages many deep, decorrelated trees trained on bootstrap samples, which cuts variance and needs little tuning. Gradient boosting adds shallow trees one at a time, each fitting the errors of the ensemble so far, which cuts bias and usually wins on tabular data but needs careful tuning with early stopping. I'd start with a quick random forest baseline and then LightGBM or XGBoost."
+  },
+  {
+   "id": "ds-logistic",
+   "topic": "Classical ML",
+   "lv": [
+    0,
+    3
+   ],
+   "d": 1,
+   "q": "How does logistic regression work, and how do you interpret a coefficient of 0.7 on 'has used a coupon before'?",
+   "kp": [
+    "linear model on the log-odds, sigmoid gives probability",
+    "trained by maximising likelihood (log loss), not least squares",
+    "coefficient: change in log-odds per unit change",
+    "exp(0.7) about 2: roughly doubles the odds of purchase, holding others constant",
+    "assumptions: linearity in log-odds, no perfect multicollinearity"
+   ],
+   "fu": [
+    "Why not use linear regression for a yes/no target?",
+    "What does odds mean versus probability?"
+   ],
+   "ans": "It models the log-odds of the outcome as a linear function and passes it through a sigmoid to get a probability, fit by maximising likelihood. A coefficient of 0.7 means past coupon users have about e to the 0.7, roughly two times, the odds of buying, holding other features fixed. It's an odds ratio, not 'twice the probability'."
+  },
+  {
+   "id": "ds-metrics",
+   "topic": "Classical ML",
+   "lv": [
+    0,
+    3
+   ],
+   "d": 1,
+   "q": "When would you use precision, recall, F1, ROC-AUC or PR-AUC? Give me a business example for each choice.",
+   "kp": [
+    "precision when false positives are costly (spam filter hiding real mail)",
+    "recall when misses are costly (fraud, disease screening)",
+    "F1 balances both at one threshold",
+    "ROC-AUC: ranking quality across thresholds, misleading on heavy imbalance",
+    "PR-AUC for rare positives",
+    "business metrics ultimately decide"
+   ],
+   "fu": [
+    "Why can ROC-AUC look great on a 1% positive dataset?",
+    "How would you pick the operating threshold?"
+   ],
+   "ans": "Precision when false alarms hurt, like an email filter hiding genuine mail; recall when misses hurt, like fraud or cancer screening; F1 to balance them at one threshold. ROC-AUC measures ranking across thresholds but looks flattering with rare positives, where PR-AUC is more honest. In the end I'd pick a threshold from the business cost of each error."
+  },
+  {
+   "id": "ds-missing-data",
+   "topic": "Classical ML",
+   "lv": [
+    0,
+    3
+   ],
+   "d": 1,
+   "q": "Twenty percent of the 'income' column is missing in a loan dataset. What do you do?",
+   "kp": [
+    "first understand why it's missing (MCAR, MAR, MNAR): missingness may itself predict default",
+    "options: drop rows (bias), impute median or by group, model-based imputation",
+    "add a 'was missing' indicator",
+    "tree models like XGBoost handle NaN natively",
+    "do imputation inside the CV pipeline to avoid leakage"
+   ],
+   "fu": [
+    "Why could dropping those rows bias the model?",
+    "What's the leak if you impute using the whole dataset?"
+   ],
+   "ans": "First ask why it's missing: if people with low income skip the field, missingness itself predicts default. I'd impute (median or grouped by job type, or model-based), add a missing-indicator flag, or let a gradient boosting model handle NaNs natively. Dropping 20% of rows could bias the sample. Fit imputers only on training folds."
+  },
+  {
+   "id": "ds-leakage",
+   "topic": "Classical ML",
+   "lv": [
+    1,
+    4
+   ],
+   "d": 2,
+   "q": "Your churn model gets 0.98 AUC in validation but performs terribly in production. What are the likely causes?",
+   "kp": [
+    "data leakage: features that encode the outcome (e.g. 'account closed date', post-churn activity)",
+    "time leakage: random split instead of time-based split",
+    "target leakage through preprocessing fitted on all data",
+    "train-serve skew: features computed differently online",
+    "distribution shift since training"
+   ],
+   "fu": [
+    "How would you detect a leaking feature?",
+    "How should you split data for churn?"
+   ],
+   "ans": "0.98 is a red flag for leakage: a feature that only exists after churn (cancellation reason, last activity date), a random split where the future leaks into training, or scalers and encoders fit on all data. Also check train-serve skew, where production computes features differently, and drift. I'd split by time, inspect top features, and compare offline and online feature values."
+  },
+  {
+   "id": "ds-kmeans",
+   "topic": "Classical ML",
+   "lv": [
+    0,
+    3
+   ],
+   "d": 1,
+   "q": "How does k-means work, how do you choose k, and when would k-means be the wrong choice?",
+   "kp": [
+    "assign points to the nearest centroid, recompute centroids, repeat until stable",
+    "minimises within-cluster sum of squares; sensitive to initialisation (k-means++)",
+    "choose k: elbow, silhouette, business usefulness",
+    "scale features first",
+    "wrong for non-spherical clusters, very different sizes or densities, categorical data, outliers: use DBSCAN, GMM, k-prototypes"
+   ],
+   "fu": [
+    "Why must you scale features before k-means?",
+    "How would you segment customers with categorical data?"
+   ],
+   "ans": "Start with k centroids (k-means++), assign each point to the nearest one, move each centroid to its cluster mean, and repeat until assignments stop changing; it minimises within-cluster squared distance. Choose k with the elbow, silhouette scores and whether segments are useful to the business. It assumes round, similar-sized clusters on scaled numeric data; otherwise DBSCAN, Gaussian mixtures or k-prototypes."
+  },
+  {
+   "id": "ds-imbalance",
+   "topic": "Classical ML",
+   "lv": [
+    0,
+    3
+   ],
+   "d": 1,
+   "q": "Only 0.5% of loan applicants default. How do you train a good model?",
+   "kp": [
+    "accuracy is meaningless",
+    "class weights or focal loss",
+    "resampling (undersample majority, SMOTE) only on the training fold",
+    "metrics: PR-AUC, recall at fixed precision, KS statistic (common in Indian lending)",
+    "threshold tuning by cost",
+    "calibrate probabilities for pricing risk"
+   ],
+   "fu": [
+    "What is the KS statistic that credit teams use?",
+    "Does SMOTE change the calibration?"
+   ],
+   "ans": "Use class weights or resampling applied only within training folds, evaluate with PR-AUC, recall at a fixed precision or the KS statistic that credit teams like, choose the threshold from the cost of a default versus a lost good customer, and recalibrate probabilities afterwards if they'll be used for pricing, because resampling distorts them."
+  },
+  {
+   "id": "ds-backprop",
+   "topic": "Deep learning & GenAI",
+   "lv": [
+    0,
+    3
+   ],
+   "d": 1,
+   "q": "Explain how a neural network learns, in simple terms. What is backpropagation doing?",
+   "kp": [
+    "forward pass gives a prediction, loss measures the error",
+    "backprop uses the chain rule to get the gradient of loss with respect to every weight",
+    "gradient descent updates weights opposite to the gradient with a learning rate",
+    "mini-batches, optimisers like Adam",
+    "activation functions add non-linearity; vanishing gradients"
+   ],
+   "fu": [
+    "What's a vanishing gradient and how does ReLU help?",
+    "What does the learning rate do if it's too high?"
+   ],
+   "ans": "A forward pass makes a prediction and the loss measures how wrong it is. Backpropagation applies the chain rule backwards through the layers to find how much each weight contributed to the loss, and gradient descent (usually Adam on mini-batches) nudges each weight the other way. Non-linear activations make it more than linear regression; ReLU and residual connections help with vanishing gradients."
+  },
+  {
+   "id": "ds-transformer",
+   "topic": "Deep learning & GenAI",
+   "lv": [
+    1,
+    4
+   ],
+   "d": 2,
+   "q": "What is self-attention in a transformer, and why did transformers replace RNNs for language?",
+   "kp": [
+    "each token builds queries, keys and values; attention weights are softmax of query-key similarity",
+    "every token can look at every other token directly: long-range dependencies",
+    "parallel over the sequence (RNNs are sequential)",
+    "positional encodings since attention has no order",
+    "cost is quadratic in sequence length"
+   ],
+   "fu": [
+    "Why do we scale by the square root of the dimension?",
+    "What limits context length?"
+   ],
+   "ans": "Each token is projected into a query, a key and a value; attention weights are the softmax of query-key dot products (scaled by root d), and the output mixes the values. Every token can attend to every other one in a single step, which captures long-range context and trains in parallel, unlike step-by-step RNNs. Positional encodings add order, and the cost grows with the square of the sequence length."
+  },
+  {
+   "id": "ds-rag",
+   "topic": "Deep learning & GenAI",
+   "lv": [
+    1,
+    4
+   ],
+   "d": 2,
+   "q": "You need a chatbot that answers questions from your company's 10,000 internal policy documents. How would you build it, and how would you know it works?",
+   "kp": [
+    "retrieval-augmented generation: chunk documents, embed, store in a vector index",
+    "retrieve top chunks (hybrid search with keywords), rerank, pass to the LLM with instructions to cite",
+    "evaluation: a test set of questions with expected answers; retrieval recall, answer faithfulness, human review",
+    "handling: access control per document, freshness, hallucination guard ('I don't know')",
+    "cost and latency, caching"
+   ],
+   "fu": [
+    "How would you choose chunk size?",
+    "What would you do if answers are fluent but wrong?"
+   ],
+   "ans": "RAG: split documents into chunks, embed them into a vector store, and at question time retrieve the top chunks (hybrid with keyword search, then rerank) and ask the LLM to answer only from them with citations. I'd build an evaluation set of real questions and measure retrieval recall and answer faithfulness, add access control so people only see documents they're allowed to, refresh the index when policies change, and make the bot say when it doesn't know."
+  },
+  {
+   "id": "ds-finetune-vs-prompt",
+   "topic": "Deep learning & GenAI",
+   "lv": [
+    1,
+    4
+   ],
+   "d": 2,
+   "q": "When would you fine-tune a model versus just prompting a large language model or using RAG?",
+   "kp": [
+    "prompting first: fastest, cheapest to iterate",
+    "RAG for knowledge that changes or must be cited",
+    "fine-tuning for style, format, a narrow task at scale, lower latency or cost with a smaller model",
+    "fine-tuning needs labelled data and evaluation; doesn't reliably add facts",
+    "LoRA and parameter-efficient methods"
+   ],
+   "fu": [
+    "What is LoRA?",
+    "How much data would you need to fine-tune?"
+   ],
+   "ans": "Start with prompting because it's fastest to iterate. Use RAG when the model needs your own, changing facts with citations. Fine-tune when you need a consistent format or behaviour on a narrow task at high volume, or to get a small, cheap model to match a big one, using parameter-efficient methods like LoRA; it needs good labelled data and doesn't reliably teach new facts."
+  },
+  {
+   "id": "ds-window",
+   "topic": "SQL & data wrangling",
+   "lv": [
+    0,
+    3
+   ],
+   "d": 2,
+   "q": "Write the SQL, in words or on the pad, to find each customer's second most recent order from an orders table.",
+   "kp": [
+    "window function ROW_NUMBER() OVER (PARTITION BY customer_id ORDER BY order_date DESC)",
+    "filter rank = 2 in an outer query or CTE (can't filter window results in WHERE directly)",
+    "ties: ROW_NUMBER vs RANK vs DENSE_RANK",
+    "customers with a single order drop out",
+    "index on (customer_id, order_date)"
+   ],
+   "fu": [
+    "What's the difference between RANK and DENSE_RANK?",
+    "How would you get the gap in days between consecutive orders?"
+   ],
+   "ans": "WITH r AS (SELECT *, ROW_NUMBER() OVER (PARTITION BY customer_id ORDER BY order_date DESC) AS rn FROM orders) SELECT * FROM r WHERE rn = 2. The window can't be filtered in the same WHERE, hence the CTE. If ties matter use RANK or DENSE_RANK; for gaps between orders use LAG(order_date)."
+  },
+  {
+   "id": "ds-joins",
+   "topic": "SQL & data wrangling",
+   "lv": [
+    0,
+    3
+   ],
+   "d": 1,
+   "q": "Explain the joins you use most. Why did your LEFT JOIN suddenly return more rows than the left table?",
+   "kp": [
+    "inner: only matches; left: all left rows with nulls where no match; full outer; cross",
+    "more rows means duplicate keys on the right side (one-to-many)",
+    "check uniqueness of the join key before joining",
+    "filters on the right table in WHERE turn a left join into inner",
+    "anti-join with LEFT JOIN ... WHERE right.id IS NULL or NOT EXISTS"
+   ],
+   "fu": [
+    "How do you find customers who never ordered?",
+    "What is a self join used for?"
+   ],
+   "ans": "Inner keeps matches only; left keeps every left row and fills nulls; full outer keeps both sides; cross is every combination. A left join returns more rows than the left table when the right key isn't unique, so each left row matches several. I always check key uniqueness first. Customers who never ordered: LEFT JOIN orders and keep rows where the order id IS NULL, or NOT EXISTS."
+  },
+  {
+   "id": "ds-retention-sql",
+   "topic": "SQL & data wrangling",
+   "lv": [
+    1,
+    4
+   ],
+   "d": 2,
+   "q": "How would you calculate week-1 retention for users who signed up in each week, using a signups table and an events table?",
+   "kp": [
+    "cohort by signup week (DATE_TRUNC)",
+    "a user is retained if active between day 7 and 13 (define it clearly)",
+    "LEFT JOIN signups to events on user and the date window",
+    "COUNT DISTINCT retained users over cohort size",
+    "handle time zones and incomplete recent cohorts"
+   ],
+   "fu": [
+    "Why exclude the most recent cohort?",
+    "How would you build the full retention triangle?"
+   ],
+   "ans": "Group signups into cohorts by week, left join to events where the event date falls between signup plus 7 and plus 13 days, then for each cohort divide the count of distinct active users by the cohort size. Define 'active' precisely, use one time zone (IST), and leave out cohorts that haven't had a full week yet. Repeating for week 2, 3 and so on gives the retention triangle."
+  },
+  {
+   "id": "ds-pandas-perf",
+   "topic": "SQL & data wrangling",
+   "lv": [
+    0,
+    3
+   ],
+   "d": 1,
+   "q": "Your pandas notebook runs out of memory on a 12 GB CSV of transactions. What do you do?",
+   "kp": [
+    "read only needed columns (usecols) with proper dtypes (category, int32, float32)",
+    "chunksize for streaming aggregations",
+    "convert to Parquet once",
+    "use DuckDB or Polars for out-of-core queries",
+    "push aggregation to the database",
+    "Spark if it keeps growing"
+   ],
+   "fu": [
+    "How much memory does a category dtype save for a city column?",
+    "When would you use Polars instead of pandas?"
+   ],
+   "ans": "Read only the columns you need with compact dtypes (category for city, int32, float32), process in chunks for aggregations, convert it once to Parquet, and use DuckDB or Polars, which query data larger than memory efficiently. Better still, push the aggregation to the warehouse in SQL. Spark if the data keeps growing beyond one machine."
+  },
+  {
+   "id": "ds-cancellation",
+   "topic": "Product & business sense",
+   "lv": [
+    0,
+    4
+   ],
+   "d": 2,
+   "q": "Cancellations on our food delivery app went up from 4% to 6% this month. Walk me through how you'd figure out why.",
+   "kp": [
+    "clarify: who cancels (customer, restaurant, system), definition changes",
+    "segment: city, restaurant, time of day, payment method, new users, app version",
+    "funnel and timeline: when in the order lifecycle",
+    "hypotheses: delivery-time estimates, rain or festivals, restaurant stockouts, a pricing or UI change",
+    "quantify revenue impact, propose fixes and an experiment"
+   ],
+   "fu": [
+    "If it's mostly one city after 9 pm, what would you check?",
+    "What metric would you add to a dashboard to catch this earlier?"
+   ],
+   "ans": "Clarify who is cancelling (customer, restaurant or auto-cancel) and that the definition hasn't changed, then segment by city, time, restaurant, payment method, user type and app version, and look at where in the order lifecycle cancellations happen. Then test hypotheses: longer delivery estimates, weather or festival surges, restaurant stockouts, a recent release or pricing change. Size the revenue impact and propose a fix with an experiment."
+  },
+  {
+   "id": "ds-metric-choose",
+   "topic": "Product & business sense",
+   "lv": [
+    0,
+    4
+   ],
+   "d": 2,
+   "q": "You're the data scientist for a new UPI payments feature. What would be your north-star metric, and what guardrails would you watch?",
+   "kp": [
+    "north star tied to value: successful payments per active user, or monthly transacting users",
+    "input metrics: activation, repeat usage, success rate",
+    "guardrails: failure rate, latency, fraud and disputes, customer complaints",
+    "avoid vanity metrics like downloads",
+    "segment by new vs existing, city tier"
+   ],
+   "fu": [
+    "Why not total transaction value as the north star?",
+    "How would you measure the feature's incremental impact?"
+   ],
+   "ans": "Something that reflects real value, like monthly transacting users or successful payments per active user, with input metrics such as activation and repeat use. Guardrails: payment failure rate, latency, fraud and dispute rate and complaints. Total value can be skewed by a few big payments, so I'd track it but not lead with it, and measure incrementality with a holdout."
+  },
+  {
+   "id": "ds-estimate",
+   "topic": "Product & business sense",
+   "lv": [
+    0,
+    3
+   ],
+   "d": 2,
+   "q": "Estimate how many food delivery orders happen in Bangalore on a typical day. Think out loud.",
+   "kp": [
+    "structure: population, share using delivery apps, frequency",
+    "Bangalore about 13-14 million people, roughly 4-5 million households or working adults using apps",
+    "segment: working professionals, students, families",
+    "orders per user per week, then per day",
+    "sanity-check against known market facts; state assumptions"
+   ],
+   "fu": [
+    "What's the biggest uncertainty in your estimate?",
+    "How would you check it with data?"
+   ],
+   "ans": "About 13 million people; say 35% are regular app users, around 4.5 million. If the average user orders about 1.5 times a week, that's roughly 7 million a week, or about a million orders a day, plus peaks on weekends. The key is stating assumptions clearly, segmenting users, and sanity-checking against known numbers, not the exact figure."
+  },
+  {
+   "id": "ds-design-reco",
+   "topic": "ML system design",
+   "lv": [
+    1,
+    4
+   ],
+   "d": 3,
+   "q": "Design a product recommendation system for an e-commerce home page with 50 million users.",
+   "kp": [
+    "goal and metrics: CTR, conversion, revenue per session; online A/B",
+    "two stages: candidate generation (collaborative filtering, embeddings, two-tower, popular items) then ranking (gradient boosting or deep model with rich features)",
+    "features: user history, item attributes, context (time, city, device)",
+    "cold start for new users and items",
+    "serving: precomputed candidates, feature store, latency under 100 ms",
+    "feedback loops, diversity, freshness, monitoring"
+   ],
+   "fu": [
+    "How do you handle a brand-new user?",
+    "How would you avoid recommending only popular items?"
+   ],
+   "ans": "Define success (click-through and conversion, measured by A/B test). Use two stages: candidate generation with collaborative filtering or two-tower embeddings plus trending items, narrowing millions of items to a few hundred, then a ranker (gradient boosting or a neural net) using user history, item features and context. Handle cold start with popularity by city and onboarding signals, serve within about 100 milliseconds using precomputed candidates and a feature store, and monitor diversity, freshness and feedback loops.",
+   "type": "design"
+  },
+  {
+   "id": "ds-design-fraud",
+   "topic": "ML system design",
+   "lv": [
+    1,
+    4
+   ],
+   "d": 3,
+   "q": "Design a real-time fraud detection system for UPI transactions at a payments company.",
+   "kp": [
+    "latency budget: decision in tens of milliseconds",
+    "rules plus ML model; velocity features (transactions per minute, new device, new payee)",
+    "streaming feature computation (Kafka, Flink) and a feature store",
+    "labels arrive late (chargebacks), class imbalance",
+    "thresholds by risk band: allow, step-up authentication, block, review",
+    "monitoring drift and adversarial adaptation; feedback from investigators"
+   ],
+   "fu": [
+    "Labels arrive weeks later: how do you train and monitor?",
+    "How do you explain a block decision to a customer or regulator?"
+   ],
+   "ans": "Each transaction must be scored in tens of milliseconds, so combine fast rules with a gradient boosting model on real-time velocity features (transactions in the last minute, new device, new payee, amount versus habit) computed from a stream into a feature store. Output risk bands: allow, step-up authentication, block or manual review. Labels come late from chargebacks and investigations, so retrain regularly, monitor drift because fraudsters adapt, and keep explanations for each decision.",
+   "type": "design"
+  },
+  {
+   "id": "ds-design-eta",
+   "topic": "ML system design",
+   "lv": [
+    0,
+    4
+   ],
+   "d": 2,
+   "q": "Design the model that predicts delivery time shown to a customer when they place a food order.",
+   "kp": [
+    "decompose: restaurant prep time, rider assignment and pickup, travel time",
+    "features: restaurant history, time of day, weather, traffic, rider availability, distance",
+    "loss: asymmetric, because late is worse than early; predict quantiles",
+    "real-time updates as the order progresses",
+    "evaluation: MAE, percent within a window, on-time promise rate; A/B on cancellations"
+   ],
+   "fu": [
+    "Why might you predict the 80th percentile rather than the mean?",
+    "What happens during heavy rain?"
+   ],
+   "ans": "Break it into prep time, rider assignment and travel, each with its own features: restaurant history and current load, time, weather, traffic, rider availability and distance. Because a late delivery annoys customers more than an early one, train on an asymmetric loss or predict a high quantile. Update the estimate as the order progresses, evaluate with MAE and on-time rate, and A/B test the impact on cancellations and conversion.",
+   "type": "design"
+  },
+  {
+   "id": "ds-debug-drift",
+   "topic": "Troubleshooting",
+   "lv": [
+    0,
+    4
+   ],
+   "d": 2,
+   "q": "Your demand forecasting model was accurate for months, and suddenly errors doubled this week. How do you debug it?",
+   "kp": [
+    "check data first: missing or late inputs, pipeline changes, schema changes, units",
+    "feature drift: compare distributions with training data",
+    "real-world change: festival, promotion, weather, competitor, lockdown-like events",
+    "model or code release",
+    "short-term fix: fall back or adjust; long-term: retrain, add event features, monitoring"
+   ],
+   "fu": [
+    "What tests would you add to the pipeline?",
+    "How do you handle Diwali in a forecast?"
+   ],
+   "ans": "Check the data first: missing or late feeds, schema changes, a unit change, duplicated rows. Then compare this week's feature distributions with training, and look for a real change like a festival, promotion, weather or a competitor's sale, or a code release. In the short term fall back to a simpler baseline; longer term add event features, retrain more often, and add data-quality tests and drift alerts.",
+   "type": "debug"
+  },
+  {
+   "id": "ds-debug-offline-online",
+   "topic": "Troubleshooting",
+   "lv": [
+    1,
+    4
+   ],
+   "d": 2,
+   "q": "Your new ranking model beat the old one offline by 5% on NDCG, but the A/B test shows no improvement in orders. Why might that be?",
+   "kp": [
+    "offline metric doesn't match the business goal",
+    "training data is biased by the old model's exposure (feedback loop)",
+    "train-serve skew in features",
+    "latency increase hurting users",
+    "effect too small for the test's power, or novelty",
+    "check the test setup: assignment, logging"
+   ],
+   "fu": [
+    "How would you correct for position bias in the training data?",
+    "How would you check for train-serve skew?"
+   ],
+   "ans": "The offline metric may not reflect what drives orders; the logged data only shows items the old model chose to display, so offline gains can be illusory; online features may be computed differently; the new model may be slower; or the test may be underpowered or wrongly set up. I'd check each, starting with feature skew and latency, and use counterfactual or interleaving methods to correct for position bias.",
+   "type": "debug"
+  },
+  {
+   "id": "ds-out-numpy",
+   "topic": "Output prediction",
+   "lv": [
+    0,
+    3
+   ],
+   "d": 1,
+   "q": "Look at the code on your screen. What does it print?",
+   "kp": [
+    "broadcasting: a shape (3,1) plus b shape (3,) gives (3,3)",
+    "sum over axis 0 adds rows: column sums",
+    "values: a is 0,1,2 as a column, b is 10,20,30",
+    "each column j sums (0+1+2) plus 3 times b_j: 33, 63, 93"
+   ],
+   "fu": [
+    "What would axis=1 give?"
+   ],
+   "ans": "a is a column 0, 1, 2 and b is 10, 20, 30, so a + b broadcasts to a 3 by 3 matrix. Summing down axis 0 gives 3 + 30, 3 + 60, 3 + 90: it prints [33 63 93].",
+   "type": "output",
+   "code": "import numpy as np\na = np.arange(3).reshape(3, 1)\nb = np.array([10, 20, 30])\nprint((a + b).sum(axis=0))"
+  },
+  {
+   "id": "ds-out-copy",
+   "topic": "Output prediction",
+   "lv": [
+    0,
+    3
+   ],
+   "d": 1,
+   "q": "Look at the code on your screen. What is printed, and why?",
+   "kp": [
+    "b = a makes b another name for the same list",
+    "c = a[:] makes a shallow copy",
+    "appending to b changes a too",
+    "prints [1, 2, 3, 4] [1, 2, 3, 4] [1, 2, 3]"
+   ],
+   "fu": [
+    "What if the list held other lists? Would a[:] be enough?"
+   ],
+   "ans": "b is the same object as a, so appending to b changes a; c is a shallow copy made before the append. It prints [1, 2, 3, 4] [1, 2, 3, 4] [1, 2, 3]. For nested lists you'd need copy.deepcopy.",
+   "type": "output",
+   "code": "a = [1, 2, 3]\nb = a\nc = a[:]\nb.append(4)\nprint(a, b, c)"
+  }
+ ]
+}

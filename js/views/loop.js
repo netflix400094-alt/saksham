@@ -1,5 +1,6 @@
 // One interview loop: the rounds so far, the panel's decision after each, the next call, and the offer at the end.
 import { api } from "../api.js";
+import { designationFor } from "../core/catalog.js";
 import { go } from "../router.js";
 import { avatar, confirmBox, fmtDate, h, icon, scoreClass, toast } from "../ui.js";
 import { negotiationCard, offerLetter } from "../offer.js";
@@ -125,7 +126,7 @@ export async function render(ctx) {
         if (await confirmBox("Delete this loop?", "The rounds' reports stay in History; only the loop record is removed.", "Delete", "btn-danger")) { await api.deleteLoop(lid); go("/real"); }
       } }, icon("trash"), "Delete loop")),
     h("div", { class: "page-head" }, h("div", {}, h("div", { class: "eyebrow" }, `Interview loop · started ${fmtDate(loop.created)}`),
-      h("h1", {}, co), h("p", {}, `${cfg.role} · ${meta.levels[cfg.level]?.designation || ""} · ${meta.domains[cfg.domain]?.title || ""}`))),
+      h("h1", {}, co), h("p", {}, `${cfg.role} · ${designationFor(cfg.level, cfg.domain)} · ${meta.domains[cfg.domain]?.title || ""}`))),
     h("div", { class: "card" }, h("div", { class: "timeline" }, loop.steps.map(stepRow))),
     h("div", { class: "mt" }, content));
 }

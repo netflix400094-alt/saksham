@@ -80,7 +80,7 @@ export async function render() {
       h("div", {},
         h("div", { class: "eyebrow" }, "Mock interview studio"),
         h("h1", { class: "mt", style: "margin-top:8px" }, `${greeting()}${first ? `, ${first}` : ""}.`),
-        h("p", {}, "Upload your resume and sit a full top-firm interview for Embedded, Robotics and ADAS/ARAS roles: technical rounds on the clock with a panel that grills your own projects, then HR negotiates your CTC. Clear it and you get the offer letter."),
+        h("p", {}, "Upload your resume and sit a full top-firm interview for embedded, robotics, ADAS, bioinformatics, data science or software roles: technical rounds on the clock with a panel that grills your own projects, then HR negotiates your CTC. Clear it and you get the offer letter."),
         h("div", { class: "actions" },
           h("a", { class: "btn btn-primary btn-lg", href: "/real", "data-link": true }, icon("briefcase"), "Start a real interview"),
           h("a", { class: "btn btn-lg", href: "/new", "data-link": true }, icon("play"), "Practise one round"))),

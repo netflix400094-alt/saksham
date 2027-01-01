@@ -296,10 +296,23 @@ export async function testProvider(name) {
 
 // ------------------------------------------------------------------ speech to text (Whisper on Groq)
 
-const STT_PROMPT = "Technical interview in Indian English about embedded systems, robotics and ADAS: volatile, ISR, RTOS, " +
-  "FreeRTOS, mutex, semaphore, CAN, CAN-FD, LIN, UART, SPI, I2C, DMA, NVIC, AUTOSAR, RTE, MCAL, UDS, DTC, ISO 26262, ASIL, " +
-  "MISRA, ESP32, STM32, Cortex-M, ROS2, SLAM, EKF, Kalman filter, LiDAR, radar, FMCW, CFAR, AEB, ACC, LKA, ARAS, TTC, Stanley, " +
-  "pure pursuit, PID, MATLAB, Simulink, Stateflow, HIL, SIL, quaternion, Jacobian, A-star, RRT, lakhs, CTC, LPA, notice period.";
+const STT_COMMON = "lakhs, CTC, LPA, notice period, fixed and variable, joining bonus.";
+const STT_PROMPTS = {
+  auto: "Technical interview in Indian English about embedded systems, robotics and ADAS: volatile, ISR, RTOS, " +
+    "FreeRTOS, mutex, semaphore, CAN, CAN-FD, LIN, UART, SPI, I2C, DMA, NVIC, AUTOSAR, RTE, MCAL, UDS, DTC, ISO 26262, ASIL, " +
+    "MISRA, ESP32, STM32, Cortex-M, ROS2, SLAM, EKF, Kalman filter, LiDAR, radar, FMCW, CFAR, AEB, ACC, LKA, ARAS, TTC, Stanley, " +
+    "pure pursuit, PID, MATLAB, Simulink, Stateflow, HIL, SIL, quaternion, Jacobian, A-star, RRT.",
+  bio: "Technical interview in Indian English about bioinformatics and big data biology: NGS, Illumina, FASTQ, FASTA, Phred, " +
+    "FastQC, Trimmomatic, BWA, Bowtie2, STAR, HISAT2, SAM, BAM, VCF, GATK, HaplotypeCaller, SNP, indel, CNV, ClinVar, gnomAD, ACMG, " +
+    "HGVS, RNA-seq, DESeq2, edgeR, FPKM, TPM, fold change, p-value, FDR, Benjamini-Hochberg, PCA, UMAP, t-SNE, single-cell, Seurat, " +
+    "Scanpy, GWAS, BLAST, Smith-Waterman, Needleman-Wunsch, k-mer, de Bruijn graph, PDB, AlphaFold, docking, Bioconductor, Nextflow, Snakemake, Spark, pandas.",
+  data: "Technical interview in Indian English about data science and machine learning: regression, logistic regression, " +
+    "XGBoost, random forest, gradient boosting, overfitting, regularisation, L1, L2, bias-variance, precision, recall, F1, ROC-AUC, " +
+    "p-value, A/B test, SQL, window function, pandas, NumPy, scikit-learn, PyTorch, transformer, embeddings, RAG, LLM, feature engineering, data leakage.",
+  software: "Technical interview in Indian English about software development: array, hashmap, linked list, binary tree, BST, " +
+    "graph, BFS, DFS, dynamic programming, time complexity, O of n, OOP, polymorphism, SOLID, DBMS, SQL, normalisation, indexing, " +
+    "transactions, ACID, deadlock, thread, mutex, REST API, microservices, Kafka, Redis, load balancer, caching, sharding, Java, Spring Boot, React.",
+};
 const TAIL = /\s*(thank you( so much| very much)?|thanks for watching|thank you for watching|bye)[.!]*\s*$/i;
 
 /** Whisper tends to add 'Thank you.' over the trailing silence of a recording; drop it after a real answer. */
@@ -311,7 +324,7 @@ function dropTail(text) {
 
 export function whisperAvailable(s = settingsNow()) { return !!s.groq_key; }
 
-export async function transcribe(blob, names = "") {
+export async function transcribe(blob, names = "", family = "auto") {
   const s = settingsNow();
   if (!s.groq_key) throw new LLMError("Whisper transcription needs a Groq key (Settings).", 400);
   const type = blob.type || "audio/webm";
@@ -321,7 +334,7 @@ export async function transcribe(blob, names = "") {
     f.append("file", blob, `answer.${ext}`);
     f.append("model", model);
     f.append("language", "en");
-    f.append("prompt", ((names.trim() ? `${names.trim()}. ` : "") + STT_PROMPT).slice(0, 900));
+    f.append("prompt", ((names.trim() ? `${names.trim()}. ` : "") + (STT_PROMPTS[family] || STT_PROMPTS.auto) + " " + STT_COMMON).slice(0, 1000));
     f.append("temperature", "0");
     f.append("response_format", "json");
     const r = await post(`${GROQ_BASE}/audio/transcriptions`, f, { Authorization: `Bearer ${s.groq_key}` }, 90000);

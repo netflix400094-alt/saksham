@@ -1,12 +1,25 @@
 // "Real interview": upload the resume, name the company and role, and sit a full loop (or one long sitting)
 // the way a top firm runs it: technical rounds, a decision after each, then HR and the CTC negotiation.
 import { api } from "../api.js";
+import { companiesFor, designationFor } from "../core/catalog.js";
+import { leadFor } from "../core/loops.js";
 import { go, prefs } from "../router.js";
 import { DOMAIN_ICON, avatar, fmtDate, h, icon, seg, toast, toggle } from "../ui.js";
 import { mic, speak, stopSpeaking, unlockAudio } from "../voice.js";
 import { autoPersona } from "./setup.js";
 
 const ARCHETYPE_HINTS = [
+  // life sciences first: "Strand", "Syngene" and co. would otherwise match nothing or the wrong family
+  ["genomics", /medgenome|strand life|strand genomics|mapmygenome|4basecare|redcliffe|neuberg|lilac insights|igenetic|haystack|genotypic|sandor|xcode life|positive bioscience|dnaxperts|illumina|thermo fisher|agilent|pacbio|oxford nanopore/],
+  ["bioit", /elucidata|excelra|aganitha|innoplexus|ganit|persistent.*life|tcs.*life|cognizant.*life|molecular connections|jubilant.*bio|ingenuity|bugworks|pierian|crystalclear|tata elxsi.*health/],
+  ["biopharma", /biocon|syngene|dr\.? reddy|sun pharma|cipla|lupin|zydus|glenmark|aurobindo|novartis|gsk|glaxo|astrazeneca|pfizer|sanofi|roche|eli lilly|lilly|merck|\bmsd\b|bayer|abbott|bharat biotech|serum institute|intas|piramal|aragen|jubilant/],
+  ["healthanalytics", /iqvia|quintiles|\bzs\b|zs associates|optum|philips|siemens healthineers|ge health|cerner|oracle health|indegene|axtria|evalueserve|parexel|icon plc|syneos/],
+  ["research", /iisc|ncbs|instem|ccmb|\bibab\b|thsti|cdfd|iiser|\bnii\b|icgeb|actrec|tifr|csir|icmr|nibmg|igib|aiims|\biit\b|\bjnu\b|university|institute of/],
+  ["bigtech", /google|microsoft|amazon|\baws\b|meta\b|facebook|apple|walmart|american express|amex|jp ?morgan|goldman|morgan stanley|uber|linkedin|adobe|salesforce|oracle|intuit|atlassian|nvidia.*(data|ai|software)|visa|mastercard|paypal|de shaw|tower research/],
+  ["consumertech", /flipkart|swiggy|zomato|meesho|phonepe|paytm|razorpay|cred\b|myntra|nykaa|ola cabs|rapido|dream11|makemytrip|oyo|zerodha|sharechat|inmobi|freshworks|zoho|udaan|licious|urban company|bigbasket|blinkit|lenskart|policybazaar/],
+  ["analytics", /mu ?sigma|fractal|tiger analytics|latentview|tredence|sigmoid|affine|course5|absolutdata|quantiphi|gramener|mathco|themathcompany/],
+  ["itservices", /\btcs\b|tata consultancy|infosys|wipro|cognizant|accenture|hcl|capgemini|tech mahindra|\bltimindtree\b|mindtree|mphasis|hexaware|deloitte|\bibm\b|\bdxc\b|\bntt\b|virtusa|coforge|birlasoft|zensar/],
+  ["techstartup", /groww|zepto|postman|browserstack|sarvam|krutrim|\bsprinklr\b|chargebee|hasura|setu|jupiter|fi money|slice|startup|\blabs\b/],
   ["gcc", /mercedes|qualcomm|nxp|texas|\bti\b|renesas|nvidia|intel|\bamd\b|infineon|stmicro|\bst\b|microchip|analog devices|samsung|google|microsoft|amazon|apple|volvo|\bgm\b|general motors|ford|stellantis|john deere|caterpillar|cummins|siemens|honeywell|bosch global|mbrdi|garrett|eaton|arm\b|synopsys|cadence/],
   ["tier1", /bosch|continental|\bzf\b|aptiv|valeo|visteon|denso|magna|harman|\blear\b|hella|forvia|mobis|marelli|autoliv|minda|sona|varroc|lucas|knorr|mahle|schaeffler/],
   ["services", /kpit|elxsi|ltts|l&t|larsen|capgemini|hcl|quest|cyient|tata tech|wipro|infosys|\btcs\b|accenture|altran|akka|expleo|alten|sasken|mistral|tech mahindra|mindtree|ust\b|happiest|ignitarium|einfochips|bitsilica/],
@@ -15,24 +28,35 @@ const ARCHETYPE_HINTS = [
   ["startup", /ati motors|addverb|cynlr|minus zero|swaayatt|greyorange|sastra|niqo|flo mobility|unbox|botsync|genrobotics|ideaforge|skylark|asteria|garuda|tsaw|svaya|planys|startup|labs\b/],
 ];
 
-export function guessArchetype(name) {
+/** The company type for a company name, among those that fit the domain (any type when no domain is given). */
+export function guessArchetype(name, domain = null) {
   const n = (name || "").toLowerCase();
   if (!n.trim()) return null;
-  for (const [k, re] of ARCHETYPE_HINTS) if (re.test(n)) return k;
+  const fits = domain ? companiesFor(domain) : null;
+  for (const [k, re] of ARCHETYPE_HINTS) if (re.test(n) && (!fits || fits.includes(k))) return k;
   return null;
 }
 
+const DOMAIN_WORDS = {
+  bio: [["bioinformatic", 5], ["big data biology", 6], ["computational biolog", 5], ["genom", 3], ["ngs", 3], ["rna-seq", 3], ["rnaseq", 3], ["variant calling", 3], ["gatk", 2], ["bioconductor", 2], ["deseq", 2], ["single-cell", 2], ["scrna", 2], ["proteom", 2], ["transcriptom", 2], ["molecular biology", 2], ["biotech", 2], ["docking", 1], ["phylogen", 1], ["blast", 1], ["ibab", 3], ["clinical genomics", 3], ["genome analyst", 4]],
+  datasci: [["data scien", 5], ["machine learning", 3], ["ml engineer", 4], ["deep learning", 2], ["data analyst", 4], ["pandas", 1], ["scikit", 1], ["xgboost", 1], ["tensorflow", 1], ["pytorch", 1], ["nlp", 1], ["llm", 1], ["genai", 2], ["tableau", 1], ["power bi", 1], ["statistics", 1], ["a/b test", 1], ["analytics", 1]],
+  software: [["software engineer", 4], ["sde", 4], ["backend", 3], ["full stack", 3], ["full-stack", 3], ["frontend", 2], ["java developer", 4], ["spring boot", 2], ["react", 1], ["node.js", 1], ["microservice", 2], ["rest api", 1], ["dsa", 1], ["leetcode", 1], ["django", 1], ["system design", 1]],
+  adas: [["adas", 4], ["aras", 4], ["perception", 1], ["sensor fusion", 1], ["radar", 1], ["lidar", 1], ["aeb", 1], ["acc", 1], ["lane", 1], ["autonomous driving", 1], ["iso 26262", 1], ["mil", 1], ["hil", 1], ["simulink", 1]],
+  robotics: [["robot", 3], ["ros", 1], ["slam", 1], ["amr", 1], ["motion planning", 1], ["manipulator", 1], ["kinematics", 1], ["navigation", 1], ["moveit", 1], ["gazebo", 1]],
+  embedded: [["embedded", 3], ["firmware", 3], ["microcontroller", 1], ["rtos", 1], ["autosar", 1], ["can", 1], ["stm32", 1], ["bootloader", 1], ["driver", 1], ["bsp", 1], ["uart", 1], ["spi", 1], ["i2c", 1]],
+};
+
 export function guessDomain(text) {
   const t = (text || "").toLowerCase();
-  const score = { adas: 0, robotics: 0, embedded: 0 };
-  for (const w of ["adas", "aras", "perception", "sensor fusion", "radar", "lidar", "aeb", "acc", "lane", "autonomous driving", "iso 26262", "mil", "hil", "simulink"]) if (t.includes(w)) score.adas += w === "adas" || w === "aras" ? 4 : 1;
-  for (const w of ["robot", "ros", "slam", "amr", "motion planning", "manipulator", "kinematics", "navigation", "moveit", "gazebo"]) if (t.includes(w)) score.robotics += w === "robot" ? 3 : 1;
-  for (const w of ["embedded", "firmware", "microcontroller", "rtos", "autosar", "can", "stm32", "bootloader", "driver", "bsp", "uart", "spi", "i2c"]) if (t.includes(w)) score.embedded += w === "embedded" || w === "firmware" ? 3 : 1;
+  const score = {};
+  // short words ("can", "ros", "acc", "sde") count only as whole words, or "cancer" and "across" would vote for embedded
+  const has = (w) => (w.length <= 4 ? new RegExp(`(^|[^a-z0-9])${w.replace(/[.*+?^${}()|[\]\\/]/g, "\\$&")}([^a-z0-9]|$)`).test(t) : t.includes(w));
+  for (const [d, words] of Object.entries(DOMAIN_WORDS)) score[d] = words.reduce((a, [w, pts]) => a + (has(w) ? pts : 0), 0);
   const best = Object.entries(score).sort((a, b) => b[1] - a[1])[0];
   return best[1] > 0 ? best[0] : null;
 }
 
-const loopLead = (cfg) => (cfg.domain === "adas" ? "kavitha" : cfg.company === "startup" ? "arjun" : "venkatesh");
+const loopLead = (cfg) => leadFor(cfg, "tech1");
 const leadKey = (cfg) => (cfg.format === "loop" ? loopLead(cfg) : autoPersona({ ...cfg, round: "full" }));
 const levelFromYears = (y) => (y == null || y === "" ? null : +y < 1 ? 0 : +y < 3 ? 1 : +y < 6 ? 2 : +y < 10 ? 3 : 4);
 
@@ -57,7 +81,8 @@ export async function render(ctx) {
     if (!manual.domain) cfg.domain = guessDomain(cfg.role) || guessDomain(`${profile.current_role || ""} ${skills}`) || cfg.domain;
     if (!cfg.role || !cfg.role.trim()) cfg.role = meta.domains[cfg.domain].roles[0];
     if (!manual.level) { const l = levelFromYears(profile.experience_years); if (l != null) cfg.level = l; }
-    if (!manual.company) cfg.company = guessArchetype(cfg.custom_company) || cfg.company;
+    if (!manual.company) cfg.company = guessArchetype(cfg.custom_company, cfg.domain) || cfg.company;
+    if (!companiesFor(cfg.domain).includes(cfg.company)) cfg.company = companiesFor(cfg.domain)[0];
   }
   autoFill();
   const persist = () => prefs.set("realConfig", { ...cfg, jd: "", companyManual: manual.company, domainManual: manual.domain, levelManual: manual.level });
@@ -124,7 +149,7 @@ export async function render(ctx) {
   }
 
   function paint() {
-    const archetypeGuess = guessArchetype(cfg.custom_company);
+    const archetypeGuess = guessArchetype(cfg.custom_company, cfg.domain);
     const allRoles = [...new Set([...(profile.target_roles || []), ...Object.values(meta.domains).flatMap((d) => d.roles)])];
     body.replaceChildren(...[
       step(1, "Your resume", "The panel reads it before the call and builds the interview around it", resumeSection()),
@@ -133,7 +158,7 @@ export async function render(ctx) {
           h("div", { class: "field" }, h("label", { for: "rc" }, "Company"),
             h("input", { id: "rc", class: "input", placeholder: "e.g. Bosch, KPIT, Ather, Qualcomm…", value: cfg.custom_company, oninput: (e) => {
               cfg.custom_company = e.target.value;
-              const g = guessArchetype(cfg.custom_company);
+              const g = guessArchetype(cfg.custom_company, cfg.domain);
               if (g && !manual.company) { cfg.company = g; paintCompany(); }
               renderSummary(); persist();
             } }),
@@ -187,16 +212,22 @@ export async function render(ctx) {
 
   const companyWrap = h("div", {});
   function paintCompany() {
-    companyWrap.replaceChildren(seg(Object.entries(meta.companies).map(([id, c]) => [id, c.title]), cfg.company, (v) => { cfg.company = v; manual.company = true; persist(); renderSummary(); }),
-      h("span", { class: "hint" }, `Like ${meta.companies[cfg.company].like}. Sets the question style and the salary band HR works with.`));
+    if (!companiesFor(cfg.domain).includes(cfg.company)) cfg.company = companiesFor(cfg.domain)[0];
+    companyWrap.replaceChildren(seg(companiesFor(cfg.domain).map((id) => [id, meta.companies[id].title]), cfg.company, (v) => { cfg.company = v; manual.company = true; persist(); renderSummary(); }),
+      h("span", { class: "hint" }, `Like ${meta.companies[cfg.company].like_by?.[meta.domains[cfg.domain].family] || meta.companies[cfg.company].like}. Sets the question style and the salary band HR works with.`));
   }
   const domainWrap = h("div", {});
   function paintDomain() {
     domainWrap.replaceChildren(seg(Object.entries(meta.domains).map(([id, d]) => [id, h("span", { class: "row", style: "gap:6px" }, icon(DOMAIN_ICON[id]), d.short)]), cfg.domain,
-      (v) => { cfg.domain = v; manual.domain = true; persist(); renderSummary(); }));
+      (v) => {
+        cfg.domain = v; manual.domain = true;
+        if (!meta.domains[v].roles.includes(cfg.role) && !(profile.target_roles || []).includes(cfg.role)) cfg.role = meta.domains[v].roles[0];
+        if (!companiesFor(v).includes(cfg.company)) { cfg.company = guessArchetype(cfg.custom_company, v) || companiesFor(v)[0]; }
+        persist(); paintCompany(); paintLevelHint(); renderSummary();
+      }));
   }
   const levelHint = h("span", { class: "hint" });
-  const paintLevelHint = () => { levelHint.textContent = `${meta.levels[cfg.level].years} · ${meta.levels[cfg.level].designation}${!manual.level && profile.experience_years ? " · from your resume" : ""}`; };
+  const paintLevelHint = () => { levelHint.textContent = `${meta.levels[cfg.level].years} · ${designationFor(cfg.level, cfg.domain)}${!manual.level && profile.experience_years ? " · from your resume" : ""}`; };
   paintCompany(); paintDomain(); paintLevelHint();
 
   async function hearVoice(e) {
@@ -236,7 +267,7 @@ export async function render(ctx) {
     const hasResume = (profile.resume_text || "").length > 80;
     summary.replaceChildren(h("div", { class: "card" },
       h("div", { class: "eyebrow" }, cfg.format === "loop" ? "Your interview loop" : "Your interview"),
-      h("h3", { style: "margin-top:6px" }, co), h("p", { class: "muted small" }, `${cfg.role || meta.domains[cfg.domain].roles[0]} · ${meta.levels[cfg.level].designation}`),
+      h("h3", { style: "margin-top:6px" }, co), h("p", { class: "muted small" }, `${cfg.role || meta.domains[cfg.domain].roles[0]} · ${designationFor(cfg.level, cfg.domain)}`),
       h("div", { class: "timeline mt" }, rounds.map(([t, m, d], i) => h("div", { class: "tl-step" }, h("div", { class: "dotn" }, i + 1),
         h("div", {}, h("b", { class: "small" }, t), h("div", { class: "tiny muted" }, d)), h("span", { class: "tiny faint" }, m)))),
       h("div", { class: "row mt", style: "gap:4px" }, avatar(lead, "sm"), avatar(hr, "sm"), h("span", { class: "tiny muted", style: "margin-left:8px" }, cfg.format === "loop" ? `${lead.name}, then a new interviewer each round · ${hr.name} from HR` : `${lead.name} leads · ${hr.name} from HR joins`)),

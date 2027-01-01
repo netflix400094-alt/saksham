@@ -6,7 +6,7 @@ import { IS_LOCAL, IS_STANDALONE, PLATFORM, installer, shareUrl } from "../site.
 import { buildId, checkForUpdate } from "../updates.js";
 import { h, icon, toast, toggle } from "../ui.js";
 
-const KEYS = ["groq_key", "anthropic_key", "gemini_key", "openai_key", "openai_base", "openai_model", "provider"];
+const KEYS = ["groq_key", "anthropic_key", "gemini_key", "openai_key", "openai_base", "openai_model", "provider", "sarvam_key", "tts_engine", "sarvam_voice_male", "sarvam_voice_female"];
 
 /** The setup code (AI keys + profile basics) for another device, or "" when there is no key to carry. */
 export async function deviceCode() {

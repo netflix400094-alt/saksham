@@ -1,6 +1,6 @@
 // After the call: an Indian panel-style feedback form, a per-question review and speech metrics.
 import * as offer from "./offer.js";
-import { COMPANIES, DOMAINS, LEVELS, ROUNDS } from "./catalog.js";
+import { COMPANIES, DOMAINS, LEVELS, ROUNDS, designationFor } from "./catalog.js";
 import { KIND_LABEL, SCORED_KINDS, itemAnswerText, offlineScore } from "./engine.js";
 import { LLMError, chatJson } from "./llm.js";
 import { first, now } from "./util.js";
@@ -182,7 +182,7 @@ function reportPrompt(s, squeeze = 0) {
   const idealSpec = !squeeze ? '"ideal_answer": "a model spoken answer (60-140 words) that a strong candidate would give in this interview: the reasoning first, then practical detail", '
     : '"ideal_answer": "ONLY for items marked needs_model_answer: a model spoken answer (50-90 words); omit this field for other items", ';
   const planned = s.plan.filter((it) => SCORED_KINDS.has(it.kind)).length;
-  const head = `Round: ${ROUNDS[cfg.round].title} for "${cfg.role}" (${LEVELS[cfg.level].designation}, ${LEVELS[cfg.level].years}), domain ${DOMAINS[cfg.domain].title}.
+  const head = `Round: ${ROUNDS[cfg.round].title} for "${cfg.role}" (${designationFor(cfg.level, cfg.domain)}, ${LEVELS[cfg.level].years}), domain ${DOMAINS[cfg.domain].title}.
 Candidate: ${s.candidate.name}, experience ${prof.experience_years || "not stated"} years.
 Interview status: ${s.status === "ended" && !s.ended_early ? "completed" : "ended early by the candidate"}; ${items.length} scored items reached of ${planned} planned.
 
@@ -211,7 +211,7 @@ Return ONE JSON object:
  "next_round": "Yes|Maybe|No",
  "headline": "one sentence summary of the performance",
  "panel_note": "3-5 sentences in the style of an Indian interview feedback form (e.g. 'Candidate has good understanding of ... but lacks hands-on depth in ...'), including how the candidate reasoned through problems and handled scenarios, and whether you would recommend for the next round",
- "competencies": [{"name": "e.g. Embedded C fundamentals / RTOS / Sensor fusion / Problem solving / Communication", "score": <0-10>, "comment": "short"}],
+ "competencies": [{"name": "a competency for this role, e.g. Embedded C fundamentals / NGS data analysis / Statistics / SQL / DSA / Problem solving / Communication", "score": <0-10>, "comment": "short"}],
  "strengths": ["specific strengths with evidence"],
  "improvements": ["specific gaps, each with what exactly to fix"],
  "questions": [{"item_id": "p3", "your_answer_summary": "1-2 lines of what they actually said", "score": <0-10>, "verdict": "strong|good|partial|weak|wrong|no_answer", "missed": ["specific points missed"], ${idealSpec}"tip": "one actionable tip on the approach or reasoning"}],
