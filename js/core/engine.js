@@ -6,10 +6,12 @@ import { COMPANIES, DOMAINS, LEVELS, PERSONAS, PRESSURE, ROUNDS, autoLead, compa
 import { loadProfile } from "./settings.js";
 import * as conduct from "./conduct.js";
 import { findCompany } from "./directory.js";
+import * as project from "./project.js";
+import { compose } from "./compose.js";
 import { LLMError, activeProvider, chatJson, quotaNote } from "./llm.js";
 import { escapeRe, first, makeRng, newId, now, tod, words as countWords } from "./util.js";
 
-const MAX_FU = { warmup: 2, intro: 1, resume: 3, question: 2, output: 1, code: 3, design: 3, debug: 2, hr: 1, behavioural: 2, ctc: 2, offer: 7, joining: 2, candidate_qs: 2, close: 0 };
+const MAX_FU = { warmup: 2, intro: 1, resume: 6, question: 2, output: 1, code: 3, design: 3, debug: 2, hr: 1, behavioural: 2, ctc: 2, offer: 7, joining: 2, candidate_qs: 2, close: 0 };
 export const SCORED_KINDS = new Set(["intro", "resume", "question", "output", "code", "design", "debug", "hr", "behavioural", "ctc", "offer", "joining"]);
 const NEGOTIATION = new Set(["ctc", "offer", "joining"]);
 export const KIND_LABEL = {
@@ -199,10 +201,21 @@ export function joinCall(s) {
   for (const k of Object.keys(s.item_ts || {})) s.item_ts[k] += Math.max(0, shift);
 }
 
+/** The project questions come from the candidate's resume and the conceptual ones are rewritten for this call,
+ *  both in the background while the candidate is still saying hello. Whatever isn't ready stays as the bank's. */
+function writeQuestions(s) {
+  const jobs = [];
+  if (s.plan.some((it) => it.kind === "resume" && !it.enriched)) jobs.push(enrichResumeItems(s).catch(() => {}));
+  if (s.config.fresh_questions !== false)
+    jobs.push(compose(s).then((n) => { s.composed = n; }).catch((e) => { s.composed = `failed: ${String(e).slice(0, 120)}`; }));
+  if (jobs.length) s._enrich = Promise.all(jobs).then(() => mergeAhead(s)).catch(() => {});
+  return s._enrich;
+}
+
 export async function start(s) {
   const say = openingLine(s);
   s.transcript.push({ role: "interviewer", text: say, ts: now(), item: "p0", who: s.plan[0].who || "lead" });
-  if (s.provider !== "offline" && s.plan.some((it) => it.kind === "resume")) s._enrich = enrichResumeItems(s).catch(() => {});
+  if (s.provider !== "offline") writeQuestions(s);
   await store.save(s);
   return replyPayload(s, [{ who: s.plan[0].who || "lead", text: say }], "friendly");
 }
@@ -228,16 +241,19 @@ async function enrichResumeItems(s) {
   let projects = (prof.projects || []).map((p) => `- ${p.name}: ${p.summary || ""}`).join("\n");
   if (prof.probe_points?.length) projects += "\nWorth cross-questioning: " + prof.probe_points.slice(0, 6).join("; ");
   if (!projects && !prof.resume_text) return;
-  const sys = "You prepare project deep-dive questions for an Indian technical interviewer. Questions must be specific to the " +
-    "candidate's real projects, probe whether they personally did the work, and test depth (design choices, numbers, debugging, " +
-    "alternatives, failure modes). Real panels start from the resume and keep asking 'why' and 'what if'.";
-  const user = `Domain: ${DOMAINS[s.config.domain].title}. Role: ${s.config.role}. Level: ${LEVELS[s.config.level].title}.\nCandidate projects:\n${projects}\n` +
+  const sys = "You prepare the project deep-dive for an Indian technical interviewer. Each question OPENS a grilling that will " +
+    "run for several minutes on one of the candidate's real projects, so it must name that project, be answerable only by " +
+    "someone who actually built it, and leave room to go deeper. No generic 'tell me about your project' wording, no textbook " +
+    "questions, nothing the resume already answers. Pick the projects most relevant to the role, a different one per item.";
+  const claims = project.claims(prof);
+  const user = `Domain: ${DOMAINS[s.config.domain].title}. Role: ${s.config.role}. Level: ${LEVELS[s.config.level].title}. Company: ${s.company_name}.\n` +
+    `Candidate projects:\n${projects}\n${claims.length ? claims.join("\n") + "\n" : ""}` +
     `Resume text: ${String(prof.resume_text || "").slice(0, 2500)}\n\nWrite ${items.length} different opening questions, each about a project most relevant to the role. ` +
     'Keep it short. JSON: {"items": [{"project": "...", "q": "spoken question, max 40 words", "kp": ["4-5 key points a strong answer covers, max 8 words each"], ' +
     '"fu": ["2 sharp follow-up questions, at least one a what-if scenario, max 20 words each"]}]}';
   let out;
   try {
-    [out] = await Promise.race([chatJson(sys, user, { maxTokens: 900, temperature: 0.8 }), new Promise((_, rej) => setTimeout(() => rej(new Error("timeout")), 40000))]);
+    [out] = await Promise.race([chatJson(sys, user, { maxTokens: 900, temperature: 0.8, patience: 20 }), new Promise((_, rej) => setTimeout(() => rej(new Error("timeout")), 40000))]);
   } catch { return; }
   const fresh = (out.items || []).filter((x) => x && typeof x === "object" && x.q);
   items.forEach((it, i) => {
@@ -251,10 +267,32 @@ async function enrichResumeItems(s) {
   });
 }
 
+/** The background writers work on the object they were handed, but every turn reloads the session from storage.
+ *  So when they finish, their questions are merged into the stored copy, under its lock, and only into items the
+ *  interview has not reached yet. Without this the freshly written questions are quietly lost on the first answer. */
+const CARRY = ["q", "kp", "fu", "ans", "code", "project", "fresh", "enriched", "seed_id"];
+async function mergeAhead(s) {
+  const mine = new Map(s.plan.filter((it) => it.fresh || it.enriched).map((it) => [it.id, it]));
+  if (!mine.size) return;
+  await store.locked(s.id, async () => {
+    let live;
+    try { live = await store.load(s.id); } catch { return; }
+    if (live === s) return store.save(s);   // same object in memory: nothing to merge
+    let n = 0;
+    live.plan.forEach((it, i) => {
+      const src = mine.get(it.id);
+      if (!src || i <= live.idx) return;    // never rewrite a question already asked
+      for (const k of CARRY) if (src[k] !== undefined) it[k] = src[k];
+      n += 1;
+    });
+    if (n) await store.save(live);
+  });
+}
+
 async function awaitEnrich(s, timeoutMs = 8000) {
   if (!s._enrich) return;
   const upcoming = s.plan.slice(s.idx, s.idx + 2);
-  if (upcoming.some((it) => it.kind === "resume" && !it.enriched))
+  if (upcoming.some((it) => (it.kind === "resume" && !it.enriched) || (["question", "design", "debug"].includes(it.kind) && !it.fresh && !it.code)))
     await Promise.race([s._enrich, new Promise((r) => setTimeout(r, timeoutMs))]);
 }
 
@@ -410,7 +448,8 @@ OUTPUT: one JSON object:
  "say": "exactly what you say aloud now",
  "say_next": "only for a handover to a colleague (see HANDOVER), else empty",
  "mood": "neutral|impressed|skeptical|concerned|friendly",
- "conduct": "ok|irrelevant|evasive|rude|abusive (how the candidate behaved in their LATEST turn)"${deal}}
+ "conduct": "ok|irrelevant|evasive|rude|abusive (how the candidate behaved in their LATEST turn)",
+ "covered_angle": "only on a project deep-dive item: which angle your question this turn covers (see PROJECT DEEP-DIVE), else empty"${deal}}
 
 DECISIONS:
 - follow_up: stay on the CURRENT item and ask one deeper or related question (a "why", a what-if scenario or an edge case).
@@ -465,7 +504,8 @@ function turnPrompt(s, text, code, action, meta, flag = null) {
       s.asked_camera = true;
     } else guidance.push("This is still the warm-up. After the candidate responds, introduce yourself briefly (name, role, team) and the round, then decide 'next' and ask the next item's question.");
   }
-  if (fu >= maxFu) guidance.push(`You have already asked ${fu} follow-ups on this item (limit ${maxFu}). Decide 'next' now.`);
+  if (cur.kind === "resume") guidance.push(...project.guidance(s, cur, fu, maxFu));
+  else if (fu >= maxFu) guidance.push(`You have already asked ${fu} follow-ups on this item (limit ${maxFu}). Decide 'next' now.`);
   const mins = cur.mins || 4;
   if (cur.kind === "code" && onItem > mins) guidance.push(`The coding time (${mins} min) is over: ask them to wrap up and share whatever they have, or move on.`);
   else if (!["warmup", "offer"].includes(cur.kind) && onItem > 1.3 * mins && fu >= 1) guidance.push(`This item has taken ${onItem.toFixed(1)} min against about ${mins} planned: move on now.`);
@@ -535,6 +575,11 @@ export async function turn(s, text, code = "", action = "", meta = {}) {
     meta: Object.fromEntries(["speak_s", "latency_s", "stt", "cut_in", "silent_s", "camera"].map((k) => [k, meta[k] ?? null])) });
   if (action === "hint") s.hints[cur.id] = (s.hints[cur.id] || 0) + 1;
   const flag = action === "silence" ? null : conduct.screen(text);
+  // a session forced offline by a rate limit should not stay offline for the rest of the interview
+  if (s.provider === "offline" && s.start_notice && !quotaNote()) {
+    const live = activeProvider();
+    if (live !== "offline") { s.provider = live; s.start_notice = null; writeQuestions(s); }
+  }
   let out = null, err = null;
   if (s.provider !== "offline") {
     await awaitEnrich(s);
@@ -637,6 +682,7 @@ async function applyOut(s, out, meta = {}, action = "") {
   let decision = String(out.decision || "follow_up").toLowerCase().trim();
   if (!["follow_up", "next", "clarify", "hint", "end", "terminate"].includes(decision)) decision = "follow_up";
   const flag = out._flag || null;
+  if (cur.kind === "resume" && action !== "silence") project.mark(s, cur, out.covered_angle || [], String(out.say || ""));
   const note = action === "silence" ? null : conduct.record(s, cur, s.transcript[s.transcript.length - 1]?.text || "", flag, String(out.conduct || "ok").toLowerCase().trim());
   const led = conduct.ledger(s);
   const worst = flag?.level;
@@ -1002,7 +1048,7 @@ export function publicSession(s) {
     return st;
   });
   const out = {};
-  for (const k of ["id", "created", "clock0", "updated", "status", "config", "company_name", "provider", "report", "ended_at", "ended_early", "prev_round", "start_notice", "team", "conduct"]) out[k] = s[k] ?? null;
+  for (const k of ["id", "created", "clock0", "updated", "status", "config", "company_name", "provider", "report", "ended_at", "ended_early", "prev_round", "start_notice", "team", "conduct", "probe", "composed"]) out[k] = s[k] ?? null;
   out.persona = s.persona;
   out.panel = s.panel || { lead: s.persona };
   out.deal = { ...(s.deal || {}) };

@@ -3,6 +3,7 @@ import * as offer from "./offer.js";
 import { COMPANIES, DOMAINS, LEVELS, ROUNDS, designationFor } from "./catalog.js";
 import { KIND_LABEL, SCORED_KINDS, itemAnswerText, offlineScore } from "./engine.js";
 import { conductSummary } from "./conduct.js";
+import { depth as projectDepth } from "./project.js";
 import { LLMError, chatJson } from "./llm.js";
 import { first, now } from "./util.js";
 
@@ -185,7 +186,7 @@ function reportPrompt(s, squeeze = 0) {
   const planned = s.plan.filter((it) => SCORED_KINDS.has(it.kind)).length;
   const head = `Round: ${ROUNDS[cfg.round].title} for "${cfg.role}" (${designationFor(cfg.level, cfg.domain)}, ${LEVELS[cfg.level].years}), domain ${DOMAINS[cfg.domain].title}.
 Candidate: ${s.candidate.name}, experience ${prof.experience_years || "not stated"} years.
-Interview status: ${s.conduct?.terminated ? "ENDED BY THE INTERVIEWER because of the candidate's conduct" : s.status === "ended" && !s.ended_early ? "completed" : "ended early by the candidate"}; ${items.length} scored items reached of ${planned} planned.${conductLine(s)}
+Interview status: ${s.conduct?.terminated ? "ENDED BY THE INTERVIEWER because of the candidate's conduct" : s.status === "ended" && !s.ended_early ? "completed" : "ended early by the candidate"}; ${items.length} scored items reached of ${planned} planned.${conductLine(s)}${projectLine(s)}
 
 ITEMS:
 ${blocks.length ? blocks.join("\n") : "(no scored items were reached)"}
@@ -266,6 +267,12 @@ function merge(ai, base) {
   rep.topic_scores = Object.fromEntries(Object.entries(ts).map(([k, v]) => [k, r1(avg(v))]));
   rep.mode = "ai";
   return rep;
+}
+
+/** How far the panel actually got into each project: a thin deep-dive is itself a finding. */
+function projectLine(s) {
+  const d = projectDepth(s);
+  return d ? `\nProject deep-dive reached: ${d}. If the panel could not get past the surface on a project, say so in the feedback: it usually means the candidate could not explain their own work in depth.` : "";
 }
 
 function conductLine(s) {

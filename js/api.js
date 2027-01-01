@@ -13,7 +13,7 @@ import { buildReport } from "./core/report.js";
 import { SECRET_FIELDS, forget, loadProfile, loadSettings, publicSettings, saveProfile, saveSettings } from "./core/settings.js";
 import { escapeRe, now } from "./core/util.js";
 
-export const VERSION = "3.3.0";
+export const VERSION = "3.4.0";
 
 // ------------------------------------------------------------------ start-up
 

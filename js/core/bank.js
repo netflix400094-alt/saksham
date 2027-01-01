@@ -237,7 +237,7 @@ function negotiationItems(common) {
 }
 
 // minutes a real panel typically spends on each kind of item; scaled so the plan fits the round's duration
-const ITEM_MIN = { warmup: 1.5, intro: 3, resume: 6, question: 4, output: 3, code: 13, design: 8, debug: 6, behavioural: 4, hr: 2.5, ctc: 3, offer: 5, joining: 2.5, candidate_qs: 3, close: 1 };
+const ITEM_MIN = { warmup: 1.5, intro: 3, resume: 9, question: 4, output: 3, code: 13, design: 8, debug: 6, behavioural: 4, hr: 2.5, ctc: 3, offer: 5, joining: 2.5, candidate_qs: 3, close: 1 };
 
 function budget(plan, minutes) {
   const raw = plan.map((it) => ITEM_MIN[it.kind] ?? 3);
@@ -274,13 +274,13 @@ export function buildPlan(cfg, profile, avoid = {}, seed = null) {
     plan.push(...pick(pool, n(2), { ...kw, kinds: ["q"], difficulty: "easy" }).map((q) => item("question", q)));
   } else if (rnd === "tech1") {
     plan.push(item("intro", common["hr-intro"]));
-    plan.push(...resumeItems(profile, 1, rng, domain));
-    const core = pick(pool, n(5), { ...kw, kinds: ["q"] });
+    plan.push(...resumeItems(profile, n(2), rng, domain));
+    const core = pick(pool, n(4), { ...kw, kinds: ["q"] });
     const outq = pick(outputPool(), 1, { ...kw, kinds: ["output"] });
     plan.push(...core.slice(0, 3).map((q) => item("question", q)), ...outq.map((q) => item("output", q)), ...core.slice(3).map((q) => item("question", q)));
   } else if (rnd === "tech2") {
     plan.push(item("intro", common["hr-intro"], { q: "Give me a quick introduction, and then we'll go deep into your projects." }));
-    plan.push(...resumeItems(profile, n(2), rng, domain));
+    plan.push(...resumeItems(profile, n(3), rng, domain));
     plan.push(...pick(pool, n(3), { ...kw, kinds: ["q"], difficulty: difficulty !== "easy" ? "hard" : "standard" }).map((q) => item("question", q)));
     plan.push(...pick(pool, 1, { ...kw, kinds: ["design"] }).map((q) => item("design", q)));
     plan.push(...pick(pool, 1, { ...kw, kinds: ["debug"] }).map((q) => item("debug", q)));
